@@ -231,3 +231,17 @@ ADR-0069'un 2026-11-25 eki, bağlanan formun biletsiz yanıtlayanlarını core'd
 | core: Biletsiz yanıtlayan (Event, form ve yanıt kimliği, yanıt zamanı, Forms durumu; girişli yanıtta hesap kimliği, misafirde ad, soyad, e-posta; cevap metni yok) | Event'in bitişinden 2 yıl sonra silinir (konuk verisiyle aynı süre; tarihsiz Event'te kaydın zamanından); form Event'ten çıkarılınca, bilet yazılınca ve hesap silinince hemen |
 
 - Core'un periyodik imha işi siler (`form_respondents`); bütün yeni kurallar gibi önce kuru koşuda başlar. Arşivlemek saati durdurmaz.
+
+## Ek (2026-12-01): ekip çalışma alanının kayıtları (ADR-0096)
+
+Karar (2026-12-01): ekip çalışma alanında kişi başına veri iki Season sonra kişisizleşir, teslim dosyaları Season bitişinden bir yıl sonra silinir. Tabloya satırlar eklenir:
+
+| Veri | Süre |
+|---|---|
+| core: kişi başına toplantı yoklaması, görev ataması durumu ve öğrenme ilerlemesi | Kaydın Season'ından sonraki iki Season da bitince kişisiz sayıya döner (sayılar ve oranlar kalır, kişi bağı gider); hesap silinince hemen kişisizleşir |
+| core: görev teslim dosyası (`team_submission` Media) | Görevin Season'ının bitişinden 1 yıl sonra silinir; teslimin kaydı (sürüm, zaman, durum) kalır; hesap silinince hemen |
+| core: mazeret notu | Toplantıdan 30 gün sonra silinir; hesap silinince hemen |
+| core: kişi başına oy | Oylamanın kapanışından 30 gün sonra silinir, sayılar kalır; hesap silinince hemen |
+
+- Season'ı olmayan kayıtta süre kaydın tarihinden sayılır.
+- Core'un periyodik imha işi uygular; bütün yeni kurallar gibi önce kuru koşuda başlar. Arşivlemek saati durdurmaz.
