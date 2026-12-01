@@ -412,7 +412,7 @@ The people of one Form, as Forms gathers them and hands them to SkyNotify as a s
 _Avoid_: core resolving a Form's respondents or standing between Forms and SkyNotify for them (ADR-0087); core deciding by itself who may read a Form; a Leader reading a Form's responses; mailing a respondent an announcement without passing core's preference checkpoint; mailing a non-Member respondent an announcement without Contact consent, whether or not they have an account
 
 **Communication preference** (İletişim tercihi):
-A Member's choice of which optional Notifications to receive on which Channel (ADR-0067, ADR-0070). A category is a source, club-wide or one team, times a kind, news or announcement, plus one master switch; each row also names its Channel, and each Channel has its own master switch. The settings screen shows each category only with the Channels that make sense for it, not a full category × Channel grid. Club-wide and the Member's own teams are on by default (ADR-0062); following another team is off by default. A setting on a parent team covers its sub-teams, and the most specific setting wins. Teams are kept by Keycloak group id, so renaming or moving a team keeps the choice. Kept in core (`communication_preferences`), edited in Account center or through the signed one-click link in each mail, which turns off only that mail's category on that Channel. Required Notifications (login codes, account security, tickets, certificates, Mail onayı) ignore it, and so does the Inbox: an Inbox item is written whatever the preference says. Every mail on the `duyuru` Message stream asks core when it is queued and again on every dispatch turn just before it is sent, whatever SkyNotify screen it came from (list, Keycloak group, form respondents, approved send): the person's own off for that category (or the team above it), the Channel's master switch or an inactive account stops it; a default alone does not stop a mail whose recipients the sender chose, or a mail to a Form respondent, whose audience Forms hands SkyNotify (ADR-0072, ADR-0087). Account erasure deletes it.
+A Member's choice of which optional Notifications to receive on which Channel (ADR-0067, ADR-0070). A category is a source, club-wide or one team, times a kind, news or announcement (and, per Team, "Ekip çalışması" for Team workspace Notifications, on by default for the Team's members; ADR-0096), plus one master switch; each row also names its Channel, and each Channel has its own master switch. The settings screen shows each category only with the Channels that make sense for it, not a full category × Channel grid. Club-wide and the Member's own teams are on by default (ADR-0062); following another team is off by default. A setting on a parent team covers its sub-teams, and the most specific setting wins. Teams are kept by Keycloak group id, so renaming or moving a team keeps the choice. Kept in core (`communication_preferences`), edited in Account center or through the signed one-click link in each mail, which turns off only that mail's category on that Channel. Required Notifications (login codes, account security, tickets, certificates, Mail onayı) ignore it, and so does the Inbox: an Inbox item is written whatever the preference says. Every mail on the `duyuru` Message stream asks core when it is queued and again on every dispatch turn just before it is sent, whatever SkyNotify screen it came from (list, Keycloak group, form respondents, approved send): the person's own off for that category (or the team above it), the Channel's master switch or an inactive account stops it; a default alone does not stop a mail whose recipients the sender chose, or a mail to a Form respondent, whose audience Forms hands SkyNotify (ADR-0072, ADR-0087). Account erasure deletes it.
 _Avoid_: Announcement preference (the old name, from before it carried a Channel); treating it as Contact consent; one club-wide switch only; storing it in Keycloak attributes or SkyNotify; copying it into SkyNotify's Suppressions; an opt-out link that silences every category or every Channel; letting the preference hide Inbox items
 
 **Team follow** (Ekip takibi):
@@ -446,6 +446,80 @@ _Avoid_: giving it to Leaders or to DK; treating it as the editor role (that is 
 **Product hostname**:
 The subdomain of `yildizskylab.com` a product is served on, with `sandbox-<name>.` for its sandbox (ADR-0090). Product names are short English words for the product's job: `admin.`, `my.`, `forms.`, `notify.` (the SkyNotify UI), `status.` (the status page; the server jobs' heartbeat is its `/heartbeat` path), `events.` (SkyEvents). Event and club names are proper nouns and stay as they are (`gecekodu.`, `artlab.`, `skydays.`, `yildizjam.`, `ekstrem.`, `arge.`, `agc.`). A renamed product has one address: the old name is deleted at the cutover, not kept as a redirect. `bildirim.` and `duyuru.` are Microsoft 365 sender subdomains, not product hostnames.
 _Avoid_: Turkish product hostnames (`iletisim.`, `durum.`, `nabiz.`); `mail.` for the SkyNotify UI; keeping an old hostname as a redirect
+
+### Team workspace
+
+**Team workspace** (Ekip çalışma alanı):
+A Team's internal working place in the Panel, open to every member of the Team, not only its Leaders (ADR-0096): Team meetings, Team tasks, Idea boards, Learning paths and resources, Team notices, and the Team's report. Kept in core under the Team's Keycloak group id, not its Team code. Every record has a scope: the whole Team or chosen sub-teams (squads are sub-teams, not a new entity); a scope is managed by its Team manager and by ADMIN and YK, read by its members, its managers and Privileged readers. A member sees only their own attendance, submissions and progress. The member's Panel menu is "Benim işlerim" (today's meeting and code field, open tasks, open polls, notices) and "Ekibim". Its optional Notifications are one Communication preference kind per Team, "Ekip çalışması". Opens with `TEAM_WORKSPACE` (`off` / `pilot` / `on`) and needs `TEAM_DELEGATION`.
+_Avoid_: running it on Event, Oturum, Ticket or Check-in; keying records by Team code; a separate product or hostname for members; showing one member another member's attendance or submissions; a leaderboard of members
+
+**Team meeting** (Ekip toplantısı):
+A Team's internal meeting, one-off or born from a Meeting series, tied to the Season that covers its start (ADR-0096). Not an Event: it has no Ticket, door, certificate, guest or public page, and never appears on the site, a calendar or the door. Its attendance is a Meeting attendance row per expected person, not a Check-in.
+_Avoid_: Event, Oturum, internal Event, unlisted Event; counting it toward an Attendance rule (Sertifika kuralı); showing it on any public surface
+
+**Meeting series** (Toplantı serisi):
+A weekly rule (day, time, length, place or online link, scope) that opens Team meetings ahead, in Europe/Istanbul time, until its end or the active Season's end. A single date can be cancelled or moved; changing the series changes only future meetings.
+_Avoid_: rewriting past meetings when the series changes; ICS or calendar sync (not in scope)
+
+**Attendance status** (Yoklama durumu):
+A person's mark at one Team meeting: Var, Geç, Mazeretli or Yok, unweighted. Written by the person with the Attendance code (Geç after the Team's grace minutes, default 10) or set by whoever manages the meeting, each change kept with writer, old and new value. At close the expected people (the scope's members at that moment, Leader groups included) are frozen: unmarked becomes Yok, an Absence notice becomes Mazeretli unless the Team setting turns that off. Someone who joins later is not expected at past meetings; someone who leaves keeps their row. No time in or out is measured.
+_Avoid_: Raporlu (the old word; it is Mazeretli); weights per status; counting a later joiner as Yok; deleting a row
+
+**Attendance code** (Yoklama kodu):
+The 6-digit code, with a QR carrying the same code, shown on the meeting screen and changing every 30 seconds; the previous code is accepted 30 seconds more. Derived from the meeting's secret and the time, not stored. Open from 15 minutes before the start until the manager closes it or 2 hours after the end; only a current member of the meeting's scope can use it, with limited wrong tries. The member types it into one field on "Benim işlerim" without choosing the meeting.
+_Avoid_: Oturum QR; Ticket QR; a static code for the whole meeting
+
+**Absence notice** (Mazeret bildirimi):
+A member's "Katılamayacağım" before a Team meeting, with an optional short note; it makes the row Mazeretli at close. No reason field; the note is deleted 30 days after the meeting.
+_Avoid_: a reason category or document upload; keeping the note
+
+**Attendance rate** (Devam oranı):
+(Var + Geç) / (Var + Geç + Yok) over a person's, a scope's or a Team's meetings; Mazeretli is left out of the denominator and Geç is also counted on its own.
+_Avoid_: counting Mazeretli as absent; weighting Geç
+
+**Meeting minutes** (Toplantı tutanağı):
+A Team meeting's agenda, notes, decisions and action items; attendees come from the attendance. Published to the scope's members. An action item becomes a Team task in one step. PDF is the browser's print, not rendered on the server.
+_Avoid_: a separate attendee list typed by hand; server-side PDF
+
+**Team task** (Görev):
+Work given to a Team, sub-teams or people, with a deadline, a submission kind (file, link, short text, or only "Tamamladım"), an optional submission close and an optional score (ADR-0096). Publishing opens a Task assignment for every person in scope, and for anyone who joins the scope before the deadline.
+_Avoid_: one shared done state for everyone (Planner style); a Form per task; score penalties or rubrics
+
+**Task assignment** (Görev ataması):
+One person's state on one Team task: Atandı, Teslim edildi, Düzeltme istendi, Kabul edildi or Muaf. Geç and Eksik are not stored; they are computed from the deadline including the person's extra time. Extra time is per person, and "extra time for those who have not submitted" is given in bulk, never as a copy of the task. Reviewed (accept or ask for changes, with a comment) by whoever manages the task's scope.
+_Avoid_: storing Geç or Eksik; copying a task to extend it; one person's submission completing another's
+
+**Task submission** (Teslim):
+A version a person hands in for a Task assignment; handing in again adds a version and keeps the old one. A file is private Media of its own purpose (`team_submission`: encrypted, scanned, no permanent address; core gives a short-lived link per open and records it). Whoever cannot see the task cannot see the file. Files are deleted 1 year after the task's Season ends (ADR-0062).
+_Avoid_: a public or permanent file link; overwriting the previous version
+
+**Idea board** (Fikir panosu):
+A Team poll where ideas are added (by members unless the Leader turns it off) and each gets Destek, Nötr or Karşı, changeable while open. Ranked by weights (default 10 / 2 / −5, per board) with the counts always shown; results live or after close. Votes are secret: nobody, the Leader included, sees who voted what; the person sees only their own vote. Per-person votes are deleted 30 days after close, counts stay. At close a decision text is written and the chosen idea may become a Team task. Single- and multiple-choice polls are kinds of the same entity.
+_Avoid_: open votes; a block vote; ranking without the counts
+
+**Learning path** (Öğrenme yolu):
+A Team's courses and modules. A module is completed by the person's "Tamamladım" or when its linked Team task is accepted; no prerequisites or locked order. A resource (a link, a private Team file, or a short note) can be attached to a module.
+_Avoid_: prerequisites; video hosting
+
+**Team notice** (Ekip notu):
+A short, pinnable note in the Team workspace, without approval and without comments, visible only to the Team. Not News and not Team mail: a notice that must go by e-mail is Team mail (YK approves).
+_Avoid_: calling it duyuru; mailing it; showing it outside the Team
+
+**Team status update** (Ekip durumu):
+The Leader's fortnightly Yolunda / Riskli / Yolunda değil with a short note. When missing, "güncelleme yok" shows and the Leader is reminded.
+_Avoid_: a computed health score in its place
+
+**Risk signal** (Uyarı):
+A rule core computes per Team and shows with its reason: no meeting for 21 days; the last 4 weeks' Attendance rate under 60 % or 15 points below the 4 weeks before; on-time submission under 50 %; no Leader or the Leader's Membership term ended; no Team status update for 30 days.
+_Avoid_: one composite health score; hiding the reason
+
+**Active member** (Aktif üye):
+Someone in the Team now who in the last 28 days was Var or Geç at a Team meeting, submitted a task, voted, or completed a module.
+_Avoid_: counting Team membership alone
+
+**Club overview** (Kulüp panosu):
+The page in "Kulüp yönetimi" where ADMIN, YK and DK see every Team: members and Active members, meetings in the Season, Attendance rate and its trend, on-time submission, last meeting, Team status update and Risk signals; comparison and trend charts, a Team × week heat map, area and Season filters, CSV; drill-down to a Team and a member. YK and ADMIN manage the Team they open, DK only reads. A Leader sees their own Team's report and compares it only with the unnamed club average, never other Teams' names or numbers.
+_Avoid_: showing Leaders a named Team comparison; area Leaders getting new rights from it
 
 ### Event operations
 
