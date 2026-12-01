@@ -4,6 +4,12 @@ status: accepted
 
 # Bildirim servisinin adı SkyNotify olur, "SkyMail" adı `mail.`'deki ortak posta kutusu ürününe geçer; SkyNotify'ın görünen ve teknik bütün adları tek pencerede `skynotify`'a taşınır
 
+_Güncelleme (2026-12-01): ürünün görünen adı Notify olur. Ayrıntı aşağıdaki ekte._
+
+## Ek: görünen ad Notify (2026-12-01)
+
+Kullanıcının gördüğü ad "Notify" olur (Fatih'in isteği, Yusuf'un onayı). Ad, Forms'un adı nerede nasıl yazılıyorsa öyle yazılır: "Forms" yazan yerde "Notify", "SKY LAB Forms" yazan yerde "SKY LAB Notify". Bu ek yalnız karar 3'teki **Görünen adlar** maddesini değiştirir. Teknik adlar `skynotify` olarak kalır: depolar, imajlar, Keycloak istemcisi, `skynotify:*` rolleri ve rol grupları, `SKYNOTIFY_*` ayarları, veritabanı ve `notify.` adresi. Belgelerde ve kodda servisin adı SkyNotify olarak kalır.
+
 ADR-0070 SkyMail'i kanaldan bağımsız bir iletişim servisine genişletti (e-posta, uygulama içi kutu, push, SMS) ve arayüzün ürün adını "İletişim" koydu. ADR-0090 arayüzü `notify.yildizskylab.com`'a taşıdı. "SkyMail" adı artık servisin işini anlatmıyor. `mail.yildizskylab.com`'a ise ayrı bir ürün geliyor: kulübün ortak posta kutusu, yani YK'nın kişisel kulüp adresleri ve `info@`. Bu ürünün de kendi istemcisi, depoları ve ortak Postgres'te kendi veritabanı olacak.
 
 Karar (Yusuf, 2026-11-24):
