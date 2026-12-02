@@ -23,7 +23,7 @@ Karar (2026-12-01: arkadaki ekip yönetimi özelliklerinin hepsi platformun kend
    - **Mazeret bildirimi:** üye toplantıdan önce "Katılamayacağım" der, isteğe bağlı kısa bir not yazar. Mazeretin nedeni ayrı bir alan olarak tutulmaz. Durumun adı "Mazeretli"dir.
    - Süre ölçülmez (giriş/çıkış yok).
 
-5. **Görev (Team task) her atanana ayrı işler.** Görevin kapsamı Team, alt ekipler ya da kişilerdir; yayımlanınca kapsamdaki her kişi için bir **görev ataması** açılır ve son tarihten önce kapsama katılan kişi de eklenir. Durum kişi başınadır: Atandı, Teslim edildi, Düzeltme istendi, Kabul edildi, Muaf. **Geç** ve **Eksik** saklanmaz, (kişiye verilmiş ek süre dahil) son tarihten hesaplanır. Bir kişinin tamamlaması başkasını tamamlamaz.
+5. **Görev (Team task) her atanana ayrı işler.** Görevin kapsamı Team, alt ekipler ya da kişilerdir; yayımlanınca kapsamdaki her kişi için bir **görev ataması** açılır ve son tarihten önce kapsama katılan kişi de eklenir. Kapsamdaki Leader grupları görevde varsayılan olarak yoktur; görev isterse onları da kapsar. Kapsamdan çıkan kişinin ataması kalır ama yeni teslim yapamaz. Durum kişi başınadır: Atandı, Teslim edildi, Düzeltme istendi, Kabul edildi, Muaf. **Geç** ve **Eksik** saklanmaz, (kişiye verilmiş ek süre dahil) son tarihten hesaplanır. Bir kişinin tamamlaması başkasını tamamlamaz.
    - Teslim türü görevde seçilir: dosya, bağlantı, kısa metin ya da yalnız "Tamamladım". Yeniden teslim yeni bir sürümdür, eskisi silinmez.
    - İsteğe bağlı **teslim kapanışı**: yoksa geç teslim serbesttir ve Geç işaretlenir; varsa kapanıştan sonra teslim edilemez. Puan kesintisi yoktur.
    - **Ek süre** kişi başınadır; "teslim etmeyenlere ek süre" toplu verilir, kopya görev açılmaz.
