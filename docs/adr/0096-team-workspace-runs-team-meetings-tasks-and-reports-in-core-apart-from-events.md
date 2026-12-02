@@ -60,7 +60,7 @@ Karar (2026-12-01: arkadaki ekip yönetimi özelliklerinin hepsi platformun kend
     - Mazeret notu toplantıdan 30 gün sonra silinir.
     - Kişi başına oylar kapanıştan 30 gün sonra silinir, sayılar kalır.
     - Yoklama değişiklik geçmişi değişiklikten 1 yıl sonra silinir.
-    - Yanlış yoklama kodu denemeleri denemeden 1 saat sonra silinir.
+    - Yanlış yoklama kodu denemeleri denemeden 1 saat sonra silinir (çalışma alanı işi); çalışma alanı kapalı olsa da en geç 1 gün sonra (saklama kuralı).
     - Season'ı olmayan kayıtta süre kaydın tarihinden sayılır.
     - Hesap silmede kişinin teslim dosyaları, notları, yorumları ve oyları silinir; yoklama ve görev durumları kişisiz sayıya dönüşür; yazar alanları Silinmiş kullanıcı olur.
 
