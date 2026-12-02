@@ -251,3 +251,19 @@ Karar (2026-12-01): ekip çalışma alanında kişi başına veri iki Season son
 
 - Season'ı olmayan kayıtta süre kaydın tarihinden sayılır.
 - Core'un periyodik imha işi uygular; bütün yeni kurallar gibi önce kuru koşuda başlar. Arşivlemek saati durdurmaz.
+
+## Ek (2026-12-02): News'in kayıtları (ADR-0099)
+
+Tabloya satırlar eklenir:
+
+| Veri | Süre |
+|---|---|
+| core: News'in yayımlanmış sürümleri | kayıt durdukça (ADR-0042) |
+| core: News'in hiç yayımlanmamış sürümleri (geri gönderilen, reddedilen, düşen) | son değişiklikten 1 yıl sonra silinir |
+| core: çöpteki hiç yayımlanmamış taslak (Media'sıyla) | 30 gün sonra silinir |
+| core: News denetim kaydı ve yayın senkronu kayıtları | 3 yıl, sonra silinir; hesap silinince kişi "Silinmiş kullanıcı" olur |
+| core: News görsel ve dosyaları | bağlı sürüm durdukça; kaldırılan görsel 7 gün içinde silinir |
+| inscribed: yayımlanmış ve arşivli News kayıtları | core'un kararıyla; arşiv silinmez |
+| SkyNotify: News postasının içeriği ve takibi | mevcut satırlar |
+
+- Core'un periyodik imha işi uygular; bütün yeni kurallar gibi önce kuru koşuda başlar.

@@ -177,3 +177,16 @@ Yusuf (2026-10-31): ekip lideri kendi ekibinde "bütün üyeler yarışmaları y
 
 - Bir Event'in Owner team'i tek kalır; yanına ortak ekipler ve sınırlı sayıda ortak kişi eklenebilir. Event kararlarında karar 2'deki ata Leader kalıtımı ortak ekiplere de geçer. Owner team'i değiştirmek, ortak listesini değiştirmek, silmek ve arşivlemek yalnız Owner team Leader'larının (atalar dahil) ve Privileged'ındır; sahip ekibin Leader'ı kapı görevlisi de atar. Ayrıntı: bkz. ADR-0092.
 - Karar 7'deki Team code yeniden adlandırma denetimi Event'lerin ortak ekip satırlarını da koda bağlı core kaydı sayar. Karar 9'daki denetim kaydı ortak düzenleyen değişikliklerini de kapsar.
+
+## Ek (2026-12-02): "Haber yazabilenler" ayarı istisnadır (ADR-0099)
+
+Karar (2026-12-02): ekip News'ini varsayılan olarak Leader'lar yazar; ekip, ayarla üyelerin de yazmasını seçebilir. Üyenin yazdığı önce ekibin Leader'ından, sonra YK'dan geçer.
+
+- **İstisna.** 2026-10-25 ekindeki "genişleten ayar Privileged'da kalır" kuralı bu ayar için de geçerli değildir. Ekip ayarı `team_news_member_authoring` ("Haber yazabilenler": *Liderler ve koordinatörler* / *Tüm üyeler*) yetkiyi genişletir, ama onu da ekibi yöneten yazar: ekibin Leader'ı, üst ekiplerin Leader'ları (`Manages`) ve Privileged. Korunan grupta yalnız Privileged yazar. `TEAM_DELEGATION` kapalıyken de yalnız Privileged.
+- **Neden bu ayar.** Ayar yalnız News taslağı yazıp Leader'a sunmayı açar. Üyenin sürümü önce ekibin Leader'ının ön onayından (Leader review), sonra YK onayından geçer; ayar açıkken de yayımlanan her şey iki onaydan geçer.
+- **Okuma kapalıya düşer.** Değer yoksa, okunamazsa ya da ad tek bir grubun değilse ayar *Liderler ve koordinatörler*dir.
+- **Ayar her ekipte ayrıdır.** Üst ekibin ayarı alt ekibe geçmez.
+- **Ayar kapanınca** üyelerin açık taslakları kalır ama sunulamaz; Leader'a sunulmuş olanlar ön onay kuyruğunda kalır ve Leader karar verir.
+- **Denetim aynı.** Her değişiklik karar 9'daki denetim kaydına eski ve yeni değerle, reddedilen yazma da `denied` olarak yazılır. Kayıt açılamazsa değişiklik yapılmaz.
+- **Genel kural sürer.** Sonraki genişleten ekip ayarları yine Privileged'dadır; lidere açılacak her yeni genişleten ayar ayrı bir karar ve bu ADR'a bir istisna eki ister.
+- **Microsoft Teams ile.** Teams'te ekip sahibi, sahip olmayan üyelere yetki açar; Drupal Group'ta grup yöneticisi, SharePoint'te site sahibi. Kalan sapma 2026-10-31 ekindekiyle aynıdır: ayarı üst ekibin Leader'ı da değiştirir.
