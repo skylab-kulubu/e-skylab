@@ -51,7 +51,7 @@ Kullanıcı
    ├── admin.yildizskylab.com ─ core-frontend
    ├── my.yildizskylab.com ──── account-center
    ├── forms.yildizskylab.com ─ forms-frontend
-   ├── notify.yildizskylab.com ─ skymail-frontend (SkyNotify)
+   ├── notify.yildizskylab.com ─ skynotify-frontend (SkyNotify)
    └── sky-app ───────────────── mobil istemci
              │
              ├── e.yildizskylab.com ─ e-skylab-keycloak

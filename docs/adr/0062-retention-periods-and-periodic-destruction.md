@@ -267,3 +267,20 @@ Tabloya satırlar eklenir:
 | SkyNotify: News postasının içeriği ve takibi | mevcut satırlar |
 
 - Core'un periyodik imha işi uygular; bütün yeni kurallar gibi önce kuru koşuda başlar.
+
+## Ek (2026-12-02): SkyMail'in kayıtları (ADR-0100)
+
+Tabloya satırlar eklenir:
+
+| Veri | Süre |
+|---|---|
+| `info@`'daki posta (kişisel, `info@`, sahipsiz; gelen ve gönderilen) | süresiz; ürün hiçbir iletiyi silmez |
+| SkyMail: ileti indeksi, düz metin, erişim ve durum satırları | ileti durdukça |
+| SkyMail: taslak | gönderilene ya da silinene kadar |
+| SkyMail: imza ve bildirim tercihi | kişi durdukça; hesap silinince silinir |
+| SkyMail: bırakılan kulüp adresi | 12 ay başkasına verilmez; o sürede gelen posta sahipsizdir |
+| SkyMail: denetim kaydı (atama, `info@` adına gönderim, çöp, DK'nın açışları) | 3 yıl, sonra silinir |
+
+- Hesap silmede kişinin erişim, durum, imza ve bildirim satırları ile taslakları silinir; iletileri sahipsiz olur, adresi bırakılır.
+- SkyMail'in periyodik imha işi yalnız kendi satırlarını siler; bütün yeni kurallar gibi önce kuru koşuda başlar. `info@`'daki postaya dokunmaz.
+- `info@` kutusunun boyutu izlenir; dolmaya yaklaşınca çevrimiçi arşiv ya da eklerin dışa alınması ayrıca kararlaştırılır.

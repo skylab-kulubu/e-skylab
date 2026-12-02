@@ -4,6 +4,8 @@ status: accepted
 
 # Ürün alt alan adları İngilizcedir; etkinlik ve kulüp adları özel isim olarak kalır; eski Türkçe adlar yönlendirme olarak tutulmaz: SkyMail arayüzü `notify.`, durum sayfası `status.`, SkyEvents `events.`
 
+_Güncelleme (2026-12-02): karar 4'te silinen `mail.` ve `sandbox-mail.`, silmeden sonra ortak posta kutusu ürünü SkyMail'e verilir (ADR-0100). Karar 4'teki "depo, istemci ve rol adları kalır" cümlesinin yerini ADR-0091 karar 3 aldı. Ayrıntı aşağıdaki ekte._
+
 Alt alan adlarının çoğu İngilizce (`admin.`, `my.`, `forms.`, `api.`, `cdn.`), ama üç ürün Türkçe adla açıldı: SkyMail arayüzü `iletisim.` (ADR-0070 karar 8 "Açık: Alan adı", 25 Ekim), durum sayfası `durum.` ve sinyal deposu `nabiz.`. Arayüzün eski adı `mail.` de 301 ile yaşıyordu; servis ADR-0070 ile posta, push ve SMS taşıyacağı için "mail" adı da artık ürünü anlatmıyor.
 
 Karar (Yusuf, 2026-11-24):
@@ -47,3 +49,10 @@ Kapsam dışı: `bildirim.` ve `duyuru.` web adı değil, Microsoft 365'in gönd
 - Google Search Central, site taşıma: https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes
 - W3C, Cool URIs don't change: https://www.w3.org/Provider/Style/URI
 - ADR-0034 (etkinlik siteleri), ADR-0070 (iletişim servisi), ADR-0072 (posta akışları ve gönderen alt alanları).
+
+## Ek (2026-12-02): `mail.` SkyMail'e verilir (ADR-0100)
+
+- **Karar 4'ün silme kısmı aynen.** `iletisim.`, `mail.`, `sandbox-iletisim.` ve `sandbox-mail.` karar 3'teki kapıyla silinir; eski ad yönlendirmeye çevrilmez.
+- **Silmeden sonra `mail.yildizskylab.com` ve `sandbox-mail.yildizskylab.com` ortak posta kutusu ürünü SkyMail'in adresidir** (ADR-0100). Ürün yeni bir DNS kaydı ve sertifikayla, kendi istemcisinin adresleriyle açılır.
+- **Eski bağlantılar yeni ürüne düşer.** Silmeden önce gönderilmiş SkyNotify postalarındaki `mail.` konsol bağlantıları yönlendirilmez; SkyMail açıldıktan sonra SkyMail'in giriş ya da 404 sayfasına düşer. Consequences'taki kabul edilmiş bedel aynen.
+- **Karar 4'ün ad cümlesi.** "Yalnız adres değişir; depo adları, Keycloak istemci kimliği `skymail`, `skymail:*` rolleri, imajlar … aynı kalır" cümlesinin yerini ADR-0091 karar 3 aldı: SkyNotify'ın adları `skynotify`'a taşındı (2026-11-26) ve `skymail` adları SkyMail'indir. Karar 5'teki istemcinin bugünkü adı `skynotify`'dır.

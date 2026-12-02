@@ -4,6 +4,8 @@ status: accepted
 
 # SkyMail geri dönen postayı kendi gönderen kutularından Graph ile okur; tek kalıcı ret adresi bütün akışlarda bastırır, hesap postası muaftır ama işaretlenir, bastırma kendiliğinden düşmez
 
+_Güncelleme (2026-12-02): karar 1 değişmez; ortak posta kutusu `info@`'yu kendi kaydıyla okur (ADR-0100). Ayrıntı aşağıdaki ekte._
+
 SkyMail postayı Exchange Online'dan gönderiyor. Exchange dış alıcıyı `RCPT TO`'da reddetmiyor: postayı kabul ediyor, alıcı yoksa gönderen kutusuna sonradan bir teslim raporu (NDR, RFC 3464) yolluyor. Relay'in senkron kalıcı reddi (skymail-backend #82, #83) bu yüzden dış alıcıda neredeyse hiç tetiklenmiyor.
 
 Bugünkü boşluk:
@@ -151,3 +153,8 @@ Karar (Yusuf, 2026-10-26). Karar 1–9 aynen geçerlidir.
 - **Olay, core kaydı ve core ucu yoktur.** core bastırma bilgisini hiçbir kararında kullanmaz, bu yüzden araya girmez (ADR-0075 karar 2). Kişiye kendiliğinden bildirim istenirse yeniden değerlendirilir (ADR-0071 eki 2026-10-26).
 - **Bilinen sınır.** Kişinin `sub`'ı bastırma kaydına yalnız gönderim kişiyi biliyorsa yazılır (karar 8). Keycloak'un giriş kodu ve bugün Forms'un postaları kişisiz gider. Kişisiz bastırılmış bir kişisel adres, token'da karşılığı yoksa görünmez. Birincil adres doğrulanmışsa, okul adresi de token'da varsa, token'dan eşlendiği için görünür.
 - **Gizlilik metni.** Consequences'taki "e-posta teslim durumu" satırının amacına, bastırmanın kişiye Hesap Merkezi'nde gösterilmesi de girer (hub bileti skymail-bounce-isleme 07).
+
+## Ek (2026-12-02): `info@`'yu SkyMail kendi kaydıyla okur (ADR-0100)
+
+- **Karar 1 aynen.** SkyNotify'ın kaydı `info@`'yu okumaz. Ortak posta kutusu ürünü SkyMail `info@`'yu ayrı bir uygulama kaydıyla (`skylab-skymail`) ve yalnız `info@`'yu kapsayan bir Exchange yönetim kapsamıyla okur ve gönderir.
+- **`SendFromAliasEnabled` açılır.** Kiracı geneli ayardır; açılınca takma adlar birincil adrese çevrilmez. NDR eşlemesi etkilenmez: rapor kuyruk satırına `Message-ID` ya da `X-SkyNotify-Queue-Id` ile bağlanır, alıcı denetimi raporun alıcısına bakar; ikisinde de gönderen kutunun adresi yoktur. Okuyucu kutuyu birincil adresle okur, takma ada dönen rapor da aynı kutuya düşer. Koşul: SkyNotify'ın gönderen adresleri kutuların birincil adresidir; bir şeridin adresi takma adsa ayar açılınca o şeridin gönderen adresi değişir. Ayar açılmadan önce bu denetlenir; açıldıktan sonra kutulara takma adla gelen insan postasının yönlendirme kuralına takıldığı bir kez sınanır.
