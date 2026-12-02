@@ -242,6 +242,8 @@ Karar (2026-12-01): ekip çalışma alanında kişi başına veri iki Season son
 | core: görev teslim dosyası (`team_submission` Media) | Görevin Season'ının bitişinden 1 yıl sonra silinir; teslimin kaydı (sürüm, zaman, durum) kalır; hesap silinince hemen |
 | core: mazeret notu | Toplantıdan 30 gün sonra silinir; hesap silinince hemen |
 | core: kişi başına oy | Oylamanın kapanışından 30 gün sonra silinir, sayılar kalır; hesap silinince hemen |
+| core: ekip toplantısı yoklamasının değişiklik geçmişi (`team_meeting_attendance_changes`) | Değişiklikten 1 yıl sonra silinir; hesap silinince kişi bağı gider, satır kalır |
+| core: yanlış yoklama kodu denemesi (`team_checkin_failures`) | Denemeden 1 saat sonra silinir; hesap silinince hemen |
 
 - Season'ı olmayan kayıtta süre kaydın tarihinden sayılır.
 - Core'un periyodik imha işi uygular; bütün yeni kurallar gibi önce kuru koşuda başlar. Arşivlemek saati durdurmaz.
