@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-11-24): 2026-11-08 ekindeki "Gönderen alıcı listesini görmez, yalnız toplu sayıları görür" kuralı ve o ekin karşılaştırmasındaki sapma 6 düşer: gönderen kendi postasının alıcılarını, açılmalarını ve tıklamalarını kişi kişi görür (ADR-0074, 2026-11-24 eki)._
 
+_Güncelleme (2026-12-02): karar 1'deki yazma yerleri ve "yetkiye inscribed karar verir" kısmı ile karar 4 değişti: News core'da yazılır ve YK onaylar, inscribed'a yalnız core'un yayıncısı yazar, e-posta isteği News onayının parçasıdır (ADR-0099, aşağıdaki 2026-12-02 eki)._
+
 ADR-0011'de kulüp duyuruları CMS'in News koleksiyonu oldu ve sitelerde gösterimi "sonra" bırakıldı. ADR-0056'da News stock inscribed'a taşındı; SkyApp de News'i kendi token'ıyla yazmaya başladı. Bugünkü durumun sorunları:
 
 - **Yazma yüzeyleri uyuşmuyor.** Yönetim paneli News'i düz metinle yazıyor. inscribed'ın gövdesi ise zengin metin: editörün ürettiği bir HTML metni. SkyApp gövdeyi düz metne çevirerek gösteriyor ve düzenleyip kaydettiğinde HTML'i düz metne çeviriyor.
@@ -227,3 +229,13 @@ Kaynaklar:
 - https://support.google.com/groups/answer/2464975?hl=en
 - https://knowledge.hubspot.com/marketing-email/request-approval-to-send-a-marketing-email
 - Ayrıntılı inceleme: sky_lab_genel `notes/iletisim-ekip-lideri-gonderim-20261108.md`.
+
+## Ek (2026-12-02): News core'da yazılır ve onaylanır; e-posta isteği News onayının parçasıdır (ADR-0099)
+
+- **Karar 1 daralır.** Tek yayın kaynağı inscribed aynen: siteler, SkyApp ve SkyNotify News'i inscribed'dan okur. Yazma yerleri ve "yetkiye inscribed karar verir" kısmı değişir: News core'da (yönetim panelinden) yazılır, sürümlenir ve onaylanır; yetkiye core karar verir; inscribed'a yalnız core'un yayıncısı yazar (ADR-0056'nın 2026-12-02 eki). Ana sitenin çekmecesinden ve SkyApp'ten News yazmak biter.
+- **Karar 2 ve 3 aynen.** İlk adımda her News herkese açıktır; üyeye ve ekibe özel News, inscribed'ın kayıt bazında okuma kuralı ve sızıntı testleri gelince açılır. Bu kararın `teams` alanı görünürlük için ayrılmış kalır; haberin ilgili ekipleri ayrı bir alanda durur.
+- **Karar 4 değişir.** E-posta isteği News sürümünün parçasıdır: yazar kitleyi ve biçimi sürüme ekler, YK web ile birlikte onaylar ya da çıkarır. Sürüm inscribed'a yayımlandıktan sonra core gönderimi SkyNotify'a bırakır; SkyNotify kaydı inscribed'dan okur, sürümün beklenen sürüm olduğunu denetler ve gönderir, Mail onayına sunmaz. SkyNotify'ın "haberden gönder" ekranı kalır: doğrudan gönderme izni olan, yayımlanmış bir haberi oradan yeni bir kitleye de gönderebilir.
+- **Karar 5'in haber kısmı.** YK olmayan kişi haber postasını SkyNotify'da Mail onayına sunmaz; e-posta isteğini core'da News sürümüne ekler. SkyNotify'da haber için ayrı Mail onayı kurulmaz.
+- **Kitle, kategori, tercih ve tek tık çıkış** (karar 6 ve 7, "Nasıl"daki kitle maddeleri) aynen.
+- **"Açık" bölümünden kapananlar.** "Taslak ve zamanlanmış yayın" sorusu core'da kapanır: kalıcı taslak, sürüm ve zamanlanmış yayın core'dadır, inscribed'dan istenmez; "kaydet = yayınla" ara durumu biter. CMS'e sorulan "News'i yazma yetkisi" sorusu da kapanır: inscribed'da yazma yayıncı istemcisine daralır. Karşılaştırmadaki sapma 3 ("kalıcı taslak inscribed'ı bekliyor") düşer.
+- **"Taslağı ikinci, gizli bir koleksiyonda tutmak" reddi aynen.** Taslak core'da durur; inscribed'da tek koleksiyon kalır.

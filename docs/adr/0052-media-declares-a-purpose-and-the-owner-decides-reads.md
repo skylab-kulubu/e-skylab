@@ -53,3 +53,11 @@ We keep **one media service in core**. Every Media has a **Media purpose**: prof
 - Core depends on OpenBao at runtime for private Media. If OpenBao is down, private uploads and opens fail; public Media is unaffected.
 - Skyforms and inscribed change their contracts: send a purpose, store Media ids, attach, and read Answer files through Skyforms. Fatih makes those changes from a handoff note after core's stages ship. Until then, existing Answer files stay public.
 - A purpose-less upload keeps working, for old mobile builds, but only under the strictest rule: an image of at most 5 MB, public, expiring unless attached. This applies only after Skyforms and CMS send purposes.
+
+## Ek (2026-12-02): News için iki Media purpose (ADR-0099)
+
+İki yeni purpose gelir; ikisini de core bağlar (Media attachment) ve temizler, CMS yalnız adresleri tutar. Sert tavanlar değişmez.
+
+- **`news_image`:** News'in kapak, galeri ve gövde görseli. JPEG, PNG, WebP, GIF; en çok 10 MiB; herkese açık; yüklemede yeniden kodlanır (üst veri ve konum atılır); `card` ve `page` boyları üretilir.
+- **`news_file`:** News'in eki. PDF; en çok 50 MiB; herkese açık; virüs taramasından temiz geçmeden açılmaz (Direct upload yolu).
+- **Tavan dışında kalanlar.** Herkese açık bir purpose DOCX, PPTX ve XLSX kabul etmez; herkese açık ZIP yalnız kulüp dosyasındadır. News eki olarak bunlar istenirse sert tavanın değişmesi ayrı bir karardır.

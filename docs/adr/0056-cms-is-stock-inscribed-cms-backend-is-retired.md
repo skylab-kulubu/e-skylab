@@ -91,3 +91,13 @@ Değerlendirilen ve seçilmeyenler:
 Microsoft modeliyle (ADR-0059) farklar: rol kaynak API'de (`skycms`) değil istemcilerde tanımlı, çünkü inscribed rolleri token'ın istemcisinden okuyor; tek atama yeri composite ile korunuyor. `skycms` audience'ı uygulamanın her token'ında var (Microsoft API başına ayrı token verir; Keycloak'ta tek token birden çok audience taşır). `skyapp`'te Full scope hâlâ açık; daraltılması admin-token-authz işinin konusudur.
 
 Bilinen risk: inscribed ileride koleksiyonları tenant'a bağlarsa (koleksiyon tanımında `clients`, ya da kayıtların tenant'a göre bölünmesi) SkyApp'in yazması kırılır. News ve Teams tanımları bizde; böyle bir değişiklikte `skyapp` listeye eklenir ya da bu ek yeniden açılır. Fatih'ten bunu önceden haber vermesi istenir.
+
+## Ek (2026-12-02): News'e yalnız core'un yayıncısı yazar (ADR-0099)
+
+News'in yayımlanmış hâli inscribed'da kalır; yazımı, sürümü ve onayı core'a geçer (ADR-0099).
+
+- **Yazma kuralı yayıncıya daralır.** News koleksiyonunun oluşturma ve yazma kuralı, core'a ayrılmış tek bir Keycloak istemcisine (News publisher) daralır: kural token'ın istemcisine (`azp`) ve içerik yazma rolüne bakar. Bu bir koleksiyon tanımı değişikliğidir; inscribed'ın kodu değişmez. Kural inscribed'ın her yazma yolunda uygulanır: oluşturma, güncelleme, slug değiştirme, arşiv, geri getirme ve kişisel taslak.
+- **Doğrudan yazan yollar kapanır.** Ana sitenin inscribed çekmecesinden, yönetim panelinin eski haber ekranından ve SkyApp'ten News yazmak biter. "SkyApp'ten haber ve takım düzenleme" ekinin haber kısmı kalkar; takım (Teams) kısmı aynen geçerlidir. 2026-09-28 ekindeki "News oluşturma ve düzenleme Privileged gruplara sınırlıdır" cümlesinin yerine bu kural geçer.
+- **Okuma aynen.** News anonim okunur; koleksiyonun yolu ve yanıt biçimi değişmez. Tenant'lar, Teams, sayfa blokları ve koleksiyonların tenant'a bağlı olmaması aynen. Yayıncı istemcisi tenant olarak kaydedilmez.
+- **Slug'ı core seçer.** Kayıt adresi core'un verdiği slug'la yazılır ve sonra değişmez.
+- **`UpdatedBy` yayıncıdır.** News kaydında kişi kimliği birikmez; gerçek yazar ve onaylayan core'dadır. Hesap silme ekindeki CMS adımı öteki koleksiyonlar için aynen geçerlidir.
