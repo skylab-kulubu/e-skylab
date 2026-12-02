@@ -450,7 +450,7 @@ _Avoid_: Turkish product hostnames (`iletisim.`, `durum.`, `nabiz.`); `mail.` fo
 ### Team workspace
 
 **Team workspace** (Ekip çalışma alanı):
-A Team's internal working place in the Panel, open to every member of the Team, not only its Leaders (ADR-0096): Team meetings, Team tasks, Idea boards, Learning paths and resources, Team notices, and the Team's report. Kept in core under the Team's Keycloak group id, not its Team code. Every record has a scope: the whole Team or chosen sub-teams (squads are sub-teams, not a new entity); a scope is managed by its Team manager and by ADMIN and YK, read by its members, its managers and Privileged readers. A member sees only their own attendance, submissions and progress. The member's Panel menu is "Benim işlerim" (today's meeting and code field, open tasks, open polls, notices) and "Ekibim". Its optional Notifications are one Communication preference kind per Team, "Ekip çalışması". Opens with `TEAM_WORKSPACE` (`off` / `pilot` / `on`) and needs `TEAM_DELEGATION`.
+A Team's internal working place in the Panel, open to every member of the Team, not only its Leaders (ADR-0096): Team meetings, Team tasks, Idea boards, Learning paths and resources, Team notices, and the Team's report. Kept in core under the Team's Keycloak group id, not its Team code. Every record has a scope: the whole Team or chosen sub-teams (squads are sub-teams, not a new entity); a scope is managed by its Team manager and by ADMIN and YK, read by its members, its managers and Privileged readers. A member sees only their own attendance, submissions and progress. The member's Panel menu is "İşlerim" (today's meeting and code field, open tasks, open polls, notices) and "Ekibim". Its optional Notifications are one Communication preference kind per Team, "Ekip çalışması". Opens with `TEAM_WORKSPACE` (`off` / `pilot` / `on`) and needs `TEAM_DELEGATION`.
 _Avoid_: running it on Event, Oturum, Ticket or Check-in; keying records by Team code; a separate product or hostname for members; showing one member another member's attendance or submissions; a leaderboard of members
 
 **Team meeting** (Ekip toplantısı):
@@ -466,7 +466,7 @@ A person's mark at one Team meeting: Var, Geç, Mazeretli or Yok, unweighted. Wr
 _Avoid_: Raporlu (the old word; it is Mazeretli); weights per status; counting a later joiner as Yok; deleting a row
 
 **Attendance code** (Yoklama kodu):
-The 6-digit code, with a QR carrying the same code, shown on the meeting screen and changing every 30 seconds; the previous code is accepted 30 seconds more. Derived from the meeting's secret and the time, not stored. Open from 15 minutes before the start until the manager closes it or 2 hours after the end; only a current member of the meeting's scope can use it, with limited wrong tries. The member types it into one field on "Benim işlerim" without choosing the meeting.
+The 6-digit code, with a QR carrying the same code, shown on the meeting screen and changing every 30 seconds; the previous code is accepted 30 seconds more. Derived from the meeting's secret and the time, not stored. Open from 15 minutes before the start until the manager closes it or 2 hours after the end; only a current member of the meeting's scope can use it, with limited wrong tries. The member types it into one field on "İşlerim" without choosing the meeting.
 _Avoid_: Oturum QR; Ticket QR; a static code for the whole meeting
 
 **Absence notice** (Mazeret bildirimi):

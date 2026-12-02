@@ -50,7 +50,7 @@ Karar (2026-12-01: arkadaki ekip yönetimi özelliklerinin hepsi platformun kend
 
 12. **Kulüp geneli pano.** ADMIN, YK ve DK bütün Team'leri tek sayfada görür: Team başına üye ve aktif üye, dönemdeki toplantı sayısı, devam oranı ve eğilimi, zamanında teslim oranı, son toplantı, ekip durumu ve uyarılar; karşılaştırma ve eğilim grafikleri, Team × hafta devam ısı haritası, alan ve Season süzgeci, CSV. Panodan bir Team'in çalışma alanına, oradan üyeye inilir. YK ve ADMIN indikleri her Team'i yönetir (Privileged), DK yalnız okur. **Leader'lar** kendi Team'lerinin raporunu görür ve kendi Team'ini yalnız **adsız kulüp ortalamasıyla** kıyaslar; başka Team'lerin adını ve sayılarını görmez. Team adlı karşılaştırmayı yalnız YK, DK ve ADMIN görür.
 
-13. **Yer.** Çalışma alanı Panel'dedir ve yalnız Leader'lara değil Team'in bütün üyelerine açılır. Üyenin menüsü **"Benim işlerim"** ve **"Ekibim"**dir, başlığı "SKY LAB · Ekibim"; üyenin Panel'deki ilk sayfası "Benim işlerim"dir (bugünkü toplantı ve yoklama kodu alanı, açık görevler, açık oylamalar, notlar). Ayrı bir ürün ya da alan adı açılmaz. Kulüp panosu "Kulüp yönetimi" bölümündedir. Ekranların maketleri uygulanmadan önce Panel'in tasarım sahibine gösterilir. sky-app için core uç noktaları sözleşme olarak verilir; uygulamayı Mobile Lab yazar.
+13. **Yer.** Çalışma alanı Panel'dedir ve yalnız Leader'lara değil Team'in bütün üyelerine açılır. Üyenin menüsü **"İşlerim"** ve **"Ekibim"**dir, başlığı "SKY LAB · Ekibim"; üyenin Panel'deki ilk sayfası "İşlerim"dir (bugünkü toplantı ve yoklama kodu alanı, açık görevler, açık oylamalar, notlar). Ayrı bir ürün ya da alan adı açılmaz. Kulüp panosu "Kulüp yönetimi" bölümündedir. Ekranların maketleri uygulanmadan önce Panel'in tasarım sahibine gösterilir. sky-app için core uç noktaları sözleşme olarak verilir; uygulamayı Mobile Lab yazar.
 
 14. **Bildirimler.** Core bildirim servisine ne olduğunu ve kime gideceğini söyler (ADR-0070): görev atandı, son tarih yaklaşıyor, düzeltme istendi, değerlendirildi, toplantı hatırlatması, tutanak yayımlandı, oylama açıldı ve kapanıyor, ekip notu, Leader'a haftalık özet ve durum hatırlatması. Hepsi isteğe bağlıdır ve Communication preference'ta ekip başına yeni bir **Ekip çalışması** türüne bağlanır (Team'in üyesine varsayılan açık); kutu öğesi tercihten bağımsız yazılır.
 
@@ -70,7 +70,7 @@ Karar (2026-12-01: arkadaki ekip yönetimi özelliklerinin hepsi platformun kend
 
 ## Consequences
 
-- Core'a yeni tablolar, iki Media purpose (ekip teslimi ve ekip kaynağı), yeni bir yetki kaynağı türü ve `workspace:manage` rolü gelir; Panel'de "Ekibim" bütün üyelere açılır ve "Benim işlerim" eklenir; bildirim servisine yeni bildirim türleri, Communication preference'a yeni tür gelir.
+- Core'a yeni tablolar, iki Media purpose (ekip teslimi ve ekip kaynağı), yeni bir yetki kaynağı türü ve `workspace:manage` rolü gelir; Panel'de "Ekibim" bütün üyelere açılır ve "İşlerim" eklenir; bildirim servisine yeni bildirim türleri, Communication preference'a yeni tür gelir.
 - Etkinlik tarafında hiçbir şey değişmez: Event, Check-in ve kapı okuyucularına "iç toplantı değilse" süzgeci girmez.
 - Ekiplerin kendi yazdığı iç paneller gereksizleşir; ilki karar 16 ile aktarılıp kapanır.
 - Kulüp panosu anlamlı veri için ekiplerin birkaç hafta kullanmasını ister; bu yüzden ilk yayında toplantı, yoklama ve görev gelir, pano ve raporlar ikinci yayında.
@@ -97,7 +97,7 @@ Sapmalar: yoklama durumlarına ağırlık verilmez (Moodle verir); önceden maze
 
 ## Kaynaklar
 
-- Kararlar (2026-12-01): ekip yönetiminin platformda, bütün ekipler için, sektör örnekli ve YK'nın tek yerden gördüğü bir ürün olması; ekip toplantısının Event yapısını kullanmaması; altı açık sorunun önerildiği gibi kapanması: üyeler Panel'e girer ("Benim işlerim" + "Ekibim"), AIR LAB geçmişinin eşleşen hesaplara aktarılması (dosyalar ve oylar hariç), saklama süreleri, Leader'ın yalnız adsız ortalamayla kıyaslaması, gizli oy, sandbox → AIR LAB pilotu → bütün ekipler.
+- Kararlar (2026-12-01): ekip yönetiminin platformda, bütün ekipler için, sektör örnekli ve YK'nın tek yerden gördüğü bir ürün olması; ekip toplantısının Event yapısını kullanmaması; altı açık sorunun önerildiği gibi kapanması: üyeler Panel'e girer ("İşlerim" + "Ekibim"), AIR LAB geçmişinin eşleşen hesaplara aktarılması (dosyalar ve oylar hariç), saklama süreleri, Leader'ın yalnız adsız ortalamayla kıyaslaması, gizli oy, sandbox → AIR LAB pilotu → bütün ekipler.
 - Moodle, Attendance: https://docs.moodle.org/502/en/Attendance
 - Instructure, Canvas Submissions API: https://developerdocs.instructure.com/services/canvas/resources/submissions
 - Instructure, How do I add requirements to a module: https://community.instructure.com/en/instructure/kb/articles/660897-how-do-i-add-requirements-to-a-module
