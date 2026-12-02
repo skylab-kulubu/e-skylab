@@ -26,7 +26,8 @@
 | Etkinlik, kullanıcı gölgesi, bilet, katılım, sertifika, SkyPass | `core-backend` | Admin, mobil, ana site ve bağlı servisler |
 | Genel site içeriği | `cms-backend` | `skylab-site` ve yetkili editörler |
 | Formlar ve yanıtlar | `forms-backend` | `forms-frontend`, Core entegrasyonları |
-| Bildirim ve posta: taslak, liste ve gönderim (SkyNotify) | `skymail-backend` | `skymail-frontend`, yetkili servisler |
+| Bildirim ve posta: taslak, liste ve gönderim (SkyNotify) | `skynotify-backend` | `skynotify-frontend`, yetkili servisler |
+| Kulüp adresleri ve ortak `info@` kutusu (SkyMail, ADR 0100) | `skymail-backend` (açılacak) | `skymail-frontend` |
 | Kullanıcı self-servis işlemleri | `account-center` BFF | Tarayıcı; arkada Keycloak Account/Admin sözleşmeleri |
 
 ## Kimlik akışı
