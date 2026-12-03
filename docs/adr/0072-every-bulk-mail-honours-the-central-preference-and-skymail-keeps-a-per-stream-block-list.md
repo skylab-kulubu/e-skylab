@@ -338,3 +338,7 @@ Karar 8'in iki yolu ADR-0075 ile değişir; akış sınıfları değişmez.
   - Member olmayan yanıtlayan duyuru postasını yalnız etkin bir Davet onayıyla alır (ADR-0062). Bu kural için karar 3'teki "listeye kimin konacağı gönderenin sorumluluğundadır" cümlesi bu kitleye uygulanmaz, çünkü kitleyi gönderen değil core çözer.
   - Hesabı olmayan adres ayrıca karar 4'teki çıkış kaydına bakar.
 - **Kontrol noktası** (karar 3 ve 6) bu gönderime de aynen uygulanır. Bu kitlede tur başına yeniden sorgu Davet onayını da denetler.
+
+## Ek (2026-12-03): seçilen alıcılar ucu `/v1`'dedir (ADR-0101)
+
+- `POST /internal/v1/audiences/recipients:resolve` yerine `POST /v1/audiences/recipients/resolve`; rol (`audience:read`) ve davranış aynen, kişinin token'ı reddedilir. "Uç kenardan (`X-Forwarded-*`) `404` döner" cümlesi düşer.

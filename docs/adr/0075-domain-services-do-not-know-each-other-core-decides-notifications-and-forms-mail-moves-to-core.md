@@ -268,3 +268,7 @@ Nasıl:
 5. Konsol seçicisi için core Forms'tan ad ve kimlik okur (karar 2'nin ölçütüne giren dar okuma, madde 6).
 
 Araştırma: sky_lab_genel `notes/forms-asama-postasi-tasarim-20261108.md`. Kaynaklar: Qualtrics, reminder and thank-you emails (https://qualtrics.com/support/survey-platform/distributions-module/email-distribution/reminder-thank-emails); HubSpot, active ve static segmentler (https://knowledge.hubspot.com/segments/change-list-type); Customer.io, segment oluşturma (https://docs.customer.io/messaging/segmentation/creating-segments/); Microsoft Q&A, Forms'ta yalnız cevaplamayanlara hatırlatma (https://learn.microsoft.com/en-us/answers/questions/5393528/how-do-i-send-reminders-in-microsoft-forms-only-to).
+
+## Ek (2026-12-03): seçilen alıcılar ucu `/v1`'dedir (ADR-0101)
+
+- Dağıtıcının tur başına sorduğu uç `POST /v1/audiences/recipients/resolve` olur; Davet onayı denetimi ve rol aynen.

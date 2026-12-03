@@ -239,3 +239,7 @@ Kaynaklar:
 - **Kitle, kategori, tercih ve tek tık çıkış** (karar 6 ve 7, "Nasıl"daki kitle maddeleri) aynen.
 - **"Açık" bölümünden kapananlar.** "Taslak ve zamanlanmış yayın" sorusu core'da kapanır: kalıcı taslak, sürüm ve zamanlanmış yayın core'dadır, inscribed'dan istenmez; "kaydet = yayınla" ara durumu biter. CMS'e sorulan "News'i yazma yetkisi" sorusu da kapanır: inscribed'da yazma yayıncı istemcisine daralır. Karşılaştırmadaki sapma 3 ("kalıcı taslak inscribed'ı bekliyor") düşer.
 - **"Taslağı ikinci, gizli bir koleksiyonda tutmak" reddi aynen.** Taslak core'da durur; inscribed'da tek koleksiyon kalır.
+
+## Ek (2026-12-03): kişinin ekipleri ucu `/v1`'dedir (ADR-0101)
+
+- "Nasıl"daki core iç ucu `GET /v1/users/{sub}/teams` olur; yalnız servis hesabı çağırır, roller aynen, kişinin token'ı reddedilir. "Kenardan 404" cümlesi düşer.

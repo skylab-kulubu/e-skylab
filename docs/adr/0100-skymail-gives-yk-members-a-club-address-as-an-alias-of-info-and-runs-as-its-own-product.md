@@ -153,3 +153,7 @@ Karşılaştırılan: Microsoft Entra ID, Google Workspace.
 - Microsoft Learn, Self-service password reset deep dive: https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sspr-howitworks
 - Google Workspace Admin Help, Add or delete an alternate email address (email alias): https://support.google.com/a/answer/33327
 - ADR-0043 (Hesap Merkezi ve eklenti), ADR-0044 (iki e-posta), ADR-0051 (hesap silme), ADR-0063 (kayıt ve giriş kodu), ADR-0070 (bildirim), ADR-0083 (kişi kartı).
+
+## Ek (2026-12-03): üye okuma uçları `/v1`'dedir (ADR-0101)
+
+- YK üye listesi ve üye çözümü core'un `GET /v1/members/yk` ve `POST /v1/members/resolve` uçlarından, SkyMail'in servis hesabının `members:read` rolüyle okunur; kişinin token'ı reddedilir.
