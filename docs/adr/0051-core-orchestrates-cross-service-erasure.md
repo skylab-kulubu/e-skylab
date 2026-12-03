@@ -73,3 +73,7 @@ Erasure is enabled without waiting for inscribed's endpoint (Yusuf, 2026-10-27).
 - **It ends on its own.** When the service ships its endpoint, the call gets the service's answer instead of `404`, and requests no longer reach the operator. Nothing changes in core or its configuration.
 - **What the operator does not touch.** inscribed's unsaved Redis drafts are keyed by the subject and are not changed by hand. They expire on their own within seven days, inside the 30 days.
 - **Restoring from a backup needs a manual procedure in the CMS.** Replaying completed erasures into a restored inscribed database (`replay-from-backup --service cms`) also gets `404` until the endpoint ships. Until then, the `UpdatedBy` change is re-run by hand there for the completed requests.
+
+## Addendum: the erasure path depends on the service (2026-12-03)
+
+- SkyNotify's endpoint moves to `PUT …/v1/account-erasures/{request_id}` (ADR-0101); Forms and inscribed keep `PUT …/internal/v1/account-erasures/{request_id}`. Body, token, role, the block gate and the result are unchanged.

@@ -118,3 +118,7 @@ Karar (Yusuf, 2026-11-24):
 Değişen başka belgeler: ADR-0067'deki 2026-11-08 ekinin "Gönderen alıcı listesini görmez" kuralı ve sapma 6 düşer; ADR-0084'teki ekip daveti postası artık takiplidir ve alıcı SkyMail'in saklama süresince tutulur; CONTEXT.md'deki Tracked send, Open event ve Tracking preference tanımları bu eke göre yazıldı.
 
 **Endüstriyle karşılaştırma.** Uyan: Dynamics 365 Customer Insights – Journeys'in *Disabled* kipi herkesi izler; kipimiz artık ona denk düşer. Sapmalar: Dynamics'te kip uyum profili başına seçilir, bizde tek kip (sapma 6 sürer); SendGrid ve Postmark hesap postalarında takibi kapatmayı önerir, biz bu postalarda pikseli tutuyoruz (sapma 5 sürer); okuma rolü içeriği kod ve bağlantılarla birlikte maskesiz görür.
+
+## Ek (2026-12-03): takip uçları `/v1`'dedir (ADR-0101)
+
+- core'un uygunluk ucu `POST /v1/communication-preferences/tracking/resolve`, SkyNotify'ın geri alma ucu `PUT /v1/tracking-withdrawals/{sub}` olur; roller ve davranış aynen, kişinin token'ı reddedilir.
