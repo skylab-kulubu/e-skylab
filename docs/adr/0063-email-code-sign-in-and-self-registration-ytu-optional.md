@@ -86,3 +86,8 @@ Nasıl:
 - **Hoş geldin postasını Keycloak'tan da göndermek:** iki gönderen, iki posta.
 - **Kiracı genelinde yönetici onayı:** izin ekranını kaldırırdı, ama YTÜ BİDB vermiyor. Hiçbir adım ona bağlı değildir.
 - **Microsoft yayıncı doğrulaması:** bir öğrenci kulübü için Microsoft Partner hesabı ve doğrulanmış kuruluş gerekir.
+
+## Ek (2026-12-03): kulübün alan adıyla da kodla hesap açılmaz (ADR-0100)
+
+- Okul alan adı kuralının eşi: `yildizskylab.com` ve alt alan adlarındaki adrese kayıt kodu gönderilmez, ekran aynıdır. Bu adresler Personal e-mail ya da Primary e-mail olamaz; o adrese giden posta kulübün ortak kutusuna düşer.
+- Giriş kodu ve "Şifremi unuttum", kullanıcı adı alanına yazılan Club e-mail'i de tanır; kod ve bağlantı yine Primary e-mail'e gider.
