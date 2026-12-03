@@ -4,7 +4,7 @@ status: accepted
 
 # SkyMail ayrı bir üründür; YK üyesinin kulüp adresi info@'nun takma adıdır, kişi yalnız kendi adresinin postasını görür, info@ ve sahipsiz postayı bütün YK yönetir
 
-_Güncelleme (2026-12-03): YK kulüp adresini herhangi bir üyeye verebilir; etkin adres kişinin hesabına salt okur **Club e-mail** olarak yazılır ve girişte kullanılır, hesap postaları oraya gitmez. Karar 2'deki "girişte kullanılmaz" cümlesi, karar 3'teki "yalnız YK altındaki kişiye adres atanır" ve "kişi YK'dan çıkınca adres bırakılır" kuralları ile karar 6'daki "`skymail:use` sahibi yalnız kendi adresinin iletilerini görür" cümlesi aşağıdaki ekle değişir. Ayrıntı aşağıdaki ekte._
+_Güncelleme (2026-12-03): YK kulüp adresini herhangi bir üyeye verebilir; etkin adres kişinin hesabına salt okur **Club e-mail** olarak yazılır ve girişte kullanılır, hesap postaları oraya gitmez. Karar 2'deki "her YK üyesine" ve "girişte kullanılmaz" cümleleri, karar 3'teki "yalnız YK altındaki kişiye adres atanır" ve "kişi YK'dan çıkınca adres bırakılır" kuralları ile karar 6'daki "`skymail:use` sahibi yalnız kendi adresinin iletilerini görür" cümlesi aşağıdaki ekle değişir; karar 6'da DK'nın okuduğu "her YK üyesinin kişisel görünümü" artık her adres sahibininkidir. Ayrıntı aşağıdaki ekte._
 
 YK üyeleri kulüp adına dışarıyla yazışıyor (sponsor, okul, etkinlik ortakları), ama kişisel bir `@yildizskylab.com` adresleri yok. Kulübün genel adresi `info@yildizskylab.com` kutusudur.
 
@@ -129,6 +129,8 @@ Kulüp adresini kullanan kişi SKY LAB'e bu adresle de girebilsin ve adresini he
 - Keycloak eklentisinin ikinci dış çağıranı olur (Handoff target'ın superadmin istemcisi gibi); uç ve giriş yolu aynı Keycloak yayınında çıkar.
 - Kulübün alan adında bugün kişisel ya da Primary e-posta olarak duran adres varsa SkyMail onu Club e-mail olarak yazamaz (uç reddeder); açılıştan önce salt okur sayılır.
 - Kişi başına bir etkin adres kuralı Club e-mail'i tek değerli tutar.
+- ADR-0044'e ek; CONTEXT.md'ye yeni terim Club e-mail; Club address, SkyMail, Personal e-mail, Primary e-mail, Self-registration, Erasure command, sky-account SPI ve Account center terimleri bu eke göre değişir.
+- ADR-0062'ye yeni satır gerekmez: Club e-mail adres etkin oldukça hesapta durur, bırakılınca silinir; atama ve bırakmanın izi SkyMail'in denetim kaydındadır (3 yıl).
 
 **Endüstri uygulamasıyla karşılaştırma** (Microsoft Entra ID, Google Workspace):
 - Uyanlar: Microsoft Entra, doğrulanmış alan adındaki `proxyAddresses` adresleriyle girişe izin verir ve bu adresleri yönetici yönetir. Bir kişinin giriş adı başka birinin proxy adresiyle çakışınca giriş bozulur; burada çakışma yazımda engellenir, girişte iki hesap çıkarsa ikisi de reddedilir. Parola sıfırlama kişinin kayıtlı kurtarma yoluna gider (Microsoft SSPR, Google kurtarma adresi), burada Primary e-mail'e. Adres kişiden düşünce onunla giriş biter.
