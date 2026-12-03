@@ -91,3 +91,4 @@ Nasıl:
 
 - Okul alan adı kuralının eşi: `yildizskylab.com` ve alt alan adlarındaki adrese kayıt kodu gönderilmez, ekran aynıdır. Bu adresler Personal e-mail ya da Primary e-mail olamaz; o adrese giden posta kulübün ortak kutusuna düşer.
 - Giriş kodu ve "Şifremi unuttum", kullanıcı adı alanına yazılan Club e-mail'i de tanır; kod ve bağlantı yine Primary e-mail'e gider.
+- Primary'si kulübün alan adında olan hesaptan girişte Primary'sini değiştirmesi zorunlu adım olarak istenir.
