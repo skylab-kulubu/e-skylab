@@ -56,3 +56,8 @@ Karar (Yusuf, 2026-11-22: "kullanıcının her detayını burdan da güncelleyeb
 - Auth0, doğrulama postası gönderme (Management API): https://auth0.com/docs/manage-users/user-accounts/verify-emails
 - Keycloak, Admin REST API: https://www.keycloak.org/docs-api/latest/rest-api/index.html
 - core `docs/user-accounts.md`; hub `notes/panel-yenileme-2026-11-22/p7-keycloak-envanter.md`.
+
+## Ek (2026-12-03): kişi kartından kulübün alan adında adres konmaz (ADR-0100)
+
+- Karar 7'nin son cümlesine eklenir: kulübün alan adındaki (`yildizskylab.com` ve alt alan adları) adres de reddedilir; birincil de yapılamaz.
+- Club e-mail'i kişi kartı yazmaz ve değiştirmez; yalnız SkyMail yazar.

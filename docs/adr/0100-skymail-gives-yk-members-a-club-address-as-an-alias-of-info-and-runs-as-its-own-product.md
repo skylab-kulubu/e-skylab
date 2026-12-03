@@ -4,6 +4,8 @@ status: accepted
 
 # SkyMail ayrı bir üründür; YK üyesinin kulüp adresi info@'nun takma adıdır, kişi yalnız kendi adresinin postasını görür, info@ ve sahipsiz postayı bütün YK yönetir
 
+_Güncelleme (2026-12-03): YK kulüp adresini herhangi bir üyeye verebilir; etkin adres kişinin hesabına salt okur **Club e-mail** olarak yazılır ve girişte kullanılır, hesap postaları oraya gitmez. Aşağıdaki ekle değişenler: karar 2'deki "Her YK üyesine bir Club address verilir" cümlesi ve "girişte ve hesap postalarında kullanılmaz" cümlesinin yalnız giriş kısmı (hesap postası kısmı aynen kalır); karar 3'ün başlığındaki "kaynak YK grubudur" ile maddelerindeki "Yalnız YK altındaki kişiye adres atanır", "YK üye listesi" (artık `UYELER` üye listesi) ve "Kişi YK'dan çıkınca (gece denetimi) adres bırakılır" (YK'dan çıkışta YK'ya sorulur; üyelikten çıkış ve hesap silme bırakır); karar 6'daki "`skymail:use` sahibi yalnız kendi adresinin iletilerini görür" (etkin adres sahibi görür) ve DK'nın okuduğu "her YK üyesinin kişisel görünümü" (artık her adres sahibininki). Ayrıntı aşağıdaki ekte._
+
 YK üyeleri kulüp adına dışarıyla yazışıyor (sponsor, okul, etkinlik ortakları), ama kişisel bir `@yildizskylab.com` adresleri yok. Kulübün genel adresi `info@yildizskylab.com` kutusudur.
 
 Exchange bir kutuya birden çok adres (takma ad, `proxyAddresses`) tanımlamaya izin verir. Kiracı geneli `SendFromAliasEnabled` açıkken takma ada gelen postada takma ad korunur ve kutu takma addan gönderebilir. Microsoft Graph ile takma addan gönderme belgede yok. Kiracıda 2026-11-24'te yapılan deneme:
@@ -109,3 +111,45 @@ Karşılaştırılan: Outlook web, Gmail, Front.
 - Microsoft Learn, Exchange Online limits: https://learn.microsoft.com/en-us/office365/servicedescriptions/exchange-online-service-description/exchange-online-limits
 - Microsoft Learn, Add or remove email addresses for a mailbox: https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/manage-user-mailboxes/add-or-remove-email-addresses
 - ADR-0044 (iki e-posta), ADR-0049 (sır deposu), ADR-0050 (iki giriş rolü), ADR-0051 (hesap silme), ADR-0062 (saklama), ADR-0070 (iletişim servisi), ADR-0071 (servisler arası kurallar), ADR-0072, ADR-0073 (gönderen kutuları ve NDR), ADR-0076 (rol grupları), ADR-0077 (DK), ADR-0090 (alan adları), ADR-0091 (SkyNotify adı).
+
+## Ek (2026-12-03): kulüp adresi her üyeye verilebilir; etkin adres hesaba Club e-mail olarak yazılır ve girişte kullanılır
+
+Kulüp adresini kullanan kişi SKY LAB'e bu adresle de girebilsin ve adresini hesabında görsün diye etkin adres kişinin hesabına yazılır. Adres yine `info@`'nun takma adıdır; bu yüzden hesap postası oraya gitmez.
+
+1. **Kime verilir.** YK, kulüp adresini herhangi bir üyeye (Member, `UYELER`) verebilir; kişinin hesabı açık olmalıdır. Genelde YK üyesine verilir. Kişi başına bir etkin adres vardır. Atama, Adresler ekranı ve "info@ / Sahipsiz" yine yalnız YK'nındır (`skymail:manage`); DK yine her şeyi salt okur görür (`skymail:read`).
+2. **"Benim postalarım" adresle açılır.** Etkin adresi olan kişi, rolü ne olursa olsun kendi adresinin postasını görür ve yazar; `skymail:use` gerekmez. Adres bırakılınca erişim hemen biter. `skymail:use` YK'nın ürüne girişi olarak kalır (adresi olmayan YK üyesi "Adresin henüz atanmadı." görür).
+3. **Etkin adres hesaba yazılır: Club e-mail.** Adres `active` olunca kişinin Keycloak hesabına `clubEmail` özniteliği olarak yazılır. Kişi ve yöneticiler değiştiremez; Hesap Merkezi'nde salt okur görünür. Adres etkin değilse (beklemede, bırakılmış ve 12 ay karantinada, serbest, kaldırılmış) hesapta yoktur; bırakılınca silinir. Token'a claim olarak girmez: SkyMail adresi kendi tablosundan bilir, Hesap Merkezi kimlik okumasından alır, öbür servislerin bilmesi gerekmez (ADR-0044).
+4. **Yazan SkyMail'dir, Keycloak eklentisindeki dar bir uçla.** Keycloak'ta öznitelik bazlı yönetim yetkisi yoktur; kullanıcı yönetim rolü bütün hesabı açar. Bu yüzden SKY LAB Keycloak eklentisine ayrı bir uç (`sky-club-email`) eklenir: yalnız SkyMail'in servis hesabının (`skymail-service`) token'ını kabul eder, yalnız `clubEmail`'i yazar, koşullu siler ve listeler. Yazım, e-posta sahipliğinin öbür yazımlarıyla aynı kilit altında adresin başka bir hesapta (kullanıcı adı, Primary, School, Personal ya da Club e-mail) olmadığını denetler. SkyMail istenen değeri her adres geçişiyle aynı işlemde kuyruğa yazar, yeniden dener ve her gece Keycloak'taki listeyle uzlaştırır; kaynak SkyMail'dir. core bu yazımın yolunda değildir.
+5. **Girişte kullanılır.** Club e-mail, School ve Personal e-mail gibi kullanıcı adı alanına yazılabilir: parola, giriş kodu ve "Şifremi unuttum" aynı çözücüyü kullanır. Yalnız kulübün alan adındaki değer sayılır. İki hesabı gösteren giriş, bilinmeyen kullanıcı gibi reddedilir.
+6. **Hesap postası oraya gitmez.** Club e-mail hiçbir zaman Primary e-mail olmaz; kulübün alan adındaki hiçbir adres Primary yapılamaz. Şifre sıfırlama bağlantısı, giriş ve Sudo kodları ve güvenlik uyarıları Primary e-mail'e gider (giriş kodunun yedeği Login code'daki gibi); doğrulama kodu yalnız doğrulanan adrese gider. Club e-mail'e hiçbir hesap postası gitmez. "Şifremi unuttum"a Club e-mail yazılırsa kişi bulunur, bağlantı Primary e-mail'e gider; ekran yazılanın bir hesaba ait olup olmadığını ve postanın gittiği adresi göstermez. Primary'si bugün kulübün alan adında olan bir hesap varsa değer silinmez; kişiden bir sonraki girişinde Primary'sini değiştirmesi zorunlu bir adım olarak istenir.
+7. **Kulübün alan adı kişisel adres olamaz.** `yildizskylab.com` ve alt alan adlarındaki bir adres Personal e-mail, kendi kendine kayıt adresi ya da kişi kartından konan adres (ADR-0083 karar 7) olamaz; bu alan adına kayıt kodu gönderilmez. O adrese giden posta ortak kutuya düşer. YTÜ alan adı kuralının eşidir (ADR-0063).
+8. **Bırakma.** Gece denetimi, kişi artık üye değilse (`UYELER` ağacından çıktıysa) adresi bırakır; hesap silme de bırakır. YK'dan çıkış adresi kendiliğinden bırakmaz: SkyMail YK'ya (Adresler'i yönetenlere, `skymail:manage`) "X YK'dan çıktı, kulüp adresi bırakılsın mı?" diye sorar; karar YK'nındır, yanıt gelene dek adres etkin kalır. Hesabı kapatılan (girişi kapalı) kişinin adresine dokunulmaz. Hesap silmede Club e-mail de silinir; SkyMail'in silme onayı Keycloak eşitlemesini beklemez, kimlik zaten en son silinir (ADR-0051). Club e-mail, silme komutunun taşıdığı adreslere girmez: adres kulübün kutusunundur, başka servisler veriyi onunla tutmaz.
+9. **Kişiye bildirim.** Adres atanınca ve bırakılınca (hesap silme dışında) kişinin Primary e-mail'ine SkyNotify ile kısa bir bildirim gider.
+
+**Sonuçlar:**
+- Keycloak eklentisinin bir dış çağıranı daha olur (Handoff target'ın superadmin istemcisi gibi); uç ve giriş yolu aynı Keycloak yayınında çıkar.
+- Kulübün alan adında bugün kişisel ya da Primary e-posta olarak duran adres varsa SkyMail onu Club e-mail olarak yazamaz (uç reddeder); açılıştan önce salt okur sayılır. Primary'si kulübün alan adında olan kişiden bir sonraki girişinde Primary'sini değiştirmesi istenir.
+- Kişi başına bir etkin adres kuralı Club e-mail'i tek değerli tutar.
+- ADR-0044'e, ADR-0063'e ve ADR-0083'e birer ek; CONTEXT.md'ye yeni terim Club e-mail; Club address, SkyMail, Personal e-mail, Primary e-mail, Self-registration, Erasure command, sky-account SPI ve Account center terimleri bu eke göre değişir.
+- ADR-0062'ye yeni satır gerekmez: Club e-mail adres etkin oldukça hesapta durur, bırakılınca silinir; atama ve bırakmanın izi SkyMail'in denetim kaydındadır (3 yıl).
+
+### Endüstri uygulamasıyla karşılaştırma
+
+Karşılaştırılan: Microsoft Entra ID, Google Workspace.
+
+**Uyanlar:**
+- Microsoft Entra, doğrulanmış alan adındaki `proxyAddresses` adresleriyle girişe izin verir ve bu adresleri yönetici yönetir.
+- Bir kişinin giriş adı başka birinin proxy adresiyle çakışınca Entra'da giriş bozulur; burada çakışma yazımda engellenir, girişte iki hesap çıkarsa ikisi de reddedilir.
+- Parola sıfırlama kişinin kayıtlı kurtarma yoluna gider (Microsoft SSPR, Google kurtarma adresi); burada Primary e-mail'e.
+- Adres kişiden düşünce onunla giriş biter.
+
+**Sapmalar:**
+1. Google Workspace takma adla girişe izin vermez; burada Microsoft'un yolu izlenir.
+2. Microsoft'ta proxy adresi kişinin kendi kutusudur ve parola sıfırlama bildirimi birincil ve alternatif adrese de gider; burada adres ortak kutunun takma adıdır, hiçbir hesap postası oraya gitmez.
+3. Microsoft, alternatif adresle girişte ID token'daki `preferred_username`'i o adresle doldurur; burada claim yoktur, servisler ikinci bir adres öğrenmez (ADR-0044).
+
+**Kaynaklar:**
+- Microsoft Learn, Sign-in to Microsoft Entra ID with email as an alternate login ID: https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-use-email-signin
+- Microsoft Learn, Self-service password reset deep dive: https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sspr-howitworks
+- Google Workspace Admin Help, Add or delete an alternate email address (email alias): https://support.google.com/a/answer/33327
+- ADR-0043 (Hesap Merkezi ve eklenti), ADR-0044 (iki e-posta), ADR-0051 (hesap silme), ADR-0063 (kayıt ve giriş kodu), ADR-0070 (bildirim), ADR-0083 (kişi kartı).
