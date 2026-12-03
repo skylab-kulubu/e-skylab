@@ -9,3 +9,5 @@ _Update (2026-09-22): the proof is a six-digit code, not a link. The person read
 _Ek (2026-11-23): Yönetici kişi kartından adres koyabilir; kanıtı "onaylı say" ile kendisi verir ya da bağlantılı doğrulama postası gönderir. Kod kişinin kendi başlattığı akışta kalır (ADR-0083 karar 7)._
 
 _Ek (2026-12-02): YK üyesinin Club address'i (`ad.soyad@yildizskylab.com`, ortak `info@` kutusunun takma adı) üçüncü bir e-posta türüdür. School, Personal ya da Primary e-mail değildir; girişte, hesap postalarında ve bildirimlerde kullanılmaz, Keycloak'ta tutulmaz. Eşlemesi SkyMail'dedir (ADR-0100)._
+
+_Ek (2026-12-03): 2026-12-02 ekinin "girişte kullanılmaz, Keycloak'ta tutulmaz" kısmı değişti (ADR-0100, 2026-12-03 eki). Etkin Club address kişinin hesabına salt okur **Club e-mail** olarak yazılır (`clubEmail` özniteliği; claim yok, yalnız SkyMail yazar) ve School ile Personal e-mail gibi girişte kullanılır. Primary ya da Personal e-mail olamaz; hesap postaları, kodlar ve bildirimler oraya gitmez, "Şifremi unuttum" bağlantısı Primary e-mail'e gider. Kulübün alan adındaki (`yildizskylab.com` ve alt alan adları) bir adres Personal e-mail olarak kabul edilmez._
