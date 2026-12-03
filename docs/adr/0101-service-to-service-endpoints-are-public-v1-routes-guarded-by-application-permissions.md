@@ -11,7 +11,7 @@ Bir servisin yalnız başka bir servise açtığı uçlar bugüne kadar `/intern
 ## Karar
 
 1. **Servisler arası uç normal bir `/v1` ucudur.** Yeni uçta `/internal` öneki kullanılmaz. Yol adı core'un mevcut kalıbına uyar: işlem bir alt kaynak olarak eğik çizgiyle yazılır (`/v1/audiences/resolve`, `/v1/consents/lookup` gibi), iki noktayla değil. Yolun hiçbir parçası `internal` değildir.
-2. **Uç uygulama izniyle korunur.** Uç yalnız bir servis hesabının token'ını kabul eder (client credentials akışı; token'daki `client_id` claim'i `azp`'ye eşittir) ve çağıranın kendi client rolünü arar. Kişinin token'ı aynı rolü taşısa da `403` alır. Rol, servis hesabına doğrudan verilir; hiçbir gruba, bileşik role ya da varsayılan role girmez. Bu, Microsoft Graph'taki application permission'ın karşılığıdır.
+2. **Uç uygulama izniyle korunur.** Uç yalnız bir servis hesabının token'ını kabul eder (client credentials akışı; token'daki `client_id` claim'i `azp`'ye eşittir) ve çağıranın kendi client rolünü arar. Kişinin token'ı aynı rolü taşısa da `403` alır. Rol, servis hesabına doğrudan verilir; yalnız servislere ait bir rol hiçbir gruba, bileşik role ya da varsayılan role girmez. İstisna `users:read`: kişilerle paylaşılır, ama bu uçlar onu taşıyan kişinin token'ını da reddeder, yalnız servis hesabının token'ını kabul eder. Bu, Microsoft Graph'taki application permission'ın karşılığıdır.
 3. **Uç API belge sayfasında görünür.** Her uç "Uygulama izni" işaretiyle, istenen rolle ve "kişinin token'ı reddedilir" notuyla belgelenir (Graph başvuru sayfasındaki "Permissions: Application" satırı gibi). SkyNotify'da güvenlik şeması OAuth 2.0 client credentials olarak yazılır.
 4. **Yeni yollar.** Roller değişmez.
 
@@ -61,8 +61,6 @@ Karşılaştırılan: Microsoft Graph ve Microsoft Entra ID, Google'ın zero tru
 2. **Uygulama token'ı `idtyp=app` claim'iyle ya da `scp` yokluğuyla değil,** `client_id` claim'iyle tanınır; Keycloak `idtyp` yazmaz.
 3. **Yol biçimi bir alt kaynaktır** (`/resolve`). Graph'ta OData eylemi, Google AIP-136'da özel yöntem (`:resolve`) kullanılır; core'daki mevcut uçlar eğik çizgi kalıbındadır.
 4. **Servisler birbirini public host yerine Docker DNS üzerinden çağırır** (ADR-0016); Graph'ı çağıran uygulama public uç noktasına gider.
-5. **İş yükü kimlikleri için Conditional Access yoktur.** Entra servis hesabının token alabileceği IP aralığını ve konumu sınırlayabilir; bunu bilerek kurmuyoruz.
-6. **Servisler arası karşılıklı TLS ve iş yükü kimliği yoktur.** BeyondProd servis kimliğini bağlantı düzeyinde de kanıtlar; burada çağıranın kimliği yalnız OAuth token'ıdır.
 
 ## Considered Options
 
@@ -79,7 +77,6 @@ Karşılaştırılan: Microsoft Graph ve Microsoft Entra ID, Google'ın zero tru
 - Microsoft Entra, access token claims (`idtyp`, `roles`): https://learn.microsoft.com/en-us/entra/identity-platform/access-token-claims-reference
 - Microsoft Entra, app roles: https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-app-roles-in-apps
 - Microsoft Graph, directoryObject: getByIds: https://learn.microsoft.com/en-us/graph/api/directoryobject-getbyids
-- Microsoft Entra, Conditional Access for workload identities: https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity
 - Google, BeyondCorp: https://cloud.google.com/beyondcorp
 - Google, BeyondProd: https://cloud.google.com/docs/security/beyondprod
 - Google AIP-136, custom methods: https://google.aip.dev/136

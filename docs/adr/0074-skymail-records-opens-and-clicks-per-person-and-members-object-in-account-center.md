@@ -121,4 +121,4 @@ Değişen başka belgeler: ADR-0067'deki 2026-11-08 ekinin "Gönderen alıcı li
 
 ## Ek (2026-12-03): takip uçları `/v1`'dedir (ADR-0101)
 
-- core'un uygunluk ucu `POST /v1/communication-preferences/tracking/resolve`, SkyNotify'ın geri alma ucu `PUT /v1/tracking-withdrawals/{sub}` olur; roller ve davranış aynen, kişinin token'ı reddedilir.
+- core'un uygunluk ucu `POST /v1/communication-preferences/tracking/resolve`, SkyNotify'ın geri alma ucu `PUT /v1/tracking-withdrawals/{sub}` olur; roller ve davranış aynen, kişinin token'ı reddedilir. "Kenardan gelen istek iç uçlarda 404 alır" cümlesi düşer.

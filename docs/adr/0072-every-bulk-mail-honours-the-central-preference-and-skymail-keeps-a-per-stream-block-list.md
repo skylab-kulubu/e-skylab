@@ -341,4 +341,4 @@ Karar 8'in iki yolu ADR-0075 ile değişir; akış sınıfları değişmez.
 
 ## Ek (2026-12-03): seçilen alıcılar ucu `/v1`'dedir (ADR-0101)
 
-- `POST /internal/v1/audiences/recipients:resolve` yerine `POST /v1/audiences/recipients/resolve`; rol (`audience:read`) ve davranış aynen, kişinin token'ı reddedilir.
+- `POST /internal/v1/audiences/recipients:resolve` yerine `POST /v1/audiences/recipients/resolve`; rol (`audience:read`) ve davranış aynen, kişinin token'ı reddedilir. "Uç kenardan (`X-Forwarded-*`) `404` döner" cümlesi düşer.
