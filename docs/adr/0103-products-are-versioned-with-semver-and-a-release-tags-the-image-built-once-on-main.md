@@ -4,7 +4,7 @@ status: accepted
 
 # Ürünler SemVer sürümüyle yayımlanır; her yayın bir `vX.Y.Z` etiketi, bir GitHub Release ve değişiklik notu alır; sürüm etiketi main'de bir kez derlenmiş imaja eklenir, yeniden derlenmez; imajlar GHCR'de kalır
 
-_Güncelleme (2026-12-04): imaj taraması kararda yoktu; bugünkü sapma ve öneri aşağıdaki ekte. İkinci ek: uygulamanın ilk adımları, ilk sürümlerdeki sapmalar ve ortak iş akışlarının sürümü._
+_Güncelleme (2026-12-04): imaj taraması kararda yoktu; bugünkü sapma ve öneri aşağıdaki ekte. İkinci ek: uygulamanın ilk adımları, ilk sürümlerdeki üç sapma (gerekçe, kapanış, sahip) ve karar 12'ye ek olarak ortak iş akışlarının `vX.Y.Z` sürümü (ilk etiket `v2.0.0`)._
 
 ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder. Yayının bir adı yoktur. Bugün production'da ne koştuğu `:production` etiketinin o anki digest'iyle, geçmişte ne koştuğu da yayın sihirbazlarının makbuzlarıyla bilinir. Kulüp dışından biri platformu kurmak istediğinde seçebileceği kararlı bir sürüm yoktur; `:latest` main'i, yani sandbox'ı gösterir.
 
@@ -127,12 +127,23 @@ Ortak iş akışları e-skylab `.github/workflows/` altında (karar 12): `ghcr-y
 - **`sandbox` yalnız ileri gider.** Arka arkaya iki main push'unda eski koşu yenisinin etiketini geri almaz.
 - **Etiket bayt bayt kopyadır.** Tek kaynaklı `imagetools create` dizini olduğu gibi kopyalar; `--prefer-index=false` eski tek manifestli bir imajın yeni bir dizine sarılıp başka özet almasını önler.
 - **Eski etiket akışları kapatılır.** Ortak akışa geçmeden önceki commit'lerde etiketle yeniden derleyen iş akışı durur; ilk sürüm böyle bir commit'e konacaksa yayın sihirbazı o eski iş akışını kapatır ve sürüm etiketini main'den `workflow_dispatch` ile çağırır.
+- **Keycloak'ın production imaj alanı da özete geçer** (karar 6, istisna yok): ürünün ilk sürümlü yayınında, öbür ürünler gibi yayın sihirbazı yazar.
 
-**Sapmalar (karar 9 ve 14):**
-1. **skynotify-backend `v1.3.0`:** ilk sürüm, ortak iş akışından önce derlenmiş ve production'da koşan imaja konur (karar 4: yeniden derlenmez). Bu sürüm yalnız linux/amd64'tür, SBOM ve provenance'ı yoktur. Sonraki sürümden itibaren iki platform ve SBOM.
-2. **core-pdf-tools:** linux/arm64 bir süre yok. Bağımlılıklarından birinin (opentype-sanitizer) Linux aarch64 için hazır paketi yayımlanmıyor; kaynaktan derlemek derleme aracı ve hash'le sabitlenmemiş derleme bağımlılıkları ister. Bu imaj linux/amd64 kalır; öbür core imajları iki platformludur ve aynı sürümü taşır.
-3. **account-center ve e-skylab-keycloak `v1.0.0`:** test edilen bayt tek platformlu bir aday arşivdir; testlerin ve donanım anahtarı kanıtının makbuzları bu arşive bağlıdır. İlk sürüm linux/amd64, SBOM'suz yayımlanır. İki platformlu aday (her platformun kendi koşucusunda test edilip özetle birleşmesi) sonraki adımdır.
-4. **Keycloak'ın production imaj alanı da özete geçer** (karar 6, istisna yok): ürünün ilk sürümlü yayınında, öbür ürünler gibi yayın sihirbazı yazar.
+**Sapmalar (karar 9 ve 14).** Her sapmanın sahibi platform ekibidir; kapanınca bu ekte "kapandı" diye işaretlenir.
+1. **skynotify-backend `v1.3.0` tek platformlu ve SBOM'suz.**
+   - Gerekçe: ilk sürüm, ortak iş akışından önce derlenmiş ve production'da koşan imaja konur; yeniden derlemek karar 4'e aykırı olurdu. O imaj yalnız linux/amd64'tür, SBOM ve provenance'ı yoktur.
+   - Kapanış: ortak iş akışıyla main'de derlenen ilk skynotify-backend sürümü iki platformlu, SBOM ve provenance'lı yayımlanınca. `v1.3.0` değişmez etiket olduğu için o sürüm geriye dönük düzeltilmez.
+2. **core-pdf-tools'ta linux/arm64 yok.**
+   - Gerekçe: bağımlılıklarından birinin (opentype-sanitizer) Linux aarch64 için hazır paketi yayımlanmıyor; kaynaktan derlemek derleme aracı ve hash'le sabitlenmemiş derleme bağımlılıkları ister. Bu imaj linux/amd64 kalır; öbür core imajları iki platformludur ve aynı sürümü taşır.
+   - Kapanış: bağımlılık aarch64 paketi yayımlayınca, ya da kaynaktan derleme bütün derleme bağımlılıkları hash'le sabitlenerek kurulunca. Bağımlılığın her yükseltme PR'ında aarch64 paketi olup olmadığına bakılır.
+3. **account-center ve e-skylab-keycloak `v1.0.0` tek platformlu ve SBOM'suz.**
+   - Gerekçe: test edilen bayt tek platformlu bir aday arşivdir; testlerin ve donanım anahtarı kanıtının makbuzları bu arşive bağlıdır. Arşivi iki platformlu yeniden derlemek test edilmemiş bayt yayımlamak olurdu.
+   - Kapanış: aday iki platformlu üretilip (her platform kendi koşucusunda test edilir, çıktılar özetle tek dizinde birleşir) makbuzlar dizin özetine bağlanınca; SBOM ve provenance o derlemede üretilir. O ürünün sonraki sürümü bu adaydan çıkar.
 
-**Ortak iş akışlarının sürümü (öneri, karar bekliyor):** ürün depoları ortak iş akışlarını tam commit SHA'sıyla çağırır (karar 12). Dependabot böyle bir sabitlemeyi yalnız çağrılan deponun sürüm etiketine ilerletir; etiketsiz bir SHA'yı güncellemez. Öneri: e-skylab ortak iş akışları değiştiğinde `vX.Y.Z` etiketi ve Release alır (SemVer: bir girdinin kalkması ya da davranışın kırılması MAJOR); çağıranlar `@<SHA> # vX.Y.Z` biçiminde sabitler, Dependabot (github-actions) yükseltme PR'ını açar.
+**Ortak iş akışlarının sürümü (karar, karar 12'ye ek).** Ürün depoları ortak iş akışlarını tam commit SHA'sıyla çağırır (karar 12). Dependabot (github-actions) SHA sabitlemesini, SHA bir etikete karşılık geliyorsa son sürüm etiketine ilerletir ve aynı satırdaki `# vX.Y.Z` yorumunu günceller; SHA etiketsizse varsayılan dalın son commit'ine ilerletir. Etiketsiz düzende main'deki her değişiklik, yayımlanmamış ve kırıcı olanlar da, sürümsüz ve notsuz bir yükseltme PR'ı olur.
+- e-skylab ortak iş akışları (`.github/workflows/` altındaki `workflow_call` iş akışları ve `.github/cliff.toml`) değiştiğinde `vX.Y.Z` etiketi ve aynı adlı GitHub Release alır; not git-cliff ile Conventional Commits'ten üretilir (karar 8). SemVer: bir girdinin ya da çıktının kalkması, zorunlu yeni girdi ya da davranışın kırılması MAJOR; yeni isteğe bağlı girdi MINOR; düzeltme PATCH.
+- Çağıranlar `uses: skylab-kulubu/e-skylab/.github/workflows/<ad>.yml@<tam SHA> # vX.Y.Z` biçiminde sabitler; Dependabot yükseltme PR'ını açar.
+- **İlk etiket `v2.0.0`'dır, `v1.0.0` değil.** Depoda eski Java monolitinden kalan bir sürüm serisi var (`v1.5.0`; `gateway/v1.x`, sonuncusu `gateway/v1.7.9` ve "en son" işaretli Release'i). Karar 1'deki kural burada da geçerlidir: yayımlanmış etiket yeniden kullanılmaz, seri devam eder. Yeni seri eskisinden büyük başlamazsa Dependabot çağıranları eski etikete "yükseltebilir". Depo içeriği eskisiyle uyumsuz olduğu için ilk sürüm MAJOR'dur. `v2.0.0` Release'i "en son" olarak işaretlenir; eski etiketler ve Release'ler silinmez.
+- **Açık adım (sahibi platform ekibi):** `v2.0.0` etiketi ve Release'i, ürün depoları ortak iş akışlarını `# v2.0.0` yorumlu sabitlemeyle çağırmaya geçmeden önce açılır. O zamana dek çağıranlar etiketsiz tam SHA ile çağırır.
 
+Kaynak: GitHub, Dependabot ile GitHub Actions sürümleri (SHA sabitlemesi ve sürüm yorumu) — <https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories#github-actions>
