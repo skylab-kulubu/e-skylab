@@ -226,7 +226,7 @@ Karar (Yusuf, 2026-12-04: RabbitMQ sektörle tam uyumlu olur, zorunlu olmayan sa
 
 **Sonuçlar:**
 - Sapma 2 (AMQP bağlaması 1.0 içindir), sapma 3 (ters DNS önek yok) ve sapma 10 (katalog yok) kapanır. Sapma 4'ün "Keycloak olayları CloudEvents değil" kısmı kapanır; giden kutusuz ve confirms'süz yayın sürer.
-- Aynı günün `core.events` ekindeki zarf satırları (`source` `/core`, tür `core.member.joined`, `urn:skylab:schema:`) ve "sapma 10 sürer" maddesi bu ekin 4. maddesiyle değişir.
+- Aynı günün `core.events` eki zarfını bu ekin kuralıyla yazar (mutlak `source` `https://api.yildizskylab.com`, ters DNS tür `com.yildizskylab.core.member.joined`, `tag:yildizskylab.com,2026:schema:` dataschema) ve sözleşmesini core'un `asyncapi.json`'unda `send` olarak tutar; sapma 10'u sürdürmez.
 - CONTEXT "Integration event" buna göre düzeltildi.
 - e-skylab-keycloak: sağlayıcı 3.4.0, `asyncapi.json`, sözleşme testi, CI denetimi. core-backend: iki kipi ve iki adı okuyan çözücü, `asyncapi.json`, örnek testi, CI denetimi. Forms (Fatih'e not): `source`, `type` ve `dataschema` yeni adlarla; routing key aynı. ops: topoloji ve kullanıcı izinleri değişmez.
 
