@@ -233,7 +233,7 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
    - Anahtar `EVENTS_PUBLISH_ENABLED` varsayılanla kapalıdır; açılması exchange ve izin kurulduktan sonradır.
 8. **SkyMail tüketicisi** (ADR-0100 eki 2026-12-04).
    - `skymail.core` quorum kuyruğu `core.member.*`, `core.yk.*` ve `core.account.*`'a bağlıdır. Kendi DLQ'su ve core'un tüketicileriyle aynı gecikmeli yeniden deneme kalıbı vardır (sapma 5'i kapatan ek).
-   - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız `^skymail\.[a-z]+$` okur. Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
+   - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
    - Elle ack verilir ve tekrar elenir (karar 6). SkyMail olayın kişisi için core'a sorar ve saatlik denetimin kuralını yalnız o kişiye uygular. Saatlik denetim güvenlik ağı olarak kalır.
 9. **Saklama.** ADR-0062'ye satırlar eklenir: kişi ilişki satırı (Member, YK ya da silme sürdükçe), yeniden okuma işareti (işlenince silinir), core'un giden kutusu satırı (onayda silinir).
 
