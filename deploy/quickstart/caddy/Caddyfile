@@ -1,0 +1,95 @@
+# YALNIZ YEREL DEMO. Tek ters vekil: tarayıcı ve konteynerler aynı https://*.localhost
+# adreslerini kullanır (konteynerler bu adları ağ takma adı olarak buraya çözer).
+# Sertifika scripts/quickstart-secrets.sh'in ürettiği yerel CA'dan; Caddy sertifika almaz.
+
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	# Yalnız TCP portu yayımlanır; HTTP/3 (UDP) ilanı tarayıcıyı boşuna denetir.
+	servers {
+		protocols h1 h2
+	}
+}
+
+(yerel_tls) {
+	tls /tls/tls.crt /tls/tls.key
+}
+
+# api. altında production'daki kenar CORS'unun karşılığı: yalnız yerel arayüzlerin kökenleri.
+(cors) {
+	@cors_origin header_regexp Origin ^https://(admin|notify|my|mail)\.localhost(:[0-9]+)?$
+	header @cors_origin {
+		defer
+		Access-Control-Allow-Origin {header.Origin}
+		Access-Control-Expose-Headers "X-Total-Count, Retry-After, Location, Content-Disposition"
+		Vary Origin
+	}
+	@cors_preflight {
+		method OPTIONS
+		header_regexp Origin ^https://(admin|notify|my|mail)\.localhost(:[0-9]+)?$
+	}
+	header @cors_preflight {
+		Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+		Access-Control-Allow-Headers {header.Access-Control-Request-Headers}
+		Access-Control-Max-Age 600
+	}
+}
+
+{$QS_E_ORIGIN} {
+	import yerel_tls
+	reverse_proxy keycloak:8080
+}
+
+{$QS_MY_ORIGIN} {
+	import yerel_tls
+	reverse_proxy account-center:3000
+}
+
+{$QS_ADMIN_ORIGIN} {
+	import yerel_tls
+	# Yalnız "panel" profiliyle çalışır; yoksa 502.
+	reverse_proxy core-frontend:3000
+}
+
+{$QS_API_ORIGIN} {
+	import yerel_tls
+	import cors
+	# SkyNotify API: production'daki gibi /api/skynotify öneki atılır (/v1, /u, /t).
+	handle /api/skynotify/* {
+		respond @cors_preflight 204
+		uri strip_prefix /api/skynotify
+		reverse_proxy skynotify-backend:3000
+	}
+	# inscribed (CMS): /api/cms/... içeride /cms/... olur.
+	handle /api/cms/* {
+		respond @cors_preflight 204
+		uri strip_prefix /api
+		reverse_proxy inscribed:5000
+	}
+	# core: /v1/... ve geri kalan her yol.
+	handle {
+		respond @cors_preflight 204
+		reverse_proxy core:8080
+	}
+}
+
+{$QS_NOTIFY_ORIGIN} {
+	import yerel_tls
+	reverse_proxy skynotify-frontend:3000
+}
+
+{$QS_MAIL_ORIGIN} {
+	import yerel_tls
+	reverse_proxy skymail-frontend:3000
+}
+
+{$QS_MAILPIT_ORIGIN} {
+	import yerel_tls
+	reverse_proxy mailpit:8025
+}
+
+{$QS_RABBITMQ_ORIGIN} {
+	import yerel_tls
+	reverse_proxy rabbitmq:15672
+}
