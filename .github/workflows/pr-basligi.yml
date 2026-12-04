@@ -7,6 +7,7 @@ name: PR başlığı (ortak)
 #
 #   on:
 #     pull_request:
+#       branches: [main]        # yayın PR'ları (production'a) denetlenmez
 #       types: [opened, edited, synchronize, reopened]
 #   permissions: {}
 #   jobs:
@@ -48,3 +49,5 @@ jobs:
           headerPatternCorrespondence: type, scope, subject
           subjectPattern: '^\S.*$'
           subjectPatternError: "Başlığın açıklaması boş ya da boşlukla başlıyor: \"{title}\""
+          # Tek commit'li PR'da GitHub squash'ta PR başlığı yerine commit mesajını önerir: o da denetlenir.
+          validateSingleCommit: true

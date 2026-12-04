@@ -4,6 +4,7 @@ name: PR başlığı
 # burada yerel yoldan çağrılır; ürün depoları tam SHA'yla çağırır).
 on:
   pull_request:
+    branches: [main]
     types: [opened, edited, synchronize, reopened]
 
 permissions: {}

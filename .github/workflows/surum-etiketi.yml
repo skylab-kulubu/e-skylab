@@ -102,9 +102,10 @@ jobs:
           # Kayan etiketler yalnız kararlı sürümde ve kendi dizisinin en yükseğiyse ilerler.
           kayan=()
           if [[ -z $on ]]; then
-            kararli=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-              --jq '.[] | select(.draft | not) | select(.prerelease | not) | .tag_name' \
-              | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | sort -V || true)
+            # Okunamayan liste boş sayılmaz (yanlış kayan etiket): hata işi durdurur. Bu sürüm kararlı olduğundan liste boş değildir.
+            liste=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '.[] | select(.draft | not) | select(.prerelease | not) | .tag_name')
+            kararli=$(grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' <<<"$liste" | sort -V)
             en_yuksek() { grep -E "^$1" <<<"$kararli" | tail -n 1; }
             [[ $(en_yuksek "v$X\.$Y\.") != "$ETIKET" ]] || kayan+=("v$X.$Y")
             if (( X >= 1 )) && [[ $(en_yuksek "v$X\.") == "$ETIKET" ]]; then kayan+=("v$X"); fi
