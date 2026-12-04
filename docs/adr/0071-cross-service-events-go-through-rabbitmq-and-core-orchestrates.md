@@ -12,7 +12,9 @@ _Güncelleme (2026-12-04): Karar 6'daki "birkaç denemeden sonra DLQ" adımı de
 
 _Güncelleme (2026-12-04): Karar 2 (komutlar HTTP kalır) ve sapma 9'a bir istisna: SkyMail'in takma ad komutları Exchange işçisine RabbitMQ'dan gider ve adres taşımaz (claim check); sonucu olaydır. Ayrıntı ADR-0104'te._
 
-_Güncelleme (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar; Keycloak'ın `GROUP_MEMBERSHIP` olayı seçilen türlere girer. Ayrıntı en alttaki ekte._
+_Güncelleme (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar; Keycloak'ın `GROUP_MEMBERSHIP` olayı seçilen türlere girer. Ayrıntı "core üyelik değişikliklerini yayımlar" ekinde._
+
+_Güncelleme (2026-12-04): Keycloak olayları da karar 6'nın kalıbıyla gider: Keycloak'ın veritabanında giden kutusu, publisher confirms, `mandatory`; sapma 4 kapandı. Önceki eklerdeki "Keycloak olayları giden kutusuz ve confirms'süz" cümleleri bu tarihten önceki hâli anlatır. Ayrıntı en alttaki ekte._
 
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
 - geri bildirim formu, form kapanınca core'un haberdar olmasını istiyor (ADR-0069);
@@ -122,14 +124,14 @@ Karar (Yusuf, 2026-10-20: RabbitMQ kurulur; Fatih'in ilkesiyle core orkestratör
 1. **Tek düğümde quorum kuyruk.** Belge üçten az düğümün tam güvence vermediğini söyler. Çoğaltma için değil, teslim sınırı ve at-least-once DLQ için seçildi.
 2. **CloudEvents'in AMQP bağlaması AMQP 1.0 içindir.** İstemcilerimiz AMQP 0-9-1, yalnız yapılı mod kullanılır.
 3. **Tür adlarında ters DNS öneki yok.** Platform içi.
-4. **Keycloak olayları CloudEvents değil, giden kutusuz ve confirms'süz.** Kayıp periyodik eşitlemeyle kapanır.
+4. ~~**Keycloak olayları CloudEvents değil, giden kutusuz ve confirms'süz.** Kayıp periyodik eşitlemeyle kapanır.~~ *Kapandı: CloudEvents kısmı olay kataloğu ekiyle, giden kutusu ve confirms kısmı "Keycloak olayları giden kutusundan" ekiyle (Yusuf, 2026-12-04).*
 5. ~~**Gecikmeli yeniden deneme kuyruğu yok.** Süreç içinde birkaç deneme, sonra DLQ ve elle geri alma.~~ *Kapandı (Yusuf, 2026-12-04); bkz. aşağıdaki ek.*
 6. **Broker tarafında tekrar eleme yok** (Service Bus'ta var). Tekrar eleme tüketicide.
 7. **Topolojiyi ops kurar, kütüphaneler kurmaz.** Servis kullanıcılarına configure izni verilmez.
 8. **Giden kutusu 7 gün sonra vazgeçer** (Forms'un bugünkü davranışı). Kalıpta aktarıcı başarıya kadar dener. Arayı günlük çekme kapatır.
 9. **Komutlar broker'dan geçmez.** Microsoft rehberi zamansal bağımlılığı azaltmak için asenkron komut mesajlarını da önerir. Bizde komutun sonucu bekleniyor, silme komutundaki adres kalıcı bir kopyaya (kuyruk, DLQ) yazılmamalı (ADR-0051).
 10. **Şema kaydı ve AsyncAPI kataloğu yok.** Sözleşme bu ADR'da, SPEC'te ve kodda. Makinece okunur katalog sonraki adım.
-11. **Tek broker örneği tek arıza noktası.** Kesintide yayın giden kutusunda bekler, tüketiciler yeniden bağlanır, Keycloak olayları kaybolur ve eşitleme turu yakalar.
+11. **Tek broker örneği tek arıza noktası.** Kesintide yayın giden kutusunda bekler (2026-12-04'ten beri Keycloak'ınki de), tüketiciler yeniden bağlanır.
 12. **İki alan servisi çağrısı core'a gider** (karar 13 ve 14): Forms'un rıza yazımı ve SkyMail'in kitle okuması. Saf olay mimarisinde ikisi de olayla yapılırdı (rıza olayı, kitlenin olayla beslenen kopyası). Rızada kaydın tek kaynakta hemen yazılması, kitlede güncellik için eşzamanlı çağrı seçildi.
 
 ## Considered Options
@@ -354,3 +356,43 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
 - Microsoft Entra, how provisioning works: https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works
 - Martin Fowler, What do you mean by "Event-Driven"?: https://martinfowler.com/articles/201701-event-driven.html
 - CloudEvents 1.0: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md
+
+## Ek (2026-12-04): Keycloak olayları giden kutusundan, publisher confirms ile; sapma 4 kapanır
+
+Karar (Yusuf, 2026-12-04: RabbitMQ sektörle tam uyumlu olur, zorunlu olmayan sapma da düzeltilir). Karar 1–16 ve önceki ekler aynen geçerlidir. Bu ek karar 6'nın yayıncı kuralını (giden kutusu, publisher confirms, onayda silme) Keycloak'a da uygular. Bugüne dek Keycloak sağlayıcısı olayı commit'ten sonra bellekteki bir kuyruktan, onaysız yayımlıyordu: en çok bir kez; kaçanı core'un eşitleme turu kapatıyordu.
+
+1. **Giden kutusu Keycloak'ın veritabanındadır.** Sağlayıcı (`keycloak-to-rabbitmq` 3.6.0) katalogdaki olayı, onu doğuran Keycloak işleminde, işlemin JDBC bağlantısında tek `INSERT` ile `SKY_EVENT_OUTBOX` tablosuna yazar. Kayıt, e-posta ya da profil değişikliği, Admin API yazımı commit olursa olay da olur; geri alınırsa olay da gider. Tablo sağlayıcının Liquibase değişiklik setidir; Keycloak açılışta kendi göç adımında uygular (`JpaEntityProvider`). Satır mesajın kendisidir: yalnız kimlikler (karar 5).
+2. **Giriş giden kutusuna yazmaz.** `LOGIN` katalogda değildir; yazan işlemler kayıt, e-posta ve profil değişikliği, hesap silme ve Admin API'nin kullanıcı, grup silme ve üyelik yazımlarıdır.
+3. **Yazım başarısızsa iş de geri alınır.** Değişiklik olaysız kalmaz. Keycloak'ın kendi olay deposu da aynı işlemde yazılır ve isteği aynı biçimde düşürür; veritabanı kapalıyken Keycloak zaten çalışmaz. Böyle bir hata satır ve sayaçla görünür.
+4. **Aktarıcı.** Keycloak düğümü başına bir arka plan iş parçacığı. Commit'ten sonra uyandırılır, ayrıca birkaç saniyede bir bakar. Zamanı gelen satırları bir veritabanı işleminde alır (`FOR UPDATE SKIP LOCKED`: iki düğüm aynı satırı aynı anda yayımlamaz), tek confirm kanalında art arda yayımlar (kalıcı, `mandatory`), onayları sınırlı süre bekler; `basic.ack` alan ve geri dönmeyen satırı aynı işlemde siler, ötekini 1 saniyeden ikiye katlanarak en çok 5 dakika sonraya erteler. Broker kapalıyken ya da bağlantıyı engellerken (`connection.blocked`) veritabanına dokunmaz; satırlar bekler. İstek hiçbir zaman broker'ı beklemez.
+5. **Tekrar güvenlidir.** `message-id` ve `cloudEvents_id` Keycloak'ın olay kimliğidir, yeniden yayımda değişmez. Onaydan sonra silme kaybolursa satır aynı kimlikle bir daha gider; tüketici `(source, id)` ile eler (karar 6). Sıra garanti değildir (karar 5).
+6. **Saklama.** Onaylanan satır silinir. Broker'ın 7 gün onaylamadığı satır silinir ve vazgeçilen sayılır: karar 6'daki "onaysız kalırsa 7 gün sonra bırakılır" satırı (ADR-0062'nin saklama tablosu değişmez). Bekleyen bir saati geçince izleme uyarır, vazgeçmeden çok önce.
+7. **Metrikler** bütün giden kutularının ailesindedir (core `docs/outbox-metrics.md`), `outbox="sky_event_outbox"`: `skylab_outbox_pending`, `skylab_outbox_oldest_pending_seconds`, `skylab_outbox_given_up_total{reason="expired"}`, `skylab_outbox_read_errors_total`, `skylab_outbox_last_read_timestamp_seconds`; Keycloak'ın yönetim arayüzündeki `/metrics`'te. Eşikler core'unkiyle aynı: en eski bekleyen bir saati geçerse uyarı, vazgeçme artarsa alarm.
+8. **Eşitleme turu kalır.** Olay yine uyandırıcıdır, tüketici veriyi Keycloak'tan okur (ADR-0008). Periyodik tur, olayın göremediği değişiklikler (IdP eşleyicisinin girişte verdiği üyelik, grup silinince üyeler) için güvenlik ağıdır; kayıp olayı kapatmak için değil.
+
+**Sonuçlar:**
+- Sapma 4 kapanır. Ek 2026-10-26'daki "Sapma 4'ün devamı", olay kataloğu ekindeki "giden kutusuz ve confirms'süz yayın sürer" ve `core.events` ekindeki "Sapma 4 sürer" maddeleri bu tarihten önceki hâli anlatır.
+- e-skylab-keycloak: sağlayıcı 3.6.0 (giden kutusu, aktarıcı, metrikler, Liquibase değişiklik seti); `asyncapi.json`'da açıklama, işlemlerin AMQP bağında `mandatory: true` ve TLS sunucu tanımı (`amqps`, 5671; sağlayıcı 3.5.0'dan beri TLS'le bağlanır). Mesaj şemaları ve örnekler değişmez; tüketicilerin sözleşmesi aynı kalır. Belgenin özeti değiştiği için core'un kopyası (`contracts/keycloak.asyncapi.json`, `contracts/producers.json`) ve `docs/events/contracts.json`'daki sabit aynı gün güncellenir.
+- ops: izleme Keycloak'ın giden kutusu ailesini de okur (`bekleyen`, `vazgeçme`).
+- Yayın: tablo ilk açılışta kurulur; 3.5.0'a dönüşte tablo yerinde kalır, dokunulmaz, bekleyen satırlar ileri yayında aynı kimlikle gider.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:**
+  - Transactional outbox ve polling publisher (microservices.io): olay iş kaydıyla aynı işlemde, aktarıcı ayrı; idempotent consumer.
+  - RabbitMQ güvenilirlik rehberi: publisher confirms, kalıcı mesaj, `mandatory` ve alternate exchange; onaylar beklenirken yayımlar art arda gider (rehberin "toplu yayım, onayları sonra işle" yolu).
+  - `FOR UPDATE SKIP LOCKED` ile birden çok aktarıcı: Postgres iş kuyruklarının kalıbı (karar 9'daki River, Oban, GoodJob).
+  - Saklama süresi: değerini çabuk yitiren mesaj için geçerlilik süresi (NServiceBus `TimeToBeReceived` belgesi değişiklik bildirimlerini örnek verir); Keycloak olayı uyandırıcıdır. Vazgeçme sessiz değildir (sapma 8'in sorunu): sayılır ve alarm verir, öncesinde bekleme uyarısı vardır.
+  - Açık kaynak Keycloak eklentileri (fork'umuzun kaynağı RabbitMQ dinleyicisi, Kafka dinleyicisi, webhook yayıcısı) giden kutusu kullanmaz: commit sonrası doğrudan yayın ya da bellekte yeniden deneme, en çok bir kez. Bu ek onların değil, genel güvenilir mesajlaşma kalıbının ve core'un aktarıcısının kurallarını izler.
+- **Sapmalar:**
+  - Keycloak'ın `JpaEntityProvider` SPI'ı belgelidir ama Keycloak onu desteklenmeyen API sayar (uyarısız değişebilir). Varlık sınıfı kullanılmaz, satırlar işlemin JDBC bağlantısında düz SQL'le yazılır; her Keycloak yükseltmesinde entegrasyon testi sağlayıcıyı gerçek veritabanında açar.
+  - Sapma 1, 6, 7, 8, 9, 11, 12, 13 bu ekin konusu değildir.
+
+**Kaynaklar:**
+- microservices.io, Transactional outbox: https://microservices.io/patterns/data/transactional-outbox.html
+- microservices.io, Polling publisher: https://microservices.io/patterns/data/polling-publisher.html
+- RabbitMQ, Consumer Acknowledgements and Publisher Confirms: https://www.rabbitmq.com/docs/confirms
+- RabbitMQ, Reliability Guide: https://www.rabbitmq.com/docs/reliability
+- RabbitMQ, Publishers (unroutable messages, mandatory): https://www.rabbitmq.com/docs/publishers
+- NServiceBus, Discarding old messages (TimeToBeReceived): https://docs.particular.net/nservicebus/messaging/discard-old-messages
+- Keycloak Server Developer Guide, JPA entity providers: https://www.keycloak.org/docs/latest/server_development/#_extensions_jpa
+- PostgreSQL, SELECT … FOR UPDATE SKIP LOCKED: https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE
