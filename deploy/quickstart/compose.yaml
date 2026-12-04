@@ -270,12 +270,14 @@ services:
       DATABASE_MIGRATIONS_MODE: apply
       APP_PORT: "3000"
       # Posta Mailpit'e gider (STARTTLS, yerel CA); gönderen şeritleri kapalı, Microsoft Graph yok.
-      SMTP_FROM: no-reply@skylab.test
+      # Demo adresleri demo.yildizskylab.com altındadır: SkyNotify RFC 2606/6761'in ayrılmış adlarına
+      # (.test, example.com, .localhost) hiç göndermez. Mailpit her postayı tutar; hiçbiri dışarı çıkmaz.
+      SMTP_FROM: no-reply@demo.yildizskylab.com
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_USER: skynotify
       SMTP_PASS: yerel-demo
-      SMTP_FQDN: skylab.test
+      SMTP_FQDN: demo.yildizskylab.com
       SMTP_PLAIN: "true"
       KEYCLOAK_REALM_URL: ${QS_E_ORIGIN}/realms/e-skylab
       KEYCLOAK_CLIENT_ID: skynotify

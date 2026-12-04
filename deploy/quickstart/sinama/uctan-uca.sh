@@ -466,7 +466,7 @@ skynotify_postasi() {
   fi
   gec 'SkyNotify şablonu oluşturuldu'
 
-  govde=$(jq -nc --arg s "$sablon" '{template_id: $s, recipient_email: "demo-uye@skylab.test", recipient_full_name: "Demo Üye", body_variables: {}}')
+  govde=$(jq -nc --arg s "$sablon" '{template_id: $s, recipient_email: "demo-uye@demo.yildizskylab.com", recipient_full_name: "Demo Üye", body_variables: {}}')
   kod=$(istek -X POST -H "Authorization: Bearer $servis" -H 'Content-Type: application/json' --data "$govde" \
     -o "$is/gonderim" -w '%{http_code}' "$API/api/skynotify/v1/mail_tasks/single")
   if [[ $kod != 201 ]]; then
@@ -478,7 +478,7 @@ skynotify_postasi() {
   bulundu=false
   for i in $(seq 1 60); do
     if istek "$MAILPIT/api/v1/messages?limit=100" 2>/dev/null |
-      jq -e --arg k "$konu" '.messages | any(.Subject == $k and any(.To[]; .Address == "demo-uye@skylab.test"))' >/dev/null 2>&1; then
+      jq -e --arg k "$konu" '.messages | any(.Subject == $k and any(.To[]; .Address == "demo-uye@demo.yildizskylab.com"))' >/dev/null 2>&1; then
       bulundu=true
       break
     fi
