@@ -4,6 +4,8 @@ status: accepted
 
 # Ürünler SemVer sürümüyle yayımlanır; her yayın bir `vX.Y.Z` etiketi, bir GitHub Release ve değişiklik notu alır; sürüm etiketi main'de bir kez derlenmiş imaja eklenir, yeniden derlenmez; imajlar GHCR'de kalır
 
+_Güncelleme (2026-12-04): imaj taraması kararda yoktu; bugünkü sapma ve öneri aşağıdaki ekte._
+
 ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder. Yayının bir adı yoktur. Bugün production'da ne koştuğu `:production` etiketinin o anki digest'iyle, geçmişte ne koştuğu da yayın sihirbazlarının makbuzlarıyla bilinir. Kulüp dışından biri platformu kurmak istediğinde seçebileceği kararlı bir sürüm yoktur; `:latest` main'i, yani sandbox'ı gösterir.
 
 Depolar arasında da tek bir düzen yok (2026-12-04 taraması):
@@ -108,3 +110,10 @@ Karşılaştırılan: Semantic Versioning 2.0.0, Conventional Commits 1.0.0, The
 - Go modül sürümleme — <https://go.dev/doc/modules/version-numbers>
 - npm trusted publishing — <https://docs.npmjs.com/trusted-publishers>
 - git-cliff — <https://git-cliff.org/>
+
+## Ek (2026-12-04): imaj taraması
+
+Bağlamdaki 2026-12-04 incelemesi "SBOM, imza ve imaj taraması hiçbir iş akışında yok" dedi. Karar 9 SBOM'u ve imzayı karara bağladı; taramayı bağlamadı.
+
+- **Sapma (bugün):** yayımlanan imajlar bilinen açıklara (CVE) karşı taranmıyor. Sektör uygulamasında imaj, derleme hattında ve yayımlandıktan sonra düzenli olarak taranır; yeni bir CVE eski bir imajda da çıkar.
+- **Öneri (karar bekliyor):** ortak derleme iş akışı (karar 12) main'deki derlemeden sonra imaj dizinini Trivy ile tarar (Grype eşdeğer seçenek; ikisi de açık kaynak ve karar 9'daki SBOM'u okuyabilir). Sonuç SARIF olarak GitHub code scanning'e yüklenir. Başlangıçta yalnız raporlar, derlemeyi kırmaz; düzeltmesi yayımlanmış CRITICAL bulguda kırma eşiği sonra açılır. Haftalık zamanlanmış bir koşu son `vX.Y.Z` ve `:production` imajlarını yeniden tarar. Tarama için ayrı derleme yapılmaz.

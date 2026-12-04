@@ -74,6 +74,16 @@ realm'i kurmasıyla birkaç dakika sürer.
    "healthy" olunca hazırdır. `account-center-migrate` şemayı kurup "exited (0)" durumunda kalır; bu
    beklenir.
 
+4. **Sına** (isteğe bağlı; `curl` ve `jq` gerekir). Depo kökünde:
+
+   ```bash
+   bash deploy/quickstart/sinama/uctan-uca.sh
+   ```
+
+   Sağlık uçlarını, yerel CA ile HTTPS'i, realm'i, hesap merkezi girişinin Keycloak'a gidişini ve
+   SkyNotify'ın Mailpit'e posta gönderişini sınar. Aynı betik GitHub Actions'ta haftada bir ve bu
+   klasör değişince koşar (`.github/workflows/quickstart.yml`), orada tarayıcıyla giriş de yapılır.
+
 ## Adresler
 
 Hepsi `https://` ve yalnız bu bilgisayardan erişilir. Konteynerler de aynı adresleri kullanır (ters
@@ -105,6 +115,10 @@ grep -E 'QS_(DEMO|KEYCLOAK_ADMIN|RABBITMQ)_' deploy/quickstart/.env
 | `demo-uye` (`QS_DEMO_MEMBER_PASSWORD`) | `/UYELER` | Sıradan üye: hesap merkezi; SkyNotify ve SkyMail rol istediği için onlara giremez |
 | `QS_KEYCLOAK_ADMIN_USERNAME` (`QS_KEYCLOAK_ADMIN_PASSWORD`) | master realm | Keycloak yönetim konsolu (<https://e.localhost/admin>) |
 
+Demo e-posta adresleri `demo.yildizskylab.com` altındadır (`demo-uye@demo.yildizskylab.com`). SkyNotify
+`.test` ve `example.com` gibi ayrılmış adlara posta göndermez; Mailpit her postayı tutar, hiçbiri dışarı
+çıkmaz.
+
 Realm'deki grup ağacı production'ın iskeletidir: `/ADMIN` ve `/UYELER/YK`, `/UYELER/DK` Privileged
 kökler, `/ROLLER` altında SkyNotify rol grupları (e-skylab-keycloak `config/role-groups.json`). Yeni
 kullanıcıyı Keycloak konsolundan ekleyip bu gruplara koyabilirsin.
@@ -113,7 +127,7 @@ kullanıcıyı Keycloak konsolundan ekleyip bu gruplara koyabilirsin.
 
 | Servis | İmaj (varsayılan etiket) | Durum |
 | --- | --- | --- |
-| Keycloak | `ghcr.io/skylab-kulubu/e-skylab-keycloak:production` | Parolayla giriş, şifre sıfırlama postası (Mailpit), olaylar RabbitMQ'ya. Keycloak'ın kendi giriş formuyla açılır; SKY LAB'in e-posta koduyla giriş ve kayıt akışları kurulmaz. |
+| Keycloak | `ghcr.io/skylab-kulubu/e-skylab-keycloak:production` | Parolayla giriş, şifre sıfırlama postası (Mailpit), olaylar RabbitMQ'ya. Giriş sayfası SKY LAB temasıyla açılır: "E-postayla devam et", sonra kullanıcı adı ve parola. SKY LAB'in e-posta koduyla giriş ve kayıt akışları kurulmaz. |
 | core | `ghcr.io/skylab-kulubu/core-backend:production` | API, veritabanı göçleri, Keycloak olaylarını tüketme. SkyPass anahtarı açılışta rastgele üretilir. |
 | Hesap merkezi | `ghcr.io/skylab-kulubu/account-center:production` | Giriş, özet, oturumlar, parola, kulüp profili (core), Bildirimlerim (SkyNotify). Kısmen: okul/kişisel e-posta alanları realm'de tanımlı değil. |
 | SkyNotify | `ghcr.io/skylab-kulubu/skynotify-backend` ve `skynotify-frontend` `:production` | Arayüz, listeler, gönderim; postalar Mailpit'e. Şablonlar boş başlar (production'daki tohum şablonları yok). |

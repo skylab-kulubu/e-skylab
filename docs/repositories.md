@@ -81,7 +81,7 @@ görünürlüğü kapatılır ve "eski" olarak kalır.
 | `e-skylab-gateway` | Java dönemi API geçidi | Aynı |
 | `superadmin` | Eski yönetim paneli | `core-frontend`; 2026-09-27'de geçildi |
 | `super-skylab` | Eski Java monoliti | `core-backend` (ADR 0007, ADR 0012) |
-| `dotnet-backend` | Forms'un eski imaj adı olabilir; Forms ekibine bağlı | `forms-backend` |
+| `dotnet-backend` | Forms API'sinin eski imaj adı: GHCR paketi `forms-backend` deposuna bağlı, `v2.0.0`–`v3.0.0` sürümleri 2026-05-30 ile 2026-08-20 arasında basıldı; 2026-08-21'de depo iş akışı imaj adını `forms-backend` yaptı | `forms-backend` |
 
 ### Arşivlenen diğer depolar
 
