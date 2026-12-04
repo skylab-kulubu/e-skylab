@@ -198,7 +198,7 @@ Kaynaklar: LinkedIn https://engineering.linkedin.com/blog/2018/03/air-traffic-co
 
 Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sektörle tam uyumlu olur; zorunlu olmayan sapma kalmaz. SkyMail kulüpten ve YK'dan çıkışı bugün core'u yoklayarak öğreniyor (ADR-0100 ek k.8). Sektörde bu bir değişiklik bildirimidir, periyodik uzlaştırma yalnız güvenlik ağıdır. Üyeliği core yönetir (karar 3), bu yüzden değişikliği de core yayımlar. Karar 1–16 ve önceki ekler aynen geçerlidir; karar 1'deki `core.events` bu ekle açılır.
 
-1. **Exchange.** `core.events`, topic ve durable; routing key olay türüdür. Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı yalnız `core.events`'e ve yalnız `core.` önekli anahtarla yazar. Okuma izni değişmez (`^core\.[a-z]+$`), configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
+1. **Exchange.** `core.events`, topic ve durable; routing key olay türüdür. Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar; başka bir yayıncının exchange'ine yazamaz. Okuma izni değişmez (`^core\.[a-z]+$`), configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
 2. **Olay türleri (şema sürümü 1).**
 
    | Tür | Ne zaman |
