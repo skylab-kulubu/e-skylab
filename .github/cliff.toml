@@ -1,0 +1,46 @@
+# git-cliff ayarı (ADR-0103 karar 8): yayın sihirbazı önceki vX.Y.Z ile yayınlanan commit arasındaki
+# commit'lerden GitHub Release notunu üretir (ops tarafında git-cliff yoksa aynı gruplamayı kendisi
+# yapar). Conventional Commits başlıkları; biçime uymayan eski commit'ler "Diğer" altında kalır.
+# Kırıcı değişiklikler en üstte, ayrı başlıkta. Sürüm hesabı: kırıcı → MAJOR, feat → MINOR, öbürü → PATCH.
+#
+#   git cliff --config cliff.toml --strip all <önceki>..<commit>
+
+[changelog]
+header = ""
+body = """
+{%- set kiricilar = commits | filter(attribute="breaking", value=true) -%}
+{%- if kiricilar | length > 0 %}
+### Kırıcı değişiklikler
+{% for commit in kiricilar %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim }}\
+{% if commit.breaking_description and commit.breaking_description != commit.message %} ({{ commit.breaking_description | split(pat="\n") | first | trim }}){% endif %}
+{%- endfor %}
+{% endif -%}
+{%- for group, commits in commits | filter(attribute="breaking", value=false) | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim }}
+{%- endfor %}
+{% endfor %}
+"""
+footer = ""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = false
+require_conventional = false
+split_commits = false
+protect_breaking_commits = true
+filter_commits = false
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+topo_order = false
+sort_commits = "oldest"
+commit_parsers = [
+  { message = "^feat(\\([^)]*\\))?!?:", group = "<!-- 1 -->Yeni" },
+  { message = "^fix(\\([^)]*\\))?!?:", group = "<!-- 2 -->Düzeltme" },
+  { message = "^perf(\\([^)]*\\))?!?:", group = "<!-- 3 -->Performans" },
+  { message = "^(build|ci)(\\([^)]*\\))?!?:", group = "<!-- 4 -->Altyapı" },
+  { message = "^docs(\\([^)]*\\))?!?:", group = "<!-- 5 -->Belge" },
+  { message = ".*", group = "<!-- 6 -->Diğer" },
+]
