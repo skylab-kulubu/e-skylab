@@ -6,7 +6,7 @@ status: accepted
 
 _Güncelleme (2026-11-24): Karar 3'te SkyMail alan servisi değil, ortak teslim hizmetidir; ilke aşağıdaki ekte. Karar 6'daki saklama satırları ADR-0062'ye eklendi._
 
-_Güncelleme (2026-12-04): Karar 6'daki "birkaç denemeden sonra DLQ" adımı değişti: geçici hata artık broker'daki bekleme kuyruklarıyla gecikmeli yeniden denenir, sapma 5 kapandı. Ayrıntı aşağıdaki ekte._
+_Güncelleme (2026-12-04): Karar 6'daki "birkaç denemeden sonra DLQ" adımı değişti: geçici hata artık broker'daki bekleme kuyruklarıyla gecikmeli yeniden denenir, sapma 5 kapandı. Karar 7 tüketici için genişledi: tüketicinin kullanıcısı kendi yeniden deneme exchange'ine yazar. Ayrıntı aşağıdaki ekte._
 
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
 - geri bildirim formu, form kapanınca core'un haberdar olmasını istiyor (ADR-0069);
@@ -205,7 +205,7 @@ Karar (Yusuf, 2026-12-04: RabbitMQ işleri sektörle tam uyumlu olur). Karar 1�
 - **Tekrar.** Kopya aynı olaydır (aynı `id`). Onayla ack arasında bir çökme iki kopya bırakır; tüketicinin olay kimliği kaydı (karar 6) ikincisini eler.
 - **Kopya bir yere gidemezse** (bekleme kuyruğu yok, dolu, izin yok, broker cevap vermiyor) mesaj kaybolmaz, DLQ'ya gider ve neden loga yazılır. DLQ'nun izlenmesi ve elle geri alınması değişmez.
 - **Sıra.** Bekleyen bir olayı aynı kaydın sonraki olayı geçebilir. Karar 5'te sıra zaten garanti değildir; tüketici `version`'a bakar.
-- **Saklama.** Mesaj bekleme kuyruğunda en çok bir saat kalır ve yalnız kimlik taşır (karar 5). Karar 6'daki saklama satırları değişmez.
+- **Saklama.** Mesaj bekleme kuyruğunda en çok bir saat kalır (ana kuyruk doluysa ana kuyruğa dönebilene dek) ve yalnız kimlik taşır (karar 5). Karar 6'daki saklama satırları değişmez.
 
 **Endüstri uygulamasıyla karşılaştırma (bu ek).**
 - **Uyan:** NServiceBus'ın recoverability'si ve MassTransit'in delayed redelivery'si: önce anında yeniden deneme, sonra gecikmeli yeniden deneme, en son hata kuyruğu. Gecikme RabbitMQ'nun kendi TTL ve dead-letter özellikleriyle, süre başına bir kuyrukla kurulur (NServiceBus'ın RabbitMQ taşıyıcısı da gecikmeyi TTL'li kuyruklarla kurar); kuyruk başına tek TTL olduğu için öndeki mesaj arkadakini bekletmez. delayed-message eklentisi kullanılmaz. Kopya onaylanmadan aslı ack'lenmez (RabbitMQ güvenilirlik rehberi: publisher confirms ve elle ack). Kopyalar tüketicinin bağlantısından ayrı bir bağlantıdan yayımlanır: RabbitMQ kaynak alarmında yayımlayan bağlantıyı durdurur, tüketen bağlantı ack vermeye devam etmeli.
