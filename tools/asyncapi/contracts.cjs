@@ -2,8 +2,10 @@
 // Consumer-driven contract check of the RabbitMQ event catalog (ADR-0071, 2026-12-04 addendum).
 //
 // A consumer's AsyncAPI receive messages are its contract. Both ways are checked:
-//   - every example a producer sends is taken by one of its consumers' receive messages (the one
-//     whose CloudEvents type matches: its headers and payload schemas, the same content mode);
+//   - every example a producer sends of its own events (type com.yildizskylab.<producer>.: a copy it
+//     sends again, such as core's delayed retry of a Keycloak event, is the other producer's) is
+//     taken by one of its consumers' receive messages (the one whose CloudEvents type matches: its
+//     headers and payload schemas, the same content mode);
 //   - every example a consumer receives is valid against the producer's send message of that type,
 //     so a producer that narrows what it sends (an enum, a required field) is caught.
 //
@@ -81,6 +83,14 @@ function messagesOf(document, action) {
 }
 
 const exampleType = (m, ex) => (structured(m.contentType) ? (ex.payload || {}).type : ex.headers.cloudEvents_type);
+
+// Whether type is producer name's own event (com.yildizskylab.<name>.).
+const ownType = (name, type) => typeof type === 'string' && type.startsWith(`com.yildizskylab.${name}.`);
+
+// The messages and examples of name's own events among what it sends.
+const ownExamples = (name, messages) => messages
+  .map((m) => ({ ...m, examples: m.examples.filter((ex) => ownType(name, exampleType(m, ex))) }))
+  .filter((m) => m.examples.length);
 
 // Whether a message takes this type: the const, enum or pattern of its type attribute.
 function takesType(message, type) {
@@ -198,14 +208,14 @@ async function nightly(manifest, root, producers) {
         continue;
       }
       if (producer.messages === null) continue;
-      const sent = checkWay(`${name} ->`, producer.messages, receives, c.name);
+      const sent = checkWay(`${name} ->`, ownExamples(name, producer.messages), receives, c.name);
       console.log(`${name} -> ${c.name}: ${sent} example(s) taken`);
     }
     // The other way: each receive example against the send messages of the producers it names.
     const sending = names.flatMap((n) => (producers[n] && producers[n].messages) || []);
     if (sending.length) {
       // A receive example belongs to a producer by its type's prefix (com.yildizskylab.<producer>.).
-      const ours = (type) => names.some((n) => typeof type === 'string' && type.startsWith(`com.yildizskylab.${n}.`));
+      const ours = (type) => names.some((n) => ownType(n, type));
       const expected = receives
         .map((r) => ({ ...r, examples: r.examples.filter((ex) => !opts.use || ours(exampleType(r, ex))) }))
         .filter((r) => r.examples.length);
