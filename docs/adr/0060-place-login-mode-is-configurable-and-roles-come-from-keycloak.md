@@ -26,3 +26,9 @@ Place'e bugüne kadar yalnız okul maili ile girilebiliyordu: kişi adresini yaz
 - **Yalnız e-skylab:** Kulüp hesabı olmayan ya da o an e-skylab'a giremeyen katılımcılar için mail yolu kalsın istendi; bu yüzden üç mod var.
 - **Yetkiler Place'in veritabanında kalsın:** Kulübün yetki yönetimi (yönetim arayüzü, gruplar) Place'i kapsamazdı; ADR-0059'un "uygulama geneli izin client rolüdür" kuralıyla da çelişirdi.
 - **Her girişi YTÜ Microsoft'a zorlamak (en sıkı okul adresi kanıtı):** Her girişte Microsoft ekranı; bir etkinlik oyunu için `school_email` claim'i yeterli güven sayıldı.
+
+## Ek (2026-12-04): Place'ten çıkış e-skylab oturumunu da kapatır
+
+- **Place'ten çıkış e-skylab oturumunu da kapatır.** e-skylab ile açılmış bir oturumda çıkış, Place oturumunu kapattıktan sonra tarayıcıyı Keycloak'ın çıkış ucuna gönderir (OpenID Connect RP-Initiated Logout); Keycloak e-skylab oturumunu kapatıp tarayıcıyı Place'e döndürür. Böylece sessiz giriş, ortak bilgisayarda sonraki ziyareti önceki kişiye bağlamaz. Mail ile açılmış oturumda çıkış yalnız Place oturumunu kapatır. Çıkış Place'in kendi sayfasından form gönderimiyle (POST) yapılır, başka kökenden gelen istek reddedilir. "Place'ten çıkış yalnız Place oturumunu kapatır" cümlesinin yerini bu alır.
+- **Erişim ve yenileme token'ı saklanmaz; ID token yalnız çıkış ipucudur.** Girişteki ID token, Place oturumunun kaydında çıkışta Keycloak'a "hangi oturum" diye söylemek için (`id_token_hint`) tutulur; Keycloak çıkışı onay sormadan yapar. Oturumla birlikte silinir (çıkış, yetkili oturumun bitişi), en geç 90 günlük saklama süresi sonunda; API'de gösterilmez, loga yazılmaz. Başka hiçbir iş için okunmaz. "Keycloak token'ları saklanmaz" cümlesi bu tek istisnayla geçerlidir.
+- `place` istemcisinin geçerli çıkış dönüş adresi Place'in frontend'idir.

@@ -39,6 +39,8 @@ kararlar ürün depolarının yerine geçmez; aralarındaki ortak sözleşmeyi k
 - [Ortak alan dili](CONTEXT.md): ekiplerin aynı kavramı aynı anlamda kullanması
   için kanonik sözlük.
 - [Mimari kararlar](docs/adr): servisler arası kalıcı kararlar.
+- [Olay kataloğu](docs/events/README.md): RabbitMQ exchange'leri, kuyruklar,
+  AsyncAPI sözleşmeleri ve CloudEvents kuralı.
 - [Admin panel boşluk raporu](docs/admin-panel-gap-report.md): admin operasyon
   kapsamı ve bilinen eksikler.
 
@@ -66,7 +68,8 @@ yetki OIDC/JWT sözleşmeleriyle taşınır.
 
 - Birden fazla ürünü etkileyen mimari kararlar.
 - Ürün/depo sahipliği ve yaşam döngüsü bilgisi.
-- Ortak alan dili ve servisler arası HTTP/kimlik sözleşmeleri.
+- Ortak alan dili ve servisler arası HTTP/kimlik sözleşmeleri; olay kataloğunun
+  dizini ve doğrulayıcısı (sözleşmeler yayıncının deposunda).
 - Platform çapında geçiş planları ve inceleme raporları.
 
 Uygulama kodu, Docker imajı, gizli bilgi, ortama özel ayar ve tek bir servise
