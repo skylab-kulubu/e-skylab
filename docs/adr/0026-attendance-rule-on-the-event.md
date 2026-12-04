@@ -16,7 +16,7 @@ Karar (Yusuf, 2026-11-23). Kural tamamen özelleştirilir: hangi oturumların sa
 
 ### Endüstri uygulamasıyla karşılaştırma
 
-Kaynak: `sky_lab_genel/notes/sertifika-oturum/01-arastirma.md` §3 (ürünlerin kendi belgeleri).
+Kaynak: ürünlerin kendi belgeleri.
 
 **Uyanlar:**
 - **Moodle kurs tamamlama.** Seçili etkinliklerin "hepsi" ölçütü bizim zorunlu oturumumuza denk düşer; yüzde eşiği Moodle'da eklentiyle gelir (availability_courseprogress), bizde `count` eşiğidir.

@@ -210,7 +210,6 @@ Nasıl:
 - RFC 8693, OAuth 2.0 Token Exchange: https://www.rfc-editor.org/rfc/rfc8693
 - Sam Newman'ın orkestrasyon görüşü, ikincil aktarım (kitap okunmadı): https://solace.com/blog/microservices-choreography-vs-orchestration/
 - Martin Fowler ve James Lewis, Microservices ("Smart endpoints and dumb pipes"): https://martinfowler.com/articles/microservices.html
-- Araştırma notu: sky_lab_genel `notes/rabbitmq-olay-adaylari-arastirma-20261025.md`, Ek C, D ve E.
 
 ## Ek: süzülmüş form kitlesi, akış katılımcıları ve sahip ekip (2026-11-08)
 
@@ -267,7 +266,7 @@ Nasıl:
 4. Sahip ekibin Leader'ı formun cevaplarını okumadan kitleye yazar. HubSpot'ta takım ataması kaydın görünürlüğünü de belirler; bizde posta yetkisi okuma yetkisinden ayrıdır. Leader, her gönderen gibi, alıcı listesini de görmez, yalnız toplu sayıları görür (madde 10).
 5. Konsol seçicisi için core Forms'tan ad ve kimlik okur (karar 2'nin ölçütüne giren dar okuma, madde 6).
 
-Araştırma: sky_lab_genel `notes/forms-asama-postasi-tasarim-20261108.md`. Kaynaklar: Qualtrics, reminder and thank-you emails (https://qualtrics.com/support/survey-platform/distributions-module/email-distribution/reminder-thank-emails); HubSpot, active ve static segmentler (https://knowledge.hubspot.com/segments/change-list-type); Customer.io, segment oluşturma (https://docs.customer.io/messaging/segmentation/creating-segments/); Microsoft Q&A, Forms'ta yalnız cevaplamayanlara hatırlatma (https://learn.microsoft.com/en-us/answers/questions/5393528/how-do-i-send-reminders-in-microsoft-forms-only-to).
+Kaynaklar: Qualtrics, reminder and thank-you emails (https://qualtrics.com/support/survey-platform/distributions-module/email-distribution/reminder-thank-emails); HubSpot, active ve static segmentler (https://knowledge.hubspot.com/segments/change-list-type); Customer.io, segment oluşturma (https://docs.customer.io/messaging/segmentation/creating-segments/); Microsoft Q&A, Forms'ta yalnız cevaplamayanlara hatırlatma (https://learn.microsoft.com/en-us/answers/questions/5393528/how-do-i-send-reminders-in-microsoft-forms-only-to).
 
 ## Ek (2026-12-03): seçilen alıcılar ucu `/v1`'dedir (ADR-0101)
 

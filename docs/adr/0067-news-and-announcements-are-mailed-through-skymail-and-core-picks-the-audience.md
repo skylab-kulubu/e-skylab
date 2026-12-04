@@ -228,7 +228,6 @@ Kaynaklar:
 - https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/moderated-recipients-exo/configure-moderated-recipients-exo
 - https://support.google.com/groups/answer/2464975?hl=en
 - https://knowledge.hubspot.com/marketing-email/request-approval-to-send-a-marketing-email
-- Ayrıntılı inceleme: sky_lab_genel `notes/iletisim-ekip-lideri-gonderim-20261108.md`.
 
 ## Ek (2026-12-02): News core'da yazılır ve onaylanır; e-posta isteği News onayının parçasıdır (ADR-0099)
 
