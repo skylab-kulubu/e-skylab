@@ -1,0 +1,191 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Örnek servis",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Durum"
+    },
+    {
+      "name": "Üyeler"
+    }
+  ],
+  "paths": {
+    "/members/{id}": {
+      "get": {
+        "operationId": "readMember",
+        "summary": "Bir üyeyi getirir",
+        "tags": [
+          "Üyeler"
+        ],
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Üye",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/resolve": {
+      "post": {
+        "operationId": "resolveMembers",
+        "summary": "Kimlik listesinden üyeleri çözer",
+        "description": "Yalnız servis hesabının token'ı. Kişinin token'ı rolü taşısa da 403 alır.",
+        "tags": [
+          "Üyeler"
+        ],
+        "security": [
+          {
+            "keycloakApp": [
+              "members:read"
+            ]
+          }
+        ],
+        "x-badges": [
+          {
+            "name": "Uygulama izni (yalnız servis hesabı)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids",
+                  "scope"
+                ],
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "scope": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Üyeler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Member"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "keycloak": {
+        "type": "oauth2",
+        "description": "Kişi girişi",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://e.example.test/realms/r/protocol/openid-connect/auth",
+            "tokenUrl": "https://e.example.test/realms/r/protocol/openid-connect/token",
+            "scopes": {}
+          }
+        }
+      },
+      "keycloakApp": {
+        "type": "oauth2",
+        "description": "Uygulama izni (yalnız servis hesabı)",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "https://e.example.test/realms/r/protocol/openid-connect/token",
+            "scopes": {
+              "members:read": "Üyeleri okur"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Member": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

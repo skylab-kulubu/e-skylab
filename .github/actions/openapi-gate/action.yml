@@ -1,0 +1,127 @@
+name: OpenAPI kapısı
+description: >-
+  Bir servisin OpenAPI belgesini SKY LAB belge sözleşmesine karşı sınar (ADR-0102 karar 7 ve 8):
+  belge koddan yeniden üretilir ve depodakiyle aynı olmalı (fark kırmızı); Redocly CLI ile
+  geçerlilik ve sözleşme kuralları (hata kırmızı); hedef dalın belgesine karşı kırılan değişiklik
+  ve operationId değişimi (uyarı, kırmızı değil; iş özeti ve PR yorumu). Kurallar ve araç sürümleri
+  bu eylemin çağrıldığı e-skylab commit'inden gelir; rota kapsama servisin kendi testidir.
+inputs:
+  document:
+    description: Çağıran deponun çalışma alanında belgenin yolu (ör. docs/openapi.json).
+    required: true
+  generate:
+    description: >-
+      Belgeyi koddan yeniden üreten komut (ör. make docs). Boşsa üret-karşılaştır adımı atlanır.
+      Gerekli araçlar (Go vb.) çağıran işte önceden kurulmuş olmalı.
+    required: false
+    default: ''
+  generated:
+    description: Üretimden sonra değişmemesi gereken yollar, boşlukla ayrılmış. Boşsa yalnız document.
+    required: false
+    default: ''
+  base-ref:
+    description: Kırılan değişiklik için karşılaştırılacak dal. PR'da hedef dal; boşsa ve base-document yoksa adım atlanır.
+    required: false
+    default: ${{ github.base_ref }}
+  base-document:
+    description: Karşılaştırma için çalışma alanındaki hazır bir taban belge (base-ref yerine; eylemin kendi testi kullanır).
+    required: false
+    default: ''
+  comment:
+    description: Kırılan değişiklik bulgusunu PR'a tek yorum olarak yaz (iş pull-requests write izni ister; izin yoksa yalnız uyarı).
+    required: false
+    default: 'true'
+  github-token:
+    description: PR yorumu için token.
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 22.22.1
+
+    - name: Redocly CLI (sabit sürüm)
+      shell: bash
+      env:
+        ARAC: ${{ github.action_path }}/../../../tools/openapi
+      run: npm ci --prefix "$ARAC" --ignore-scripts --no-audit --no-fund --loglevel=error
+
+    - name: Belge koddan yeniden üretilip karşılaştırılır
+      if: inputs.generate != ''
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        URET: ${{ inputs.generate }}
+        YOLLAR: ${{ inputs.generated != '' && inputs.generated || inputs.document }}
+      run: |
+        bash -euo pipefail -c "$URET"
+        read -r -a yollar <<< "$YOLLAR"
+        if [[ -n "$(git status --porcelain -- "${yollar[@]}")" ]]; then
+          git status --short -- "${yollar[@]}"
+          git --no-pager diff --stat -- "${yollar[@]}"
+          echo "::error title=OpenAPI belgesi güncel değil::Koddan üretilen belge depodakinden farklı. Yerelde '$URET' koşup çıktıyı işleyin."
+          exit 1
+        fi
+        echo "Belge güncel: $YOLLAR"
+
+    - name: Geçerlilik ve belge sözleşmesi (Redocly)
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        ARAC: ${{ github.action_path }}/../../../tools/openapi
+        BELGE: ${{ inputs.document }}
+        REDOCLY_TELEMETRY: 'off'
+        REDOCLY_SUPPRESS_UPDATE_NOTICE: 'true'
+      run: |
+        rc=0
+        "$ARAC/node_modules/.bin/redocly" lint --config "$ARAC/redocly.yaml" --format=github-actions "$BELGE" || rc=$?
+        if [[ $rc -ne 0 ]]; then
+          "$ARAC/node_modules/.bin/redocly" lint --config "$ARAC/redocly.yaml" --format=stylish "$BELGE" || true
+          echo "::error title=OpenAPI belge sözleşmesi::$BELGE sözleşmeye uymuyor (ADR-0102 karar 7); bulgular yukarıda."
+        fi
+        exit $rc
+
+    - name: Kırılan değişiklik (uyarı)
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        ARAC: ${{ github.action_path }}/../../../tools/openapi
+        BELGE: ${{ inputs.document }}
+        TABAN_REF: ${{ inputs.base-ref }}
+        TABAN_BELGE: ${{ inputs.base-document }}
+        YORUM: ${{ inputs.comment }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        # oasdiff sürümü ve linux_amd64 arşivinin SHA-256'sı (sürümün checksums.txt'si).
+        OASDIFF_SURUM: 1.41.0
+        OASDIFF_SHA256: 96365453163118e6503eb71742643d9ee67f91aedbaadd1a1ce9c6213e3b71c7
+      run: |
+        set -uo pipefail
+        if [[ -n "$TABAN_BELGE" ]]; then
+          TABAN="$TABAN_BELGE"
+        elif [[ -n "$TABAN_REF" ]]; then
+          TABAN="$RUNNER_TEMP/openapi-taban.json"
+          if ! git fetch --no-tags --depth=1 origin "$TABAN_REF" > /dev/null 2>&1 \
+            || ! git show "FETCH_HEAD:$BELGE" > "$TABAN" 2> /dev/null; then
+            echo "::notice title=OpenAPI kırılma denetimi::$TABAN_REF dalında $BELGE yok; karşılaştırma atlandı."
+            exit 0
+          fi
+        else
+          echo "Taban yok (PR değil); kırılma denetimi atlandı."
+          exit 0
+        fi
+        if [[ "$RUNNER_OS" != "Linux" || "$RUNNER_ARCH" != "X64" ]]; then
+          echo "::warning title=OpenAPI kırılma denetimi::Yalnız Linux X64 koşucuda; atlandı."
+          exit 0
+        fi
+        arsiv="$RUNNER_TEMP/oasdiff.tar.gz"
+        if ! curl -fsSL -o "$arsiv" "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_SURUM}/oasdiff_${OASDIFF_SURUM}_linux_amd64.tar.gz" \
+          || ! echo "$OASDIFF_SHA256  $arsiv" | sha256sum -c --quiet -; then
+          echo "::warning title=OpenAPI kırılma denetimi::oasdiff indirilemedi ya da özeti tutmadı; atlandı."
+          exit 0
+        fi
+        mkdir -p "$RUNNER_TEMP/oasdiff" && tar -xzf "$arsiv" -C "$RUNNER_TEMP/oasdiff" oasdiff
+        TABAN="$TABAN" ADAY="$BELGE" OASDIFF="$RUNNER_TEMP/oasdiff/oasdiff" ARAC="$ARAC" \
+          bash "$ARAC/kirilma.sh"

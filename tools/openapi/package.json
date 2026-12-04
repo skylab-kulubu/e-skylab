@@ -1,0 +1,9 @@
+{
+  "name": "e-skylab-openapi-gate",
+  "private": true,
+  "description": "OpenAPI belge sözleşmesi denetimi (ADR-0102): Redocly CLI ve SKY LAB kuralları.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@redocly/cli": "2.87.0"
+  }
+}
