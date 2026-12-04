@@ -49,6 +49,6 @@ jobs:
 
       - name: Consumer-driven sözleşme (iki yön)
         env:
-          NIGHTLY: ${{ github.event_name == 'schedule' && '--nightly' || '' }}
+          NIGHTLY: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--nightly' || '' }}
         run: node tools/asyncapi/contracts.cjs docs/events/contracts.json $NIGHTLY
 

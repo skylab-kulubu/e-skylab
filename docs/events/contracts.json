@@ -3,17 +3,20 @@
     "Consumer-driven sözleşme (ADR-0071 eki 2026-12-04): her tüketicinin receive mesajları onun sözleşmesidir; tools/asyncapi/contracts.cjs iki yönü denetler (yayıncı örnekleri tüketici şemasına, tüketici örnekleri yayıncı şemasına).",
     "Belge depo + yol + sha256 ile sabitlenir: denetim dosyayı deposunun main'inden okur, özet farklıysa kırmızıdır (sabitleme ve tüketicinin kopyası güncellenir); main'de henüz yoksa uyarıdır (ilk kurulum). local: bu deponun dosyası.",
     "copies: tüketicinin tuttuğu yayıncı kopyalarının manifesti; toolCopies: denetleyicinin ürün kopyaları. Gece işi ikisini de denetler (kopya özeti yayıncının main'iyle, araç kopyası bu depoyla bayt bayt).",
-    "core.events: yayıncı core (core-backend/asyncapi.json'daki send işlemleri; aynı belge core'un tüketici sözleşmesidir, iki satır aynı özeti taşır), tüketici skymail (skymail.core; kopyası skymail-backend contracts/producers.json)."
+    "core.events: yayıncı core (core-backend/asyncapi.json'daki send işlemleri; aynı belge core'un tüketici sözleşmesidir, iki satır aynı özeti taşır), tüketici skymail (skymail.core; kopyası skymail-backend contracts/producers.json). skymail.exchange / skymail.events (ADR 0104): SkyMail'in arka ucu ve Exchange işçisi birbirinin yayıncısı ve tüketicisidir; ikisi de com.yildizskylab.skymail. türlerini yayımlar (namespace: skymail). Yayıncının, hiçbir tüketicinin almadığı türü uyarıdır, hata değil (AsyncAPI'de alıcısız send meşrudur); tüketici yalnız aldığı türlerle sözleşir."
   ],
   "repository": "skylab-kulubu/e-skylab",
   "producers": [
     { "name": "keycloak", "repo": "skylab-kulubu/e-skylab-keycloak", "path": "rabbitmq-provider/asyncapi.json", "sha256": "9e17af31ff0bd07510834dd536a7f7a0dd9f8777fdf1305f2d2d92a6425b25e3" },
     { "name": "forms", "local": true, "path": "docs/events/forms.asyncapi.json" },
-    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "0b2c88bf63ed5074d91b3177b062147a283d9997b1808c98026cfa12fc5543fd" }
+    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "0b2c88bf63ed5074d91b3177b062147a283d9997b1808c98026cfa12fc5543fd" },
+    { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "1bf42c43b6a2ab481e5924237d1ce0f81e8eb5171ba6fcb7978e084e59681bc5" },
+    { "name": "skymail-exchange-worker", "namespace": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "exchange-worker/asyncapi.json", "sha256": "b46c9b31bfc7ab4a49e84d9dbf57bfb77f0009d05750b16f5b636f91e13441fe" }
   ],
   "consumers": [
     { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "0b2c88bf63ed5074d91b3177b062147a283d9997b1808c98026cfa12fc5543fd", "copies": "contracts/producers.json", "receives": ["keycloak", "forms"] },
-    { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "1bf42c43b6a2ab481e5924237d1ce0f81e8eb5171ba6fcb7978e084e59681bc5", "copies": "contracts/producers.json", "receives": ["core"] }
+    { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "1bf42c43b6a2ab481e5924237d1ce0f81e8eb5171ba6fcb7978e084e59681bc5", "copies": "contracts/producers.json", "receives": ["core", "skymail-exchange-worker"] },
+    { "name": "skymail-exchange-worker", "repo": "skylab-kulubu/skymail-backend", "path": "exchange-worker/asyncapi.json", "sha256": "b46c9b31bfc7ab4a49e84d9dbf57bfb77f0009d05750b16f5b636f91e13441fe", "receives": ["skymail"] }
   ],
   "toolCopies": [
     { "repo": "skylab-kulubu/e-skylab-keycloak", "path": "tests/asyncapi" },
