@@ -709,7 +709,7 @@ A SkyNotify send whose opens and clicks are recorded per person (ADR-0074). Ever
 _Avoid_: rewriting a reset, verification, login or invitation link; a per-mail "stop tracking" line; storing the IP or raw user-agent; calling an open "read"
 
 **Open event** (Açılma olayı):
-One load of a Tracked send's pixel or one click of its rewritten link, stored with time, the link for a click, a client class and whether it was Likely automated. Never stores the IP, raw user-agent, Referer or location. A weak signal: some clients load images without the person, some never load them. `skynotify:mails:read` and `skynotify:mails:tracking:read` read it per person; `skynotify:mails:read` also sees every mail's content and recipients with nothing masked, login codes and one-time links included. The sender sees their own send's recipients, opens and clicks one by one; a system mail has no sender person, so it is read per person only through a role (`skynotify:mails:read` or `skynotify:mails:tracking:read`) (ADR-0074 addendum 2026-11-24).
+One load of a Tracked send's pixel or one click of its rewritten link, stored with time, the link for a click, a client class and whether it was Likely automated. Never stores the IP, raw user-agent, Referer or location. A weak signal: some clients load images without the person, some never load them. `skynotify:mails:read` reads it per person and also sees every mail's content and recipients with nothing masked, login codes and one-time links included; there is no separate tracking read role (`skynotify:mails:tracking:read` was removed in SkyNotify on 2026-12-02). The sender sees their own send's recipients, opens and clicks one by one; a system mail has no sender person, so it is read per person only through `skynotify:mails:read` (ADR-0074 addendum 2026-11-24).
 _Avoid_: "read receipt"; resending automatically to people with no Open event; judging a Member by it
 
 **Likely automated** (Muhtemelen otomatik):
@@ -761,7 +761,7 @@ A variable a Mail template must keep referencing because the mail cannot do its 
 _Avoid_: locked parts or fixed sections; letting an operator remove a service's link from its mail; treating every variable a sender supplies as required
 
 **Mail attachment** (Posta eki):
-A file the sender hands to the communication service with one mail, today only the ticket PDF (ADR-0082). Only on a single-recipient transactional mail, only on the e-mail Channel, PDF or PNG, at most two and 512 KB in all. The service keeps it only until the mail is sent or fails for good, then deletes it; masking and Account erasure cover it. Bulk sends take none, and the service never fetches a file from core or another domain service.
+A file the sender hands to the communication service with one mail, today only the ticket PDF (ADR-0082). Only on a single-recipient transactional mail, only on the e-mail Channel, PDF or PNG, at most two and 2 MiB in all (decoded). The service keeps it only until the mail is sent or fails for good, then deletes it; masking and Account erasure cover it. Bulk sends take none, and the service never fetches a file from core or another domain service.
 _Avoid_: attachments on bulk mail; the service fetching the file itself; keeping attachments after sending; calling a Media attachment or a Form slot by this name
 
 **Template seed**:

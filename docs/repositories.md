@@ -26,6 +26,11 @@ depolarını değil, ortak kulüp platformunu oluşturan ürünleri kapsar. Diğ
 | [`skylab-assets`](https://github.com/skylab-kulubu/skylab-assets) | Resmî logo ve marka varlıkları | Varlık deposu |
 | [`dis-izleme`](https://github.com/skylab-kulubu/dis-izleme) | Sunucu dışından denetim, durum sayfası, olay ve bakım duyurusu | `status.yildizskylab.com` |
 
+Her deponun kurulumu, hızlı başlangıcı ve ayarları kendi README'sindedir;
+bağlantılar [ana README'nin Servisler tablosunda](../README.md#servisler).
+Keycloak eklentileri (SPI'lar) ayrı bir depoda değil, `e-skylab-keycloak`
+deposunun `spi/` klasöründedir.
+
 ## Bağımsız veya bitişik ürünler
 
 Bu depolar platform kataloğunda görünür, fakat ana servis ağacının parçası

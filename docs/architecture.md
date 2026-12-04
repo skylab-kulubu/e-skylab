@@ -46,8 +46,8 @@ Platformun sınırları ve ilkeleri. Ürünlerin listesi ve sahipleri
 ## Kimlik akışı
 
 - `e.yildizskylab.com` üzerinde Keycloak çalışır.
-- Login teması, SPI'lar, realm uzlaştırma betikleri ve Keycloak imajı yalnızca
-  `e-skylab-keycloak` deposundadır. Realm ayarı koddan uzlaştırılır; konsol
+- Login teması, SPI'lar (`spi/`), realm uzlaştırma betikleri ve Keycloak imajı
+  yalnızca `e-skylab-keycloak` deposundadır. Realm ayarı koddan uzlaştırılır; konsol
   ayar ve acil durum içindir (ADR 0079).
 - Uygulamalar Authorization Code akışı, PKCE/PAR ve kendi istemci rollerini
   kullanır. Her API sürecinin kendi resource server istemcisi vardır

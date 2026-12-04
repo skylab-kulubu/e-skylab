@@ -161,22 +161,22 @@ flowchart LR
 
 ## Servisler
 
-| Ürün | Ne yapar | Adres | Depo | Sorumlu |
-| --- | --- | --- | --- | --- |
-| e-skylab (giriş) | Tek kimlik: giriş, kayıt, oturum, gruplar, istemci rolleri; Keycloak ve SKY LAB eklentileri | `e.yildizskylab.com` | [`e-skylab-keycloak`](https://github.com/skylab-kulubu/e-skylab-keycloak) | Platform |
-| Hesap merkezi | Kişinin kendi hesabı: e-posta, parola, geçiş anahtarı, oturumlar, profil, hesap silme | `my.yildizskylab.com` | [`account-center`](https://github.com/skylab-kulubu/account-center) | Platform |
-| core | Kulübün kayıt sistemi: üyeler, ekipler, etkinlik, bilet, yoklama, sertifika, SkyPass, medya, kısa link, haber iş akışı | `api.yildizskylab.com` | [`core-backend`](https://github.com/skylab-kulubu/core-backend) | Platform |
-| Yönetim paneli | Ekip, etkinlik, kapı ve kulüp yönetimi arayüzü | `admin.yildizskylab.com` | [`core-frontend`](https://github.com/skylab-kulubu/core-frontend) | Arayüz |
-| SkyNotify | Bildirim ve posta: şablon, liste, onay, gönderim, tercihler | `notify.yildizskylab.com` | [`skynotify-backend`](https://github.com/skylab-kulubu/skynotify-backend), [`skynotify-frontend`](https://github.com/skylab-kulubu/skynotify-frontend) | Platform |
-| SkyMail | YK'nın kulüp adresleri ve ortak `info@` kutusu | `mail.yildizskylab.com` | [`skymail-backend`](https://github.com/skylab-kulubu/skymail-backend), [`skymail-frontend`](https://github.com/skylab-kulubu/skymail-frontend) | Platform |
-| Forms | Form oluşturma, doldurma, yanıtlar; etkinlik formları | `forms.yildizskylab.com` | [`forms-backend`](https://github.com/skylab-kulubu/forms-backend), [`forms-frontend`](https://github.com/skylab-kulubu/forms-frontend) | Forms ve CMS |
-| CMS (inscribed) | Site içeriği; haber ve duyurunun yayımlanmış hâli | `api.yildizskylab.com` altında | Kulüp dışında bakılan stok imaj ([ADR 0056](docs/adr/0056-cms-is-stock-inscribed-cms-backend-is-retired.md)) | Forms ve CMS |
-| Kulüp sitesi | Genel site ve sertifika doğrulama sayfaları | `yildizskylab.com` | [`skylab-site`](https://github.com/skylab-kulubu/skylab-site) | Arayüz |
-| sky-app | Üye ve görevli mobil uygulaması | iOS, Android | [`sky-app`](https://github.com/skylab-kulubu/sky-app) | MobiLab |
-| Durum sayfası | Sunucu dışından denetim, olay ve bakım duyurusu | `status.yildizskylab.com` | [`dis-izleme`](https://github.com/skylab-kulubu/dis-izleme) | Platform |
-| skylcn-ui | Web ürünlerinin ortak tasarım sistemi | npm paketi | [`skylcn-ui`](https://github.com/skylab-kulubu/skylcn-ui) | Arayüz |
+| Ürün | Ne yapar | Adres | Depo | Kurulum | Sorumlu |
+| --- | --- | --- | --- | --- | --- |
+| e-skylab (giriş) | Tek kimlik: giriş, kayıt, oturum, gruplar, istemci rolleri; Keycloak ve SKY LAB eklentileri (SPI'lar aynı depoda, `spi/` altında) | `e.yildizskylab.com` | [`e-skylab-keycloak`](https://github.com/skylab-kulubu/e-skylab-keycloak) | [README](https://github.com/skylab-kulubu/e-skylab-keycloak#readme) | Platform |
+| Hesap merkezi | Kişinin kendi hesabı: e-posta, parola, geçiş anahtarı, oturumlar, profil, hesap silme | `my.yildizskylab.com` | [`account-center`](https://github.com/skylab-kulubu/account-center) | [README](https://github.com/skylab-kulubu/account-center#readme) | Platform |
+| core | Kulübün kayıt sistemi: üyeler, ekipler, etkinlik, bilet, yoklama, sertifika, SkyPass, medya, kısa link, haber iş akışı | `api.yildizskylab.com` | [`core-backend`](https://github.com/skylab-kulubu/core-backend) | [README](https://github.com/skylab-kulubu/core-backend#readme) | Platform |
+| Yönetim paneli | Ekip, etkinlik, kapı ve kulüp yönetimi arayüzü | `admin.yildizskylab.com` | [`core-frontend`](https://github.com/skylab-kulubu/core-frontend) | [README](https://github.com/skylab-kulubu/core-frontend#readme) | Arayüz |
+| SkyNotify | Bildirim ve posta: şablon, liste, onay, gönderim, tercihler | `notify.yildizskylab.com` | [`skynotify-backend`](https://github.com/skylab-kulubu/skynotify-backend), [`skynotify-frontend`](https://github.com/skylab-kulubu/skynotify-frontend) | [backend](https://github.com/skylab-kulubu/skynotify-backend#readme), [frontend](https://github.com/skylab-kulubu/skynotify-frontend#readme) | Platform |
+| SkyMail | YK'nın kulüp adresleri ve ortak `info@` kutusu | `mail.yildizskylab.com` | [`skymail-backend`](https://github.com/skylab-kulubu/skymail-backend), [`skymail-frontend`](https://github.com/skylab-kulubu/skymail-frontend) | [backend](https://github.com/skylab-kulubu/skymail-backend#readme), [frontend](https://github.com/skylab-kulubu/skymail-frontend#readme) | Platform |
+| Forms | Form oluşturma, doldurma, yanıtlar; etkinlik formları | `forms.yildizskylab.com` | [`forms-backend`](https://github.com/skylab-kulubu/forms-backend), [`forms-frontend`](https://github.com/skylab-kulubu/forms-frontend) | [backend](https://github.com/skylab-kulubu/forms-backend#readme), [frontend](https://github.com/skylab-kulubu/forms-frontend#readme) | Forms ve CMS |
+| CMS (inscribed) | Site içeriği; haber ve duyurunun yayımlanmış hâli | `api.yildizskylab.com` altında | Kulüp dışında bakılan stok imaj ([ADR 0056](docs/adr/0056-cms-is-stock-inscribed-cms-backend-is-retired.md)) | — | Forms ve CMS |
+| Kulüp sitesi | Genel site ve sertifika doğrulama sayfaları | `yildizskylab.com` | [`skylab-site`](https://github.com/skylab-kulubu/skylab-site) | [README](https://github.com/skylab-kulubu/skylab-site#readme) | Arayüz |
+| sky-app | Üye ve görevli mobil uygulaması | iOS, Android | [`sky-app`](https://github.com/skylab-kulubu/sky-app) | [README](https://github.com/skylab-kulubu/sky-app#readme) | MobiLab |
+| Durum sayfası | Sunucu dışından denetim, olay ve bakım duyurusu | `status.yildizskylab.com` | [`dis-izleme`](https://github.com/skylab-kulubu/dis-izleme) | [README](https://github.com/skylab-kulubu/dis-izleme#readme) | Platform |
+| skylcn-ui | Web ürünlerinin ortak tasarım sistemi | npm paketi | [`skylcn-ui`](https://github.com/skylab-kulubu/skylcn-ui) | [README](https://github.com/skylab-kulubu/skylcn-ui#readme) | Arayüz |
 
-**Sorumlu** sütunu kişiyi değil rolü gösterir. *Platform*: kimlik, core,
+**Kurulum** sütunu ürünün kendi README'sine, hızlı başlangıcına ve ayarlarına gider. **Sorumlu** sütunu kişiyi değil rolü gösterir. *Platform*: kimlik, core,
 iletişim ürünleri ve altyapı (WebLab). *Arayüz*: yönetim paneli, kulüp sitesi ve
 tasarım sisteminin arayüz ve tasarım kararları. *Forms ve CMS*: Forms'un ve
 inscribed'ın ürün sahibi; bu ürünlerdeki değişiklik önce ona sorulur.
