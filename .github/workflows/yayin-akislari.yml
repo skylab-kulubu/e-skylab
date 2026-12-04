@@ -1,0 +1,93 @@
+name: Ortak yayın iş akışları
+
+# Ürün depolarının tam SHA'yla çağırdığı yayın iş akışlarının (ADR-0103) kendi denetimi:
+# - actionlint (shellcheck'le): ortak yayın iş akışları.
+# - git-cliff: .github/cliff.toml bu deponun geçmişinde not üretebiliyor.
+# - deneme: ghcr-yayin.yml iki platformu kendi koşucularında (arm64 emülasyonsuz) derliyor;
+#   deneme kipinde hiçbir yere basılmaz.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - '.github/cliff.toml'
+      - '.github/ghcr-deneme/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - '.github/cliff.toml'
+      - '.github/ghcr-deneme/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yayin-akislari-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint 1.7.12
+        env:
+          SURUM: 1.7.12
+          OZET: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          curl -fsSL -o "$d/a.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v$SURUM/actionlint_${SURUM}_linux_amd64.tar.gz"
+          printf '%s  %s\n' "$OZET" "$d/a.tar.gz" | sha256sum --check --strict
+          tar -xzf "$d/a.tar.gz" -C "$d" actionlint
+          "$d/actionlint" -version
+          # Yalnız ortak yayın iş akışları (öbürleri kendi PR'larında denetlenir).
+          "$d/actionlint" -color \
+            .github/workflows/ghcr-yayin.yml .github/workflows/surum-etiketi.yml \
+            .github/workflows/pr-basligi.yml .github/workflows/imaj-tarama.yml \
+            .github/workflows/yayin-akislari.yml .github/workflows/pr.yml
+
+  git-cliff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: not
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        with:
+          version: v2.14.2
+          config: .github/cliff.toml
+          args: --strip all HEAD~20..HEAD
+        env:
+          OUTPUT: ${{ runner.temp }}/not.md
+
+      - name: Not boş değil
+        env:
+          NOT: ${{ runner.temp }}/not.md
+        run: |
+          set -euo pipefail
+          cat "$NOT"
+          grep -q '^### ' "$NOT"
+          grep -q '^- ' "$NOT"
+
+  deneme:
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      security-events: write
+    uses: ./.github/workflows/ghcr-yayin.yml
+    with:
+      imaj: ghcr.io/skylab-kulubu/e-skylab-deneme
+      baglam: .github/ghcr-deneme
+      dockerfile: .github/ghcr-deneme/Dockerfile
+      deneme: true
