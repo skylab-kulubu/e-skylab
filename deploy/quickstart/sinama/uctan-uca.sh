@@ -15,6 +15,8 @@
 # Posta sınaması core'un servis hesabına bir süreliğine SkyNotify şablon yazma rolü verir, bir şablon
 # ekler ve rolü geri alır; şablon kalır.
 # Gereken: bash, curl, jq, docker compose. Çıkış: 0 hepsi geçti, 1 en az biri kaldı, 2 ön koşul yok.
+# Tek tırnak içindeki $ jq programına ve düz "${QS_*}" metnine aittir, kabuğa değil.
+# shellcheck disable=SC2016
 set -uo pipefail
 
 kok=$(cd -- "$(dirname -- "$0")/../../.." && pwd)
