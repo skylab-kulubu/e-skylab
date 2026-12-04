@@ -211,12 +211,12 @@ gitmez. Yerel CA'yı tarayıcıya tanıtma, yönetim paneli profili ve yerelde
 çalışmayanlar (YTÜ ile giriş, gerçek posta, medya yükleme):
 [deploy/quickstart/README.md](deploy/quickstart/README.md).
 
-**Sürüm seçimi.** Kurulum varsayılan olarak production'da koşan imajları çeker
-(`production` etiketi; SkyMail'de henüz `latest`). `production` ve `sandbox`
-platformun kendi ortamlarının işaretçileridir. Ürünler SemVer sürüm etiketi
-(`vX.Y.Z`) yayımladıkça kendi kurulumunda sabit bir `vX.Y.Z` seç
-(`.env`'de `QS_TAG_*`); bir sürümden ötekine geçmek ve geri dönmek o zaman tek
-satırdır.
+**Sürüm seçimi.** Ürünler her yayında bir SemVer sürümü (`vX.Y.Z`) ve GitHub
+Release çıkarır (ADR 0103). Kendi kurulumunda sabit bir `vX.Y.Z` seç (önerilen;
+`.env`'de `QS_TAG_*`); `latest`, sürüm yayımlayan üründe son kararlı yayındır.
+`production` ve `sandbox` platformun kendi ortamlarının işaretçileridir, dış
+kurulum için önerilmez. Ürünlerin ilk sürümleri çıkana kadar hızlı kurulum
+production'da koşan imajları çeker (`production`; SkyMail'de `latest`).
 
 ## Production'a kurulum
 
