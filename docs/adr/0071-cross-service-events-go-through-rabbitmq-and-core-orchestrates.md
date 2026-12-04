@@ -198,7 +198,7 @@ Kaynaklar: LinkedIn https://engineering.linkedin.com/blog/2018/03/air-traffic-co
 
 Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sektörle tam uyumlu olur; zorunlu olmayan sapma kalmaz. SkyMail kulüpten ve YK'dan çıkışı bugün core'u yoklayarak öğreniyor (ADR-0100 ek k.8). Sektörde bu bir değişiklik bildirimidir, periyodik uzlaştırma yalnız güvenlik ağıdır. Üyeliği core yönetir (karar 3), bu yüzden değişikliği de core yayımlar. Karar 1–16 ve önceki ekler aynen geçerlidir; karar 1'deki `core.events` bu ekle açılır.
 
-1. **Exchange.** `core.events`, topic ve durable; routing key olay türüdür. Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar; başka bir yayıncının exchange'ine yazamaz. Okuma izni değişmez (`^core\.[a-z]+$`), configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
+1. **Exchange.** `core.events`, topic ve durable; routing key olay türünün `com.yildizskylab.` öneksiz hâlidir (`core.member.joined`). Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar; başka bir yayıncının exchange'ine yazamaz. Okuma izni değişmez (`^core\.[a-z]+$`), configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
 2. **Olay türleri (şema sürümü 1).**
 
    | Tür | Ne zaman |
@@ -212,7 +212,7 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
    - Member ve YK, core'un üye okuma ucunun (`POST /v1/members/resolve`, ADR-0100 eki 2026-12-03) tanımıdır. YK, Privileged köklerinden son parçası `YK` olanlardır.
    - Silme sürerken kişi için `core.member.*` ve `core.yk.*` yayımlanmaz. Silme bitince de olay yoktur: servislere giden yol Erasure command'dır (ADR-0051).
    - Yeni tür eklemek ya da bir türün anlamını değiştirmek bu ADR'a ek ister. Alan eklemek şema sürümünü değiştirmez, alan çıkarmak ya da anlamını değiştirmek sürümü artırır.
-3. **Zarf.** Karar 5 aynen geçerlidir. CloudEvents 1.0 yapılı JSON: `source` `/core`; `id` giden kutusu satırının kimliği, yeniden yayımda değişmez; `type` routing key'le aynı; `time` değişikliğin kaydedildiği an; `dataschema` `urn:skylab:schema:<tür>:1`. AMQP özellikleri Forms'unkiyle aynıdır: `delivery-mode 2`, `content-type application/cloudevents+json`, `message-id` = `id`, `type` = tür, `app-id` `core`. Gövde en çok 64 KiB'dır. Olayı doğuran isteğin izi varsa `traceparent` yazılır (ek 2026-10-26).
+3. **Zarf.** Karar 5 ve CloudEvents kuralı (olay kataloğu eki, 2026-12-04) geçerlidir. CloudEvents 1.0 yapılı JSON: `source` `https://api.yildizskylab.com` (core'un sabit, mutlak URI'si; ortama göre değişmez); `type` ters DNS (`com.yildizskylab.core.member.joined`), routing key bunun öneksiz hâli; `id` giden kutusu satırının kimliği, yeniden yayımda değişmez; `time` değişikliğin kaydedildiği an, UTC; `dataschema` `tag:yildizskylab.com,2026:schema:<routing key>:1` (RFC 4151 tag URI, son sayı şema sürümü). AMQP özellikleri: `delivery-mode 2`, `content-type application/cloudevents+json`, `message-id` = `id`, `type` = CloudEvents türü, `app-id` `core`. Gövde en çok 64 KiB'dır. Olayı doğuran isteğin izi varsa `traceparent` yazılır (ek 2026-10-26). Sözleşme core'un `asyncapi.json`'unda `send` olarak durur (katalog eki).
 4. **En az veri: bildirim ve sorgu.** `data` yalnız `{"sub": "<Keycloak sub>", "version": <sayı>}`'dır. Ad, e-posta, Group yolu ve kulüp adresi olayda yoktur. Hangi ilişkinin değiştiğini türün kendisi söyler. Kişi hakkında karar veren tüketici o anki durumu core'un üye okuma ucundan sorar (`members:read`, ADR-0101). Olay bir ipucudur, karar taze okumayla verilir. Bu, Microsoft Graph'ın temel değişiklik bildiriminin kalıbıdır: bildirimde yalnız kimlik vardır, uygulama kaynağı okur.
 5. **Sıra ve tekrar.**
    - Sıra garanti değildir (karar 5).
@@ -229,12 +229,12 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
    - Yayıncı tüketiciden ayrı bir bağlantı kullanır (RabbitMQ: bir bağlantı ya yayımlar ya tüketir).
    - Publisher confirms açıktır ve her mesaj `mandatory` ile gider. Satır yalnız `basic.ack` gelince ve mesaj geri dönmemişse silinir.
    - `basic.nack`, `basic.return` (bağı ve alternate exchange'i olmayan mesaj), kopan bağlantı ve zaman aşımı satırı bırakır. Satır üstel beklemeyle (1 saniyeden en çok 5 dakikaya) yeniden denenir.
-   - **Giden kutusu vazgeçmez.** Sapma 8 core'da yoktur. En eski bekleyen satırın yaşı ve yeniden okuma işaretlerinin yaşı metriktir; izleme eşiği aşınca uyarır.
+   - **Giden kutusu vazgeçmez.** Sapma 8 core'da yoktur. Bekleyen satırlar ve en eski bekleyenin yaşı core'un ortak giden kutusu metrikleridir (`skylab_outbox_pending`, `skylab_outbox_oldest_pending_seconds`; `outbox` = `core_event_outbox`, yeniden okuma işaretleri için `member_state_checks`); izleme, en eski bekleyen bir saati geçince uyarır (bütün giden kutularının eşiği).
    - Anahtar `EVENTS_PUBLISH_ENABLED` varsayılanla kapalıdır; açılması exchange ve izin kurulduktan sonradır.
 8. **SkyMail tüketicisi** (ADR-0100 eki 2026-12-04).
    - `skymail.core` quorum kuyruğu `core.member.*`, `core.yk.*` ve `core.account.*`'a bağlıdır. Kendi DLQ'su ve core'un tüketicileriyle aynı gecikmeli yeniden deneme kalıbı vardır (sapma 5'i kapatan ek).
    - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
-   - Elle ack verilir ve tekrar elenir (karar 6). SkyMail olayın kişisi için core'a sorar ve saatlik denetimin kuralını yalnız o kişiye uygular. Saatlik denetim güvenlik ağı olarak kalır.
+   - Elle ack verilir; olayın kaydı ve adres değişikliği tek veritabanı işlemindedir, tekrarlar elenir (karar 6). SkyMail olayın kişisi için core'a sorar ve saatlik denetimin kuralını yalnız o kişiye uygular. Saatlik denetim güvenlik ağı olarak kalır.
 9. **Saklama.** ADR-0062'ye satırlar eklenir: kişi ilişki satırı (Member, YK ya da silme sürdükçe), yeniden okuma işareti (işlenince silinir), core'un giden kutusu satırı (onayda silinir).
 
 **Sonuçlar:**
@@ -254,7 +254,6 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
   - CloudEvents 1.0 ve `source`+`id` tekilliği; idempotent consumer.
 - **Sapmalar:**
   - Sapma 4 sürer: Keycloak'ın olayları (`GROUP_MEMBERSHIP` dahil) giden kutusuz ve confirms'süzdür. Kaybolan olayı saatlik tur en çok bir saatte kapatır.
-  - Sapma 10 sürer: `core.events` için de makinece okunur katalog (AsyncAPI) yoktur. Sözleşme bu ekte ve core'un belgesindedir.
 
 **Kaynaklar:**
 - microservices.io, Transactional outbox: https://microservices.io/patterns/data/transactional-outbox.html
