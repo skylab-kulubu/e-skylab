@@ -11,10 +11,12 @@
   ],
   "tags": [
     {
-      "name": "Durum"
+      "name": "Durum",
+      "description": "Servisin canlılığı; kimliksiz."
     },
     {
-      "name": "Üyeler"
+      "name": "Üyeler",
+      "description": "Üye okuma ve çözme."
     }
   ],
   "paths": {

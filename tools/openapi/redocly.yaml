@@ -10,9 +10,9 @@ rules:
   no-path-trailing-slash: error
   path-parameters-defined: error
   no-identical-paths: error
-  # Kapalı: /templates/by-key/{key} ile /templates/{id}/drafts gibi gerçek rotalar
-  # (somut parça önce eşleşir) bu kurala takılır.
-  no-ambiguous-paths: off
+  # Uyarı: /templates/by-key/{key} ile /templates/{id}/drafts gibi gerçek rotalar
+  # (somut parça önce eşleşir) bu kurala takılır; bulgu görünür, kırmızı yapmaz.
+  no-ambiguous-paths: warn
   operation-parameters-unique: error
   no-enum-type-mismatch: error
   # operationId zorunlu ve tekil
@@ -21,6 +21,9 @@ rules:
   operation-operationId-url-safe: error
   # Tanımlı olmayan güvenlik şeması kullanılmaz
   security-defined: error
+  # Etiketler kökte, açıklamasıyla tanımlı (dilin Türkçe olması incelemede)
+  operation-tag-defined: error
+  tag-description: error
   # SKY LAB sözleşmesi
   sozlesme/openapi-3-1: error
   sozlesme/operation-id-camel-case: error
@@ -30,3 +33,4 @@ rules:
   sozlesme/operation-tags: error
   sozlesme/no-hidden-paths: error
   sozlesme/relative-servers: error
+  sozlesme/problem-responses: error

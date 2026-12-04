@@ -6,6 +6,9 @@ const ROZET = 'Uygulama izni (yalnız servis hesabı)';
 const KISI_403 = "Kişinin token'ı rolü taşısa da 403 alır";
 const SEMALAR = ['keycloak', 'keycloakApp'];
 const GIZLI_PARCALAR = ['metrics', 'internal'];
+const PROBLEM_REF = '#/components/schemas/Problem';
+const PROBLEM_TIPI = 'application/problem+json';
+const PROBLEM_ALANLARI = ['type', 'title', 'status', 'detail'];
 
 function yolSegmentleri(yol) {
   return yol.split('/').filter(Boolean).map((s) => s.toLowerCase());
@@ -172,6 +175,66 @@ function RelativeServers() {
   };
 }
 
+// 9. Hata gövdesi tek şemayla: RFC 9457 Problem.
+// Kökte components.schemas.Problem (type, title, status, detail alanlarıyla) vardır.
+// Bir hata yanıtı (4xx, 5xx, 4XX, 5XX, default) JSON gövde anlatıyorsa yalnız
+// application/problem+json ve Problem şemasıdır. Gövdesiz hata yanıtı (ör. 404
+// boş gövde) ve JSON olmayan gövde (tarayıcıya dönen text/html sayfa) serbesttir.
+function jsonMu(tip) {
+  const t = String(tip).toLowerCase().split(';')[0].trim();
+  return t === 'application/json' || t.endsWith('+json') || t === '*/*';
+}
+
+function hataKodu(kod) {
+  return kod === 'default' || /^[45](\d\d|XX)$/.test(String(kod));
+}
+
+function ProblemResponses() {
+  return {
+    Root(root, ctx) {
+      const sema = root.components && root.components.schemas && root.components.schemas.Problem;
+      const yer = ctx.location.child(['components', 'schemas']);
+      if (!sema) {
+        ctx.report({ message: 'components.schemas.Problem (RFC 9457) yok; hata gövdesi bu şemayla anlatılır.', location: yer.key() });
+        return;
+      }
+      const alanlar = (sema && sema.properties) || {};
+      const eksik = PROBLEM_ALANLARI.filter((a) => !(a in alanlar));
+      if (sema.type !== 'object' || eksik.length) {
+        ctx.report({
+          message: `Problem şeması RFC 9457 nesnesi olmalı (type: object; eksik alan: ${eksik.join(', ') || 'yok'}).`,
+          location: yer.child(['Problem']),
+        });
+      }
+    },
+    Operation(op, ctx) {
+      for (const [kod, ham] of Object.entries(op.responses || {})) {
+        if (!hataKodu(kod)) continue;
+        const yanit = ham && ham.$ref ? ctx.resolve(ham).node : ham;
+        const icerik = (yanit && yanit.content) || {};
+        const yer = ctx.location.child(['responses', kod, 'content']);
+        for (const [tip, ortam] of Object.entries(icerik)) {
+          if (!jsonMu(tip)) continue;
+          if (tip !== PROBLEM_TIPI) {
+            ctx.report({
+              message: `${kod} hata gövdesi ${PROBLEM_TIPI} olmalı (bulunan: ${tip}).`,
+              location: yer.child([tip]).key(),
+            });
+            continue;
+          }
+          const sema = ortam && ortam.schema;
+          if (!sema || sema.$ref !== PROBLEM_REF) {
+            ctx.report({
+              message: `${kod} hata gövdesinin şeması ${PROBLEM_REF} olmalı.`,
+              location: yer.child([tip, 'schema']),
+            });
+          }
+        }
+      }
+    },
+  };
+}
+
 module.exports = function sozlesme() {
   return {
     id: 'sozlesme',
@@ -185,6 +248,7 @@ module.exports = function sozlesme() {
         'operation-tags': OperationTags,
         'no-hidden-paths': NoHiddenPaths,
         'relative-servers': RelativeServers,
+        'problem-responses': ProblemResponses,
       },
     },
   };

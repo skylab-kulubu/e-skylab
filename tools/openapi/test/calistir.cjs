@@ -77,7 +77,7 @@ const ornekler = [
   {
     ad: 'etiket yok',
     degistir: (d) => delete d.paths['/health'].get.tags,
-    beklenen: ['sozlesme/operation-tags'],
+    beklenen: ['operation-tag-defined', 'sozlesme/operation-tags'],
   },
   {
     ad: '/metrics yolu',
@@ -109,6 +109,78 @@ const ornekler = [
     beklenen: ['sozlesme/relative-servers'],
   },
   {
+    ad: 'etiket kökte tanımlı değil',
+    degistir: (d) => (d.paths['/health'].get.tags = ['Sağlık']),
+    beklenen: ['operation-tag-defined'],
+  },
+  {
+    ad: 'kök etiketin açıklaması yok',
+    degistir: (d) => delete d.tags[0].description,
+    beklenen: ['tag-description'],
+  },
+  {
+    ad: 'hata gövdesi application/json',
+    degistir: (d) => {
+      const r = d.paths['/members/{id}'].get.responses['404'];
+      r.content = { 'application/json': r.content['application/problem+json'] };
+    },
+    beklenen: ['sozlesme/problem-responses'],
+  },
+  {
+    ad: 'hata gövdesi başka şema',
+    degistir: (d) => {
+      d.paths['/members/{id}'].get.responses['404'].content['application/problem+json'].schema = { type: 'string' };
+    },
+    beklenen: ['sozlesme/problem-responses'],
+  },
+  {
+    ad: 'components/responses üzerinden application/json hata gövdesi',
+    degistir: (d) => {
+      d.components.responses = {
+        Yok: { description: 'Yok', content: { 'application/json': { schema: { $ref: '#/components/schemas/Problem' } } } },
+      };
+      d.paths['/members/{id}'].get.responses['404'] = { $ref: '#/components/responses/Yok' };
+    },
+    beklenen: ['sozlesme/problem-responses'],
+  },
+  {
+    ad: 'Problem şeması yok',
+    degistir: (d) => {
+      delete d.components.schemas.Problem;
+      d.paths['/members/{id}'].get.responses['404'] = { description: 'Yok' };
+    },
+    beklenen: ['sozlesme/problem-responses'],
+  },
+  {
+    ad: 'Problem şemasında status yok',
+    degistir: (d) => delete d.components.schemas.Problem.properties.status,
+    beklenen: ['sozlesme/problem-responses'],
+  },
+  {
+    ad: 'gövdesiz ve text/html hata yanıtı serbest',
+    degistir: (d) => {
+      d.paths['/members/{id}'].get.responses['410'] = { description: 'Gitti' };
+      d.paths['/members/{id}'].get.responses['400'] = { description: 'Sayfa', content: { 'text/html': {} } };
+    },
+    beklenen: [],
+  },
+  {
+    ad: 'belirsiz yollar yalnız uyarı',
+    degistir: (d) => {
+      const op = (operationId) => ({
+        operationId,
+        tags: ['Üyeler'],
+        security: [{ keycloak: [] }],
+        parameters: [{ name: operationId === 'getTemplateByKey' ? 'key' : 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'x' } },
+      });
+      d.paths['/templates/by-key/{key}'] = { get: op('getTemplateByKey') };
+      d.paths['/templates/{id}/drafts'] = { get: op('listTemplateDrafts') };
+    },
+    beklenen: ['no-ambiguous-paths'],
+    uyari: true,
+  },
+  {
     ad: 'OpenAPI 3.0',
     degistir: (d) => (d.openapi = '3.0.3'),
     beklenen: ['sozlesme/openapi-3-1'],
@@ -137,9 +209,10 @@ for (const [i, o] of ornekler.entries()) {
     continue;
   }
   const beklenen = [...o.beklenen].sort();
-  const cikisDogru = beklenen.length === 0 ? r.status === 0 : r.status !== 0;
+  // Uyarı kuralları (no-ambiguous-paths) bulgu verir ama çıkışı 0 bırakır.
+  const cikisDogru = beklenen.length === 0 || o.uyari ? r.status === 0 : r.status !== 0;
   if (JSON.stringify(kurallar) !== JSON.stringify(beklenen) || !cikisDogru) {
-    console.error(`HATA ${o.ad}: beklenen [${beklenen}] (çıkış ${beklenen.length ? '≠0' : '0'}), bulunan [${kurallar}] (çıkış ${r.status})`);
+    console.error(`HATA ${o.ad}: beklenen [${beklenen}] (çıkış ${beklenen.length && !o.uyari ? '≠0' : '0'}), bulunan [${kurallar}] (çıkış ${r.status})`);
     hata++;
   } else {
     console.log(`tamam ${o.ad}${beklenen.length ? ` → ${beklenen.join(', ')}` : ''}`);

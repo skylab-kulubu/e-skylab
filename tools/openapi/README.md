@@ -19,9 +19,12 @@ Sözleşme kuralları (`sozlesme/*`):
 - `security-schemes`: `keycloak` (oauth2, yalnız `authorizationCode`) ve `keycloakApp` (oauth2, yalnız `clientCredentials`).
 - `operation-security-explicit`: her işlemde `security` açık (kök düzeyindeki yetmez); yalnız bu iki şema; `keycloakApp` istenen client rolünü kapsam olarak yazar.
 - `application-permission-badge`: `keycloakApp` kullanan işlem `x-badges` içinde `Uygulama izni (yalnız servis hesabı)` ve açıklamada `Kişinin token'ı rolü taşısa da 403 alır` cümlesini taşır.
-- `operation-tags`: her işlemin en az bir etiketi var.
+- `operation-tags`: her işlemin en az bir etiketi var. Redocly'nin `operation-tag-defined` ve `tag-description` kurallarıyla her etiket kökteki `tags` listesinde açıklamasıyla tanımlıdır. Etiketin Türkçe olması makinece güvenilir sınanamaz; kök listesi incelemede okunur.
 - `no-hidden-paths`: yolda `metrics` ya da `internal` parçası yok.
 - `relative-servers`: en az bir `servers` girdisi var ve hepsi göreli (`/v1`).
+- `problem-responses`: kökte RFC 9457 `Problem` şeması (`type`, `title`, `status`, `detail`) var; JSON gövdeli her hata yanıtı (4xx, 5xx, `default`) yalnız `application/problem+json` ve `#/components/schemas/Problem`'dır. Gövdesiz hata yanıtı ve JSON olmayan gövde (tarayıcıya dönen `text/html` sayfa) serbesttir.
+
+Redocly'nin `no-ambiguous-paths` kuralı uyarıdır: `/templates/by-key/{key}` ile `/templates/{id}/drafts` gibi gerçek rotalar (somut parça önce eşleşir) ona takılır; bulgu görünür, kırmızı yapmaz.
 
 Rota kapsama (kayıtlı her rota belgede ya da gizli listede) servisin kendi Go testidir; bu eylem onu koşmaz.
 

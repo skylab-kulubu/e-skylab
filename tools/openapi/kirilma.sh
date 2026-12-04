@@ -43,8 +43,11 @@ done
 
 if [[ "${YORUM:-false}" == "true" && -n "${PR:-}" && -n "${GH_TOKEN:-}" ]]; then
   govde="$ISARET"$'\n'"$(cat "${RUNNER_TEMP:-/tmp}/openapi-gate-rapor.md")"
-  eski=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
-    --jq "[.[] | select(.body | startswith(\"$ISARET\")) | .id] | first // empty" 2>/dev/null) || eski=''
+  # --paginate ile --jq her sayfaya ayrı uygulanır: her eşleşen yorum bir satır
+  # olur, ilki (en eskisi) bash'te seçilir.
+  eskiler=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+    --jq ".[] | select(.body | startswith(\"$ISARET\")) | .id" 2>/dev/null) || eskiler=''
+  eski=${eskiler%%$'\n'*}
   if [[ -n "$eski" ]]; then
     gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$eski" -f body="$govde" > /dev/null 2>&1 \
       || echo "::notice::PR yorumu güncellenemedi (pull-requests: write izni yok olabilir)."
