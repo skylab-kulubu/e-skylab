@@ -1,0 +1,7 @@
+**
+!apps/api-docs/package.json
+!apps/api-docs/package-lock.json
+!apps/api-docs/derle.mjs
+!apps/api-docs/kaynak/**
+!apps/api-docs/nginx/**
+!docs/api/services.json

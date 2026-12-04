@@ -32,7 +32,7 @@ deposundadır; bu depo ürünler arasındaki ortak sözleşmeyi tutar.
 | Bir kavramın platformdaki tek anlamı | [Ortak alan dili](CONTEXT.md) |
 | Bir kararın gerekçesi | [Mimari kararlar (ADR)](docs/adr/README.md) |
 | Servisler arası olaylar ve sözleşmeleri | [Olay kataloğu](docs/events/README.md) |
-| HTTP API'leri | API belge sayfası, `api.yildizskylab.com` kökünde (ADR 0102, hazırlanıyor) |
+| HTTP API'leri | [API kataloğu](docs/api/README.md); belge sayfası `api.yildizskylab.com` kökünde (ADR 0102) |
 | Yönetim panelinin kapsamı ve bilinen eksikleri | [Admin panel boşluk raporu](docs/admin-panel-gap-report.md) |
 | Platformu kendi bilgisayarında kurmak | [Hızlı kurulum](deploy/quickstart/README.md) |
 | Katkı vermek, ADR yazmak | [Katkı rehberi](CONTRIBUTING.md) |

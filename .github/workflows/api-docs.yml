@@ -1,0 +1,117 @@
+name: API belge sayfası
+
+# apps/api-docs (ADR-0102 karar 10): sayfa sahte iki belgeyle tarayıcıda, imaj konteyner olarak
+# sınanır. main'de imaj ortak yayın iş akışıyla (ghcr-yayin.yml, ADR-0103) iki platform için bir
+# kez derlenir: sha-<7> ve sandbox. Bu depoda production dalı yok; production terfisi
+# api-docs-terfi.yml (yeniden derlemez).
+on:
+  pull_request:
+    paths:
+      - 'apps/api-docs/**'
+      - 'docs/api/services.json'
+      - '.github/workflows/api-docs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api-docs/**'
+      - 'docs/api/services.json'
+      - '.github/workflows/api-docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-docs-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sayfa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api-docs
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.22.1
+          cache: npm
+          cache-dependency-path: apps/api-docs/package-lock.json
+
+      - name: Paketler ve tarayıcı
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
+          npx --no-install playwright-core install --with-deps chromium
+
+      - name: Derle
+        run: node derle.mjs
+
+      - name: Sayfa (açık/koyu × 1440/375; dış istek, konsol, axe, büyük harf)
+        run: node test/sayfa.mjs --ekran test-sonuc
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: api-docs-ekran
+          path: apps/api-docs/test-sonuc
+          if-no-files-found: ignore
+
+  konteyner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Derle (yerel, linux/amd64)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api-docs/Dockerfile
+          load: true
+          tags: api-docs:test
+          cache-from: type=gha,scope=api-docs
+          cache-to: type=gha,mode=max,scope=api-docs
+
+      - name: Konteyner (salt okur kök, 32 MiB)
+        run: |
+          docker run -d --name api-docs --read-only --tmpfs /tmp --memory 32m -p 8080:8080 api-docs:test
+          for i in $(seq 1 30); do
+            [[ "$(docker inspect -f '{{.State.Health.Status}}' api-docs)" == healthy ]] && break
+            sleep 1
+          done
+          [[ "$(docker inspect -f '{{.State.Health.Status}}' api-docs)" == healthy ]] || { docker logs api-docs; exit 1; }
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          h=$(curl -sI 'http://127.0.0.1:8080/?code=x&state=y')
+          grep -qi "^content-security-policy: default-src 'none'" <<<"$h"
+          grep -qi '^cache-control: no-cache' <<<"$h"
+          grep -qi '^x-content-type-options: nosniff' <<<"$h"
+          grep -qi '^referrer-policy: no-referrer' <<<"$h"
+          asset=$(curl -s http://127.0.0.1:8080/ | grep -o '/belge/belge\.[0-9a-f]*\.js')
+          [[ $(code "http://127.0.0.1:8080$asset") == 200 ]]
+          curl -sI "http://127.0.0.1:8080$asset" | grep -qi '^cache-control: public, max-age=31536000, immutable'
+          [[ $(code http://127.0.0.1:8080/belge/yok.js) == 404 ]]
+          [[ $(code http://127.0.0.1:8080/index.html) == 404 ]]
+          [[ $(code http://127.0.0.1:8080/v1/openapi.json) == 404 ]]
+          [[ $(code -X POST http://127.0.0.1:8080/) == 405 ]]
+          docker stats --no-stream --format '{{.MemUsage}}' api-docs
+          docker rm -fv api-docs
+
+  yayin:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [sayfa, konteyner]
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+      security-events: write
+    uses: ./.github/workflows/ghcr-yayin.yml
+    with:
+      imaj: ghcr.io/skylab-kulubu/e-skylab-api-docs
+      dockerfile: apps/api-docs/Dockerfile
+    secrets:
+      sandbox_kancasi: ${{ secrets.DOKPLOY_SANDBOX_DEPLOY_HOOK }}

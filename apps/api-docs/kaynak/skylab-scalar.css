@@ -1,0 +1,454 @@
+/*
+ * SKY LAB API belge sayfası teması (Scalar, theme: 'none'). Seçilen varyant: yogunmarka (D).
+ * Renk, yazı tipi, yarıçap ve gölge değerleri skylcn-ui main:packages/skylcn-ui/src/styles/tokens.css'ten
+ * birebir alınır (--sl-* önekiyle, Scalar'ın kendi adlarıyla çakışmasın diye). Yeni renk yok; yalnız
+ * color-mix ile mevcut tokenlardan opak yüzey türetilir.
+ * Varyant: html[data-variant=sade|marka|yogun|yogunmarka]; yogunmarka = yoğun + marka kuralları
+ * (her iki bloğa da :is() ile katılır; çakışmada sonra gelen yoğun kazanır, ayrıca 8. bölüm); tema: html[data-scheme=light|dark].
+ */
+
+/* ---------- 1. skylcn-ui tokenları ---------- */
+:root {
+  --sl-font-sans: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --sl-font-mono: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+  --sl-radius: 0.5rem;
+  --sl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sl-bar-h: 56px;
+}
+:root[data-scheme='dark'] {
+  --sl-sidebar-active: rgb(255 255 255 / 10%);
+  --sl-elevation-sidebar-active: none;
+  --sl-skylab-500: #e0c8e5;
+  --sl-skylab-800: #8f5e98;
+  --sl-sidebar: #0a0a0a;
+  --sl-bg: #171717;
+  --sl-sheet: #121212;
+  --sl-popover: #1a1a1a;
+  --sl-card: rgb(255 255 255 / 3%);
+  --sl-surface: #1e1e1e; /* --chart-surface: opak kart */
+  --sl-fg: #f5f5f5;
+  --sl-fg-strong: #fafafa;
+  --sl-fg-secondary: #e5e5e5;
+  --sl-muted-fg: #a3a3a3;
+  --sl-subtle-fg: #8c8c8c;
+  --sl-muted: rgb(255 255 255 / 5%);
+  --sl-accent: rgb(255 255 255 / 5%);
+  --sl-accent-strong: rgb(255 255 255 / 10%);
+  --sl-row: rgb(255 255 255 / 3%);
+  --sl-border: rgb(255 255 255 / 10%);
+  --sl-border-subtle: rgb(255 255 255 / 5%);
+  --sl-border-strong: rgb(255 255 255 / 20%);
+  --sl-input-bg: rgb(38 38 38 / 50%);
+  --sl-input-strong: rgb(255 255 255 / 40%);
+  --sl-primary: var(--sl-skylab-500);
+  --sl-primary-fg: #0a0a0a;
+  --sl-primary-text: var(--sl-skylab-500); /* bağlantı ve etkin öğe metni */
+  --sl-ring: rgb(235 213 238 / 60%);
+  --sl-destructive: #f87171;
+  --sl-success: #34d399;
+  --sl-warning: #fbbf24;
+  --sl-info: #93c5fd;
+  --sl-code-comment: #8f8f8f;
+  --sl-code-keyword: #c7a8f5;
+  --sl-code-string: #8fdbaf;
+  --sl-code-number: #f2a97a;
+  --sl-code-type: #93c5fd;
+  --sl-code-call: #e8c77d;
+  --sl-code-tag: #f59ab6;
+  --sl-code-attr: #8bd8e8;
+  --sl-elevation: 0 20px 40px -12px rgb(0 0 0 / 60%);
+  --sl-scrollbar: #3f3f46;
+  --sl-scrollbar-hover: #52525b;
+}
+:root[data-scheme='light'] {
+  --sl-sidebar-active: #ffffff; /* kenar çubuğu sayfa renginde (sade); marka/yoğunda aşağıda */
+  --sl-elevation-sidebar-active: 0 1px 2px rgb(28 26 24 / 8%), 0 0 0 1px rgb(28 26 24 / 6%);
+  --sl-skylab-500: #6e4576;
+  --sl-skylab-800: #ae7eb6;
+  --sl-sidebar: #ece8e3;
+  --sl-bg: #f6f4f1;
+  --sl-sheet: #ffffff;
+  --sl-popover: #ffffff;
+  --sl-card: #ffffff;
+  --sl-surface: #ffffff;
+  --sl-fg: #1c1a18;
+  --sl-fg-strong: #121014;
+  --sl-fg-secondary: #2b2825;
+  --sl-muted-fg: #57524c;
+  --sl-subtle-fg: #6b665f;
+  --sl-muted: rgb(0 0 0 / 4%);
+  --sl-accent: rgb(0 0 0 / 5%);
+  --sl-accent-strong: rgb(0 0 0 / 8%);
+  --sl-row: rgb(0 0 0 / 4%);
+  --sl-border: rgb(0 0 0 / 10%);
+  --sl-border-subtle: rgb(0 0 0 / 6%);
+  --sl-border-strong: rgb(0 0 0 / 18%);
+  --sl-input-bg: #ffffff;
+  --sl-input-strong: rgb(0 0 0 / 45%);
+  --sl-primary: #8f5e98;
+  --sl-primary-fg: #ffffff;
+  /* #8f5e98 sayfa zemininde (#f6f4f1) 4.4:1 kalıyor; metin için skylab-500 (açık) kullanılır */
+  --sl-primary-text: var(--sl-skylab-500);
+  --sl-ring: rgb(117 68 127);
+  --sl-destructive: #b91c1c;
+  --sl-success: #036648;
+  --sl-warning: #a44a07;
+  --sl-info: #1d4ed8;
+  --sl-code-comment: #686868;
+  --sl-code-keyword: #7433d6;
+  --sl-code-string: #18743c;
+  --sl-code-number: #a84c09;
+  --sl-code-type: #1c5db3;
+  --sl-code-call: #845500;
+  --sl-code-tag: #b3175a;
+  --sl-code-attr: #0c6b84;
+  --sl-elevation: 0 20px 40px -16px rgb(28 26 24 / 25%);
+  --sl-scrollbar: #c9c3bc;
+  --sl-scrollbar-hover: #a8a19a;
+}
+
+/* HTTP yöntem renkleri. Sade: skylcn durum renkleri. Marka ve yoğun: skylcn kod renkleri
+   (her biri kod yüzeyinde 4.5:1 olacak biçimde doğrulanmış set); GET marka moru. */
+:root[data-variant='sade'] {
+  --sl-get: var(--sl-info);
+  --sl-post: var(--sl-success);
+  --sl-put: var(--sl-warning);
+  --sl-patch: var(--sl-code-call);
+  --sl-delete: var(--sl-destructive);
+}
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']),
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) {
+  --sl-get: var(--sl-code-keyword);
+  --sl-post: var(--sl-code-string);
+  --sl-put: var(--sl-code-number);
+  --sl-patch: var(--sl-code-call);
+  --sl-delete: var(--sl-code-tag);
+}
+
+/* ---------- 2. Sayfa ve üst çubuk ---------- */
+html, body { margin: 0; background: var(--sl-bg); color: var(--sl-fg); font-family: var(--sl-font-sans); }
+body { -webkit-font-smoothing: antialiased; }
+:root { --scalar-custom-header-height: var(--sl-bar-h); }
+
+.sl-skip {
+  position: absolute; left: 12px; top: -48px; z-index: 2000; padding: 8px 12px; border-radius: var(--sl-radius);
+  background: var(--sl-primary); color: var(--sl-primary-fg); font-weight: 600; text-decoration: none;
+}
+.sl-skip:focus { top: 8px; }
+#sl-main:focus { outline: none; }
+
+.sl-bar {
+  position: sticky; top: 0; z-index: 1000;
+  display: flex; align-items: center; gap: 12px;
+  height: var(--sl-bar-h); padding: 0 16px 0 20px; box-sizing: border-box;
+  border-bottom: 1px solid var(--sl-border);
+  background: var(--sl-bg);
+}
+.sl-brand {
+  display: flex; align-items: center; gap: 9px; min-height: 40px; min-width: 0;
+  padding: 4px 8px 4px 4px; border-radius: 8px;
+  color: var(--sl-fg-strong); text-decoration: none;
+}
+.sl-brand:hover { background: var(--sl-accent); }
+.sl-brand:focus-visible, .sl-tab:focus-visible, .sl-theme:focus-visible, .sl-select select:focus-visible {
+  outline: 2px solid var(--sl-ring); outline-offset: 2px;
+}
+.sl-mark {
+  display: block; flex: none; width: 26px; height: 26px; background: var(--sl-primary);
+  -webkit-mask: url('{{skylab-isaret-maske.svg}}') center / contain no-repeat;
+  mask: url('{{skylab-isaret-maske.svg}}') center / contain no-repeat;
+}
+.sl-wordmark { display: none; height: 28px; width: auto; }
+.sl-brand__name { font-size: 14px; font-weight: 650; letter-spacing: 0.06em; white-space: nowrap; }
+.sl-brand__product {
+  padding-left: 10px; border-left: 1px solid var(--sl-border-strong);
+  color: var(--sl-fg); font-size: 15px; font-weight: 500; white-space: nowrap;
+}
+.sl-base { display: none; }
+.sl-tabs { display: none; }
+.sl-bar__end { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+.sl-select { display: flex; align-items: center; gap: 8px; color: var(--sl-muted-fg); font-size: 13px; }
+.sl-select select {
+  height: 36px; padding: 0 30px 0 12px; border: 1px solid var(--sl-border-strong); border-radius: var(--sl-radius);
+  background: var(--sl-input-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") right 10px center / 12px no-repeat;
+  color: var(--sl-fg); font: 500 14px/1 var(--sl-font-sans); appearance: none; cursor: pointer;
+}
+.sl-theme {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0;
+  border: 1px solid transparent; border-radius: var(--sl-radius); background: transparent; color: var(--sl-muted-fg); cursor: pointer;
+}
+.sl-theme:hover { background: var(--sl-accent); color: var(--sl-fg); }
+
+/* ---------- 3. Scalar değişken eşlemesi ---------- */
+:root .light-mode, :root .dark-mode, :root.light-mode, :root.dark-mode {
+  --scalar-font: var(--sl-font-sans);
+  --scalar-font-code: var(--sl-font-mono);
+  --scalar-radius: 6px;
+  --scalar-radius-lg: var(--sl-radius);
+  --scalar-radius-xl: 12px;
+  --scalar-background-1: var(--sl-bg);
+  --scalar-background-2: color-mix(in srgb, var(--sl-fg) 4%, var(--sl-bg));
+  --scalar-background-3: color-mix(in srgb, var(--sl-fg) 9%, var(--sl-bg));
+  --scalar-background-accent: color-mix(in srgb, var(--sl-primary) 14%, transparent);
+  --scalar-background-card: var(--sl-surface);
+  --scalar-color-1: var(--sl-fg);
+  --scalar-color-2: var(--sl-muted-fg);
+  --scalar-color-3: var(--sl-subtle-fg);
+  --scalar-color-accent: var(--sl-primary-text);
+  --scalar-color-ghost: var(--sl-subtle-fg);
+  --scalar-color-disabled: var(--sl-subtle-fg);
+  --scalar-link-color: var(--sl-primary-text);
+  --scalar-link-color-hover: var(--sl-fg-strong);
+  --scalar-border-color: var(--sl-border);
+  --scalar-button-1: var(--sl-primary);
+  --scalar-button-1-hover: color-mix(in srgb, var(--sl-primary) 88%, var(--sl-fg));
+  --scalar-button-1-color: var(--sl-primary-fg);
+  --scalar-focus-color: var(--sl-ring);
+  --scalar-tooltip-background: var(--sl-popover);
+  --scalar-tooltip-color: var(--sl-fg);
+  --scalar-scrollbar-color: var(--sl-scrollbar);
+  --scalar-scrollbar-color-active: var(--sl-scrollbar-hover);
+  --scalar-shadow-1: 0 1px 2px rgb(0 0 0 / 8%);
+  --scalar-shadow-2: var(--sl-elevation);
+  --scalar-color-blue: var(--sl-get);
+  --scalar-color-green: var(--sl-post);
+  --scalar-color-orange: var(--sl-put);
+  --scalar-color-yellow: var(--sl-patch);
+  --scalar-color-red: var(--sl-delete);
+  --scalar-color-purple: var(--sl-code-keyword);
+  --scalar-color-query: var(--sl-code-attr);
+  --scalar-color-danger: var(--sl-destructive);
+  --scalar-color-alert: var(--sl-warning);
+  --scalar-background-danger: color-mix(in srgb, var(--sl-destructive) 12%, transparent);
+  --scalar-background-alert: color-mix(in srgb, var(--sl-warning) 12%, transparent);
+
+  --scalar-sidebar-background-1: var(--sl-bg);
+  --scalar-sidebar-color-1: var(--sl-fg);
+  --scalar-sidebar-color-2: var(--sl-muted-fg);
+  --scalar-sidebar-border-color: var(--sl-border);
+  --scalar-sidebar-item-hover-background: var(--sl-accent);
+  --scalar-sidebar-item-hover-color: var(--sl-fg);
+  /* skylcn --sidebar-active: koyuda yıkama, açıkta sayfa rengi + ince kenar (aşağıda gölge) */
+  --scalar-sidebar-item-active-background: var(--sl-sidebar-active);
+  --scalar-sidebar-color-active: var(--sl-fg-strong);
+  --scalar-sidebar-search-background: var(--sl-input-bg);
+  --scalar-sidebar-search-border-color: var(--sl-border-strong);
+  --scalar-sidebar-search-color: var(--sl-muted-fg);
+  --scalar-sidebar-indent-border: var(--sl-border);
+  --scalar-sidebar-indent-border-hover: var(--sl-border-strong);
+  --scalar-sidebar-indent-border-active: var(--sl-primary);
+}
+.scalar-app { background: var(--sl-bg); }
+
+/* lang="tr": text-transform: uppercase "i"yi "İ" yapar (SKYMAİL). Scalar'daki bütün büyük harf
+   dönüşümleri kapatılır; metinler düz yazılır. HTTP yöntem kısaltmaları Scalar'da zaten büyük harf. */
+.scalar-app :not(:lang(en)), .scalar-app :not(:lang(en))::before, .scalar-app :not(:lang(en))::after {
+  text-transform: none !important;
+}
+
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka'])[data-scheme='light'],
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka'])[data-scheme='light'] { --sl-sidebar-active: var(--sl-bg); }
+.t-doc__sidebar a[aria-current='page'] { box-shadow: var(--sl-elevation-sidebar-active); }
+
+/* Scalar'ın kendi belge seçicisi gizlenir: servis seçimi üst çubukta. */
+.scalar-app .document-selector { display: none !important; }
+
+/* Kod renkleri: skylcn --code-* */
+.scalar-app .hljs { color: var(--sl-fg); }
+.scalar-app .hljs-comment, .scalar-app .hljs-quote { color: var(--sl-code-comment); }
+.scalar-app .hljs-keyword, .scalar-app .hljs-selector-tag, .scalar-app .hljs-literal { color: var(--sl-code-keyword); }
+.scalar-app .hljs-string, .scalar-app .hljs-regexp { color: var(--sl-code-string); }
+.scalar-app .hljs-number { color: var(--sl-code-number); }
+.scalar-app .hljs-type, .scalar-app .hljs-built_in, .scalar-app .hljs-title.class_ { color: var(--sl-code-type); }
+.scalar-app .hljs-title, .scalar-app .hljs-title.function_ { color: var(--sl-code-call); }
+.scalar-app .hljs-tag, .scalar-app .hljs-name { color: var(--sl-code-tag); }
+.scalar-app .hljs-attr, .scalar-app .hljs-attribute, .scalar-app .hljs-property, .scalar-app .hljs-variable { color: var(--sl-code-attr); }
+.scalar-app .hljs-meta, .scalar-app .hljs-symbol { color: var(--sl-code-number); }
+
+/* Uygulama izni rozeti (spec: x-badges; .badge-colored; sürüm çipleri
+   yalnız .badge taşır). Spec'teki sabit renk yerine tema rengi. */
+.scalar-app .badge-colored {
+  display: inline-flex !important; align-items: center; gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--sl-primary) 45%, transparent) !important;
+  background: color-mix(in srgb, var(--sl-primary) 14%, transparent) !important;
+  color: var(--sl-primary-text) !important;
+  font-weight: 600; font-size: 12px; line-height: 18px;
+}
+.scalar-app .badge-colored::before {
+  content: ''; width: 12px; height: 12px; flex: none; background: currentColor;
+  /* anahtar simgesi: kişi değil uygulama kimliği */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='15' r='4.5'/%3E%3Cpath d='M11.2 11.8 20 3M16 7l3 3M14 9l2 2'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='15' r='4.5'/%3E%3Cpath d='M11.2 11.8 20 3M16 7l3 3M14 9l2 2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Giriş bölümündeki kimlik doğrulama notu (belge.js, girisEkle). */
+.scalar-app .sl-giris {
+  margin-top: 24px; padding: 16px 18px; border: 1px solid var(--scalar-border-color);
+  border-radius: 8px; background: var(--scalar-background-2); color: var(--scalar-color-1);
+  font-size: var(--scalar-paragraph, 15px); line-height: 1.55;
+}
+.scalar-app .sl-giris h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; color: var(--scalar-color-1); }
+.scalar-app .sl-giris p { margin: 0 0 6px; color: var(--scalar-color-2); }
+.scalar-app .sl-giris p:last-child { margin-bottom: 0; }
+.scalar-app .sl-giris code {
+  font-family: var(--sl-font-mono, monospace); font-size: 13px; overflow-wrap: anywhere;
+  color: var(--scalar-color-1); user-select: all;
+}
+
+/* ---------- 4. A · Sade ---------- */
+:root[data-variant='sade'] .sl-mark { display: none; }
+:root[data-variant='sade'][data-scheme='light'] .sl-wordmark--acik,
+:root[data-variant='sade'][data-scheme='dark'] .sl-wordmark--koyu { display: block; }
+:root[data-variant='sade'] .sl-brand__name { display: none; }
+
+/* ---------- 5. B · Marka (account-center üst çubuğu) ---------- */
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-select { display: none; }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-bar > .sl-tabs { display: flex; gap: 4px; margin-left: 12px; }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-tab {
+  display: flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px;
+  color: var(--sl-muted-fg); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;
+}
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-tab:hover { color: var(--sl-fg); background: var(--sl-accent); }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-tab[aria-current] {
+  color: var(--sl-fg-strong); background: color-mix(in srgb, var(--sl-primary) 16%, transparent); font-weight: 600;
+}
+/* core-frontend/account-center kabuğu: üst çubuk ve kenar çubuğu aynı "krom" (--sidebar) rengi,
+   içerik bunun üstünde köşesi yuvarlak bir sayfa paneli (--background). */
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-bar { background: var(--sl-sidebar); border-bottom-color: transparent; }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .scalar-app { background: var(--sl-sidebar); }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .t-doc__sidebar { border-right: 0 !important; }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .scalar-app .references-rendered {
+  background: var(--sl-bg); border: 1px solid var(--sl-border); border-right: 0; border-bottom: 0;
+  border-top-left-radius: 16px; min-height: calc(100dvh - var(--sl-bar-h));
+}
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-tabs--row { background: var(--sl-sidebar) !important; }
+/* kenar çubuğu: account-center .shell-nav__link gibi yuvarlak etkin öğe, marka yıkaması */
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .t-doc__sidebar a.group\/button { border-radius: 10px; }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .scalar-app .scalar-card { border-radius: 12px; }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .scalar-app .section-header-label { letter-spacing: -0.01em; }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .scalar-app .badge-colored { border-radius: 999px; padding: 2px 10px 2px 8px; }
+/* "Dene" ve birincil düğmeler: skylcn birincil düğme */
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .scalar-app .scalar-button-solid,
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .scalar-app button.bg-btn-1 { border-radius: 999px; }
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .light-mode,
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .dark-mode,
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']).light-mode,
+:is(:root[data-variant='marka'], :root[data-variant='yogunmarka']).dark-mode {
+  --scalar-sidebar-background-1: var(--sl-sidebar);
+  --scalar-background-card: var(--sl-surface);
+}
+
+/* ---------- 6. C · Yoğun ---------- */
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) { --sl-bar-h: 48px; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-mark { width: 22px; height: 22px; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-brand__name { font-family: var(--sl-font-mono); font-size: 13px; font-weight: 700; letter-spacing: 0; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-brand__product { font-family: var(--sl-font-mono); font-size: 13px; font-weight: 400; color: var(--sl-primary-text); }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-base {
+  display: block; padding: 3px 8px; border: 1px solid var(--sl-border); border-radius: 4px;
+  color: var(--sl-muted-fg); font: 400 12px/1.4 var(--sl-font-mono);
+}
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-select__label { font-family: var(--sl-font-mono); font-size: 12px; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-select select { height: 30px; font: 400 13px/1 var(--sl-font-mono); }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-theme { width: 30px; height: 30px; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .light-mode,
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .dark-mode,
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']).light-mode,
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']).dark-mode {
+  --scalar-sidebar-background-1: var(--sl-sidebar);
+  --scalar-heading-1: 22px;
+  --scalar-page-description: 14px;
+  --scalar-heading-2: 17px;
+  --scalar-heading-3: 14px;
+  --scalar-heading-4: 14px;
+  --scalar-paragraph: 14px;
+  --scalar-small: 13px;
+  --scalar-mini: 12px;
+  --scalar-micro: 11px;
+  --scalar-font-size-1: 18px;
+  --scalar-font-size-2: 14px;
+  --scalar-font-size-3: 13px;
+  --scalar-font-size-4: 12px;
+  --scalar-font-size-5: 11px;
+  --scalar-font-size-6: 11px;
+  --scalar-line-height-1: 26px;
+  --scalar-line-height-2: 20px;
+  --scalar-line-height-3: 18px;
+  --scalar-line-height-4: 16px;
+  --scalar-line-height-5: 14px;
+  --scalar-sidebar-padding: 8px;
+  --scalar-sidebar-indent: 14px;
+  --scalar-radius: 4px;
+  --scalar-radius-lg: 6px;
+  --scalar-radius-xl: 8px;
+}
+
+/* sıkı satırlar */
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .t-doc__sidebar a.group\/button { padding: 5px 8px; line-height: 16px; font-size: 13px; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .section { padding-top: 40px !important; padding-bottom: 40px !important; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .section-content { gap: 20px; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .markdown { line-height: 1.5; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .operation-title .section-header-label { font-size: 20px; }
+/* Space Mono vurgulu kod: koyu levha, sol kenarda marka çizgisi, kalın yöntem/yol */
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .scalar-code-block {
+  background: var(--sl-sheet); border-left: 3px solid var(--sl-primary); border-radius: 0 4px 4px 0;
+}
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .scalar-code-block code,
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .scalar-code-block pre { font-family: var(--sl-font-mono); font-size: 12.5px; line-height: 1.6; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .scalar-card-header { font-family: var(--sl-font-mono); font-size: 12.5px; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .endpoint-method,
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .endpoint-path { font-family: var(--sl-font-mono); font-weight: 700; }
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .markdown code {
+  font-family: var(--sl-font-mono); font-size: 0.9em; padding: 1px 5px; border-radius: 4px;
+  background: color-mix(in srgb, var(--sl-primary) 12%, transparent); color: var(--sl-fg-strong);
+}
+:is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .scalar-app .badge-colored { border-radius: 4px; font-family: var(--sl-font-mono); font-weight: 400; font-size: 11.5px; }
+
+/* ---------- 7. Dar ekran ---------- */
+@media (max-width: 767px) {
+  .sl-bar { padding: 0 8px 0 8px; gap: 6px; }
+  .sl-wordmark { display: none !important; }
+  :root[data-variant='sade'] .sl-mark { display: block; }
+  :root[data-variant='sade'] .sl-brand__name { display: inline; }
+  .sl-brand__product { padding-left: 8px; font-size: 14px; }
+  .sl-select__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sl-select select { max-width: 132px; }
+  :is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-base { display: none; }
+  /* marka: sekmeler ikinci satıra (account-center .shell-tabs gibi) */
+  :is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) { --scalar-custom-header-height: calc(var(--sl-bar-h) + 45px); }
+  :is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-bar > .sl-tabs { display: none; }
+  :is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-tabs--row {
+    position: sticky; top: var(--sl-bar-h); z-index: 999; display: flex; gap: 4px; overflow-x: auto;
+    height: 45px; box-sizing: border-box; padding: 0 8px; border-bottom: 1px solid var(--sl-border); background: var(--sl-bg);
+    scrollbar-width: none;
+  }
+  :is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-tabs--row .sl-tab {
+    flex: 0 0 auto; box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 12px;
+    border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+  }
+  :is(:root[data-variant='marka'], :root[data-variant='yogunmarka']) .sl-tabs--row .sl-tab[aria-current] { border-bottom-color: var(--sl-primary); background: transparent; }
+}
+@media (max-width: 767px) {
+  :is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-brand__name { font-size: 12px; }
+  :is(:root[data-variant='yogun'], :root[data-variant='yogunmarka']) .sl-select select { max-width: 150px; font-size: 12px; padding-right: 26px; }
+}
+
+/* ---------- 8. D · Yoğun-Marka: yoğun temel + marka üst çubuğu, krom çerçeve, panel, metot renkleri ---------- */
+:root[data-variant='yogunmarka'] .sl-bar > .sl-tabs { margin-left: 8px; gap: 2px; }
+:root[data-variant='yogunmarka'] .sl-bar .sl-tab { min-height: 30px; padding: 0 11px; font-size: 13px; }
+:root[data-variant='yogunmarka'] .sl-base { background: var(--sl-bg); }
+:root[data-variant='yogunmarka'] .scalar-app .references-rendered { border-top-left-radius: 12px; }
+@media (max-width: 767px) {
+  :root[data-variant='yogunmarka'] .sl-tabs--row .sl-tab { font-size: 13px; padding: 0 12px; }
+}
+/* Kod levhası açık temada da koyu: skylcn koyu tema yüzeyi (#121212) ve koyu temanın kod renkleri
+   (koyu yüzeyde 4.5:1 doğrulanmış set). */
+:root[data-variant='yogunmarka'][data-scheme='light'] .scalar-app .scalar-code-block {
+  --sl-code-comment: #8f8f8f; --sl-code-keyword: #c7a8f5; --sl-code-string: #8fdbaf; --sl-code-number: #f2a97a;
+  --sl-code-type: #93c5fd; --sl-code-call: #e8c77d; --sl-code-tag: #f59ab6; --sl-code-attr: #8bd8e8;
+  --scalar-color-1: #f5f5f5; --scalar-color-2: #a3a3a3; --scalar-color-3: #8c8c8c;
+  /* Scalar'ın vurgu renkleri üst öğede çözülüp miras geldiği için burada yeniden verilir */
+  --scalar-color-blue: #c7a8f5; --scalar-color-purple: #c7a8f5; --scalar-color-green: #8fdbaf;
+  --scalar-color-orange: #f2a97a; --scalar-color-yellow: #e8c77d; --scalar-color-red: #f59ab6; --scalar-color-query: #8bd8e8;
+  background: #121212; color: #f5f5f5; border-left-color: #8f5e98;
+}
+:root[data-variant='yogunmarka'][data-scheme='light'] .scalar-app .scalar-code-block .hljs { color: #f5f5f5; }
