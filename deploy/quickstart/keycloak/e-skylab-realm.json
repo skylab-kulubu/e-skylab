@@ -1,0 +1,868 @@
+{
+  "realm": "e-skylab",
+  "enabled": true,
+  "displayName": "SKY LAB (yerel demo)",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "rememberMe": true,
+  "ssoSessionIdleTimeout": 7200,
+  "ssoSessionMaxLifespan": 28800,
+  "ssoSessionIdleTimeoutRememberMe": 604800,
+  "ssoSessionMaxLifespanRememberMe": 2592000,
+  "clientSessionIdleTimeout": 0,
+  "clientSessionMaxLifespan": 0,
+  "accessTokenLifespan": 300,
+  "accessCodeLifespan": 60,
+  "accessCodeLifespanLogin": 1800,
+  "accessCodeLifespanUserAction": 300,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "tr",
+    "en"
+  ],
+  "defaultLocale": "tr",
+  "loginTheme": "e-skylab-theme",
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "eventsListeners": [
+    "jboss-logging",
+    "keycloak-to-rabbitmq"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@skylab.test",
+    "fromDisplayName": "SKY LAB (yerel demo)",
+    "ssl": "false",
+    "starttls": "false",
+    "auth": "false"
+  },
+  "clients": [
+    {
+      "clientId": "account-center",
+      "name": "SKY LAB Account Center",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${QS_ACCOUNT_CENTER_CLIENT_SECRET}",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "consentRequired": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "${QS_MY_ORIGIN}",
+      "baseUrl": "${QS_MY_ORIGIN}/",
+      "adminUrl": "${QS_MY_ORIGIN}",
+      "redirectUris": [
+        "${QS_MY_ORIGIN}/api/auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "require.pushed.authorization.requests": "true",
+        "backchannel.logout.url": "${QS_MY_ORIGIN}/api/auth/backchannel-logout",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "true",
+        "post.logout.redirect.uris": "${QS_MY_ORIGIN}/api/auth/logout/callback"
+      },
+      "defaultClientScopes": [],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "account-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "account",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "account-api-core-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "core",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "account-api-skynotify-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "skynotify",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "account-api-manage-account",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "role": "account.manage-account"
+          }
+        },
+        {
+          "name": "account-api-view-profile",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "role": "account.view-profile"
+          }
+        },
+        {
+          "name": "account-api-manage-account-links",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "role": "account.manage-account-links"
+          }
+        },
+        {
+          "name": "account-api-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "account",
+            "claim.name": "resource_access.account.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "account-api-sky-authorization",
+          "protocol": "openid-connect",
+          "protocolMapper": "sky-authorization-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "auth_time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "AUTH_TIME",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "auth_time",
+            "jsonType.label": "long"
+          }
+        },
+        {
+          "name": "sky_session_lifetime",
+          "protocol": "openid-connect",
+          "protocolMapper": "sky-session-lifetime-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "sky_embed",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "sky.embed",
+            "claim.name": "sky_embed",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "university",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "university",
+            "claim.name": "university",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "department",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "department",
+            "claim.name": "department",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "admin",
+      "name": "SKY LAB yönetim paneli",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${QS_ADMIN_CLIENT_SECRET}",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": true,
+      "rootUrl": "${QS_ADMIN_ORIGIN}",
+      "baseUrl": "${QS_ADMIN_ORIGIN}/",
+      "redirectUris": [
+        "${QS_ADMIN_ORIGIN}/api/auth/callback"
+      ],
+      "webOrigins": [
+        "${QS_ADMIN_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${QS_ADMIN_ORIGIN}/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "core-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "core",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "skycms-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "skycms",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "skynotify",
+      "name": "SkyNotify",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": true,
+      "rootUrl": "${QS_NOTIFY_ORIGIN}",
+      "baseUrl": "${QS_NOTIFY_ORIGIN}/",
+      "redirectUris": [
+        "${QS_NOTIFY_ORIGIN}/api/auth/callback/keycloak"
+      ],
+      "webOrigins": [
+        "${QS_NOTIFY_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${QS_NOTIFY_ORIGIN}"
+      },
+      "protocolMappers": [
+        {
+          "name": "skynotify-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "skynotify",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "skymail",
+      "name": "SkyMail",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": true,
+      "rootUrl": "${QS_MAIL_ORIGIN}",
+      "baseUrl": "${QS_MAIL_ORIGIN}/",
+      "redirectUris": [
+        "${QS_MAIL_ORIGIN}/api/auth/callback/keycloak"
+      ],
+      "webOrigins": [
+        "${QS_MAIL_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${QS_MAIL_ORIGIN}"
+      },
+      "protocolMappers": [
+        {
+          "name": "skymail-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "skymail",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${QS_SKYMAIL_CLIENT_SECRET}"
+    },
+    {
+      "clientId": "core",
+      "name": "SKY LAB core API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${QS_CORE_CLIENT_SECRET}",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "consentRequired": false,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false"
+      }
+    },
+    {
+      "clientId": "skynotify-backend",
+      "name": "SkyNotify backend service account",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${QS_SKYNOTIFY_BACKEND_CLIENT_SECRET}",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "consentRequired": false,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false"
+      }
+    },
+    {
+      "clientId": "skymail-service",
+      "name": "SkyMail service account",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${QS_SKYMAIL_SERVICE_CLIENT_SECRET}",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "consentRequired": false,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false"
+      }
+    },
+    {
+      "clientId": "skycms",
+      "name": "inscribed (CMS) API audience",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false
+    }
+  ],
+  "roles": {
+    "client": {
+      "core": [
+        {
+          "name": "audience:read"
+        },
+        {
+          "name": "communication-preferences:read"
+        },
+        {
+          "name": "consent:audience:read"
+        },
+        {
+          "name": "members:read"
+        }
+      ],
+      "skynotify": [
+        {
+          "name": "skynotify:access"
+        },
+        {
+          "name": "skynotify:templates:read"
+        },
+        {
+          "name": "skynotify:templates:write"
+        },
+        {
+          "name": "skynotify:lists:read"
+        },
+        {
+          "name": "skynotify:lists:write"
+        },
+        {
+          "name": "skynotify:mails:read"
+        },
+        {
+          "name": "skynotify:mails:write"
+        },
+        {
+          "name": "skynotify:mails:send"
+        },
+        {
+          "name": "skynotify:mails:approve"
+        },
+        {
+          "name": "skynotify:system-mails:read"
+        },
+        {
+          "name": "skynotify:mails:tracking:read"
+        },
+        {
+          "name": "skynotify:audit:read"
+        },
+        {
+          "name": "skynotify:suppressions:manage"
+        },
+        {
+          "name": "skynotify:unsubscribes:reactivate"
+        },
+        {
+          "name": "skynotify:notifications:send"
+        },
+        {
+          "name": "skynotify:tracking:withdraw"
+        }
+      ],
+      "skymail": [
+        {
+          "name": "skymail:use"
+        },
+        {
+          "name": "skymail:manage"
+        },
+        {
+          "name": "skymail:read"
+        }
+      ]
+    }
+  },
+  "clientScopeMappings": {
+    "account": [
+      {
+        "client": "account-center",
+        "roles": [
+          "manage-account",
+          "view-profile",
+          "manage-account-links"
+        ]
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "ADMIN",
+      "attributes": {
+        "display_name_tr": [
+          "Yöneticiler"
+        ]
+      },
+      "clientRoles": {
+        "skynotify": [
+          "skynotify:access",
+          "skynotify:templates:read",
+          "skynotify:templates:write",
+          "skynotify:lists:read",
+          "skynotify:lists:write",
+          "skynotify:mails:read",
+          "skynotify:mails:write",
+          "skynotify:mails:send",
+          "skynotify:system-mails:read",
+          "skynotify:mails:tracking:read",
+          "skynotify:suppressions:manage",
+          "skynotify:unsubscribes:reactivate"
+        ]
+      }
+    },
+    {
+      "name": "UYELER",
+      "attributes": {
+        "display_name_tr": [
+          "Üyeler"
+        ]
+      },
+      "subGroups": [
+        {
+          "name": "YK",
+          "attributes": {
+            "display_name_tr": [
+              "Yönetim Kurulu"
+            ]
+          },
+          "clientRoles": {
+            "skymail": [
+              "skymail:use",
+              "skymail:manage"
+            ],
+            "skynotify": [
+              "skynotify:access",
+              "skynotify:templates:read",
+              "skynotify:templates:write",
+              "skynotify:lists:read",
+              "skynotify:lists:write",
+              "skynotify:mails:read",
+              "skynotify:mails:write",
+              "skynotify:mails:send",
+              "skynotify:system-mails:read",
+              "skynotify:mails:tracking:read",
+              "skynotify:suppressions:manage",
+              "skynotify:unsubscribes:reactivate",
+              "skynotify:mails:approve"
+            ]
+          }
+        },
+        {
+          "name": "DK",
+          "attributes": {
+            "display_name_tr": [
+              "Denetim Kurulu"
+            ]
+          },
+          "clientRoles": {
+            "skymail": [
+              "skymail:read"
+            ],
+            "skynotify": [
+              "skynotify:access",
+              "skynotify:mails:read",
+              "skynotify:system-mails:read",
+              "skynotify:mails:tracking:read",
+              "skynotify:audit:read"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ROLLER",
+      "attributes": {
+        "display_name_tr": [
+          "Rol grupları"
+        ]
+      },
+      "subGroups": [
+        {
+          "name": "SKYNOTIFY-ACCESS",
+          "attributes": {
+            "display_name_tr": [
+              "Notify: erişim"
+            ]
+          },
+          "clientRoles": {
+            "skynotify": [
+              "skynotify:access"
+            ]
+          }
+        },
+        {
+          "name": "SKYNOTIFY-TEMPLATES-READ",
+          "attributes": {
+            "display_name_tr": [
+              "Notify: şablonları görür"
+            ]
+          },
+          "clientRoles": {
+            "skynotify": [
+              "skynotify:templates:read"
+            ]
+          }
+        },
+        {
+          "name": "SKYNOTIFY-TEMPLATE-WRITE",
+          "attributes": {
+            "display_name_tr": [
+              "Notify: şablon yazar"
+            ]
+          },
+          "clientRoles": {
+            "skynotify": [
+              "skynotify:templates:write"
+            ]
+          }
+        },
+        {
+          "name": "SKYNOTIFY-LISTS-READ",
+          "attributes": {
+            "display_name_tr": [
+              "Notify: listeleri görür"
+            ]
+          },
+          "clientRoles": {
+            "skynotify": [
+              "skynotify:lists:read"
+            ]
+          }
+        },
+        {
+          "name": "SKYNOTIFY-LISTS-WRITE",
+          "attributes": {
+            "display_name_tr": [
+              "Notify: liste yazar"
+            ]
+          },
+          "clientRoles": {
+            "skynotify": [
+              "skynotify:lists:write"
+            ]
+          }
+        },
+        {
+          "name": "SKYNOTIFY-MAILS-READ",
+          "attributes": {
+            "display_name_tr": [
+              "Notify: gönderimleri görür"
+            ]
+          },
+          "clientRoles": {
+            "skynotify": [
+              "skynotify:mails:read"
+            ]
+          }
+        },
+        {
+          "name": "SKYNOTIFY-MAILS-WRITE",
+          "attributes": {
+            "display_name_tr": [
+              "Notify: gönderim yapar"
+            ]
+          },
+          "clientRoles": {
+            "skynotify": [
+              "skynotify:mails:write"
+            ]
+          }
+        },
+        {
+          "name": "SKYNOTIFY-MAILS-APPROVE",
+          "attributes": {
+            "display_name_tr": [
+              "Notify: gönderim onaylar"
+            ]
+          },
+          "clientRoles": {
+            "skynotify": [
+              "skynotify:mails:approve"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-core",
+      "enabled": true,
+      "serviceAccountClientId": "core",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "query-groups",
+          "view-clients",
+          "query-clients"
+        ],
+        "skynotify": [
+          "skynotify:access",
+          "skynotify:mails:send",
+          "skynotify:lists:read",
+          "skynotify:lists:write",
+          "skynotify:notifications:send",
+          "skynotify:tracking:withdraw"
+        ]
+      }
+    },
+    {
+      "username": "service-account-skynotify-backend",
+      "enabled": true,
+      "serviceAccountClientId": "skynotify-backend",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "view-clients"
+        ],
+        "core": [
+          "audience:read",
+          "communication-preferences:read",
+          "consent:audience:read"
+        ]
+      }
+    },
+    {
+      "username": "service-account-skymail-service",
+      "enabled": true,
+      "serviceAccountClientId": "skymail-service",
+      "clientRoles": {
+        "core": [
+          "members:read"
+        ],
+        "skynotify": [
+          "skynotify:access",
+          "skynotify:notifications:send"
+        ]
+      }
+    },
+    {
+      "username": "demo-yonetici",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Yönetici",
+      "email": "demo-yonetici@skylab.test",
+      "groups": [
+        "/ADMIN",
+        "/UYELER",
+        "/UYELER/YK"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${QS_DEMO_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "demo-uye",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Üye",
+      "email": "demo-uye@skylab.test",
+      "groups": [
+        "/UYELER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${QS_DEMO_MEMBER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

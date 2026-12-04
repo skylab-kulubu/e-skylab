@@ -4,6 +4,12 @@ SKY LAB platformunun servisler arası kalıcı mimari kararları bu klasörde tu
 
 Yeni bir ADR bu klasöre PR ile eklenir ve numarası mevcut en büyük numaranın bir fazlasıdır; var olan numaralar değiştirilmez.
 
+- **Nasıl yazılır:** biçim, dil, numara ve ek kuralları [katkı rehberinde](../../CONTRIBUTING.md#adr-yazmak). Son ADR'lerden birini örnek al.
+- **Okurken:** kabul edilmiş bir ADR'nin sonradan değişen kısmı sonundaki `## Ek (tarih)` bölümlerindedir; kararın bugünkü hâli için ekleri de oku.
+- **Dil:** 0056'dan önceki ADR'ler İngilizce, sonrakiler Türkçedir.
+- **Boş numaralar:** 0086, 0088, 0097 ve 0098 numaralı ADR yoktur; boş numaralar sonradan doldurulmaz.
+- **Terimler:** ADR'lerdeki kavramların tek anlamı [`CONTEXT.md`](../../CONTEXT.md)'dedir.
+
 | No | Başlık | Dosya |
 | --- | --- | --- |
 | 0001 | Go for application services | [0001-go-for-application-services.md](0001-go-for-application-services.md) |

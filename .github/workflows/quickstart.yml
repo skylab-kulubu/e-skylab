@@ -1,0 +1,73 @@
+name: Hızlı kurulum
+
+# deploy/quickstart (yerel demo) statik denetimi: sır betiği .env'i ve üretilen dosyaları üretir,
+# compose dosyası her profille çözülür, JSON'lar ve betikler denetlenir. İmaj çekilmez, konteyner
+# başlatılmaz.
+on:
+  pull_request:
+    paths:
+      - 'deploy/quickstart/**'
+      - 'scripts/quickstart-secrets.sh'
+      - '.github/workflows/quickstart.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/quickstart/**'
+      - 'scripts/quickstart-secrets.sh'
+      - '.github/workflows/quickstart.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  denetim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Betikler (bash -n, ShellCheck)
+        run: |
+          bash -n scripts/quickstart-secrets.sh
+          bash -n deploy/quickstart/postgres/01-veritabanlari.sh
+          shellcheck scripts/quickstart-secrets.sh deploy/quickstart/postgres/01-veritabanlari.sh
+
+      - name: Sırlar ve üretilen dosyalar
+        run: |
+          bash scripts/quickstart-secrets.sh
+          env_file=deploy/quickstart/.env
+          [ "$(stat -c %a "$env_file")" = 600 ] || { echo "::error::.env 600 değil"; exit 1; }
+          if grep -Eq '^[A-Z0-9_]+=__URET' "$env_file"; then
+            echo "::error::.env içinde doldurulmamış yer tutucu kaldı"; exit 1
+          fi
+          openssl verify -CAfile deploy/quickstart/generated/ca/ca.crt deploy/quickstart/generated/tls/tls.crt
+          if bash scripts/quickstart-secrets.sh; then
+            echo "::error::var olan .env --force olmadan yeniden üretildi"; exit 1
+          fi
+
+      - name: JSON dosyaları
+        run: |
+          for file in deploy/quickstart/keycloak/*.json deploy/quickstart/rabbitmq/*.json \
+            deploy/quickstart/generated/rabbitmq/definitions.json; do
+            jq empty "$file"
+          done
+
+      - name: Compose (her profil)
+        working-directory: deploy/quickstart
+        run: |
+          docker compose config -q
+          docker compose --profile panel --profile belge config -q
+
+      - name: Realm yer tutucuları Keycloak ortamında
+        working-directory: deploy/quickstart
+        run: |
+          docker compose config --format json > "$RUNNER_TEMP/compose.json"
+          missing=0
+          for name in $(grep -o '\${QS_[A-Z0-9_]*}' keycloak/e-skylab-realm.json | tr -d '${}' | sort -u); do
+            if ! jq -e --arg name "$name" '(.services.keycloak.environment[$name] // "") != ""' "$RUNNER_TEMP/compose.json" >/dev/null; then
+              echo "::error::keycloak ortamında yok: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
