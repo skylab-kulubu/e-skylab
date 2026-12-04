@@ -347,6 +347,7 @@
         }
       },
       "FormsResponseCreatedData": {
+        "$id": "tag:yildizskylab.com,2026:schema:forms.response.created:1",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -475,6 +476,7 @@
         }
       },
       "FormsResponseStatusChangedData": {
+        "$id": "tag:yildizskylab.com,2026:schema:forms.response.status_changed:1",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -583,6 +585,7 @@
         }
       },
       "FormsFormUpdatedData": {
+        "$id": "tag:yildizskylab.com,2026:schema:forms.form.updated:1",
         "type": "object",
         "additionalProperties": false,
         "required": [

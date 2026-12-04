@@ -5,8 +5,10 @@
 //      payload schemas (the AsyncAPI 3 ruleset does not check examples);
 //   3. every example is a CloudEvent by the platform's rule: specversion 1.0, a non-empty id, an
 //      absolute source URI, a reverse-DNS type under com.yildizskylab., an RFC 3339 time, a
-//      dataschema URI; structured mode (content type application/cloudevents+json, the attributes in
-//      the payload) or binary mode (the attributes in cloudEvents_* headers, the payload is the data).
+//      dataschema URI equal to the $id of the data's JSON Schema; structured mode (content type
+//      application/cloudevents+json, the attributes in the payload, the data schema the payload's
+//      "data" property) or binary mode (the attributes in cloudEvents_* headers, the payload is the
+//      data and its schema the data schema).
 // Usage: node check.cjs <asyncapi.json>...
 const fs = require('node:fs');
 const path = require('node:path');
@@ -34,7 +36,17 @@ function attributes(contentType, example) {
   return { mode: 'binary', get: (name) => (example.headers || {})['cloudEvents_' + name] };
 }
 
-function cloudEventProblems(contentType, example) {
+// The JSON Schema of the event's data: the payload's "data" property in structured mode, the
+// payload itself in binary mode.
+function dataSchemaOf(contentType, payloadSchema) {
+  if (!payloadSchema) return null;
+  if ((contentType || '').toLowerCase().startsWith(STRUCTURED)) {
+    return (payloadSchema.properties || {}).data || null;
+  }
+  return payloadSchema;
+}
+
+function cloudEventProblems(contentType, example, payloadSchema) {
   const ce = attributes(contentType, example);
   const problems = [];
   if (ce.get('specversion') !== '1.0') problems.push(`${ce.mode}: specversion is not 1.0`);
@@ -45,6 +57,10 @@ function cloudEventProblems(contentType, example) {
   if (typeof type !== 'string' || !type.startsWith(TYPE_PREFIX)) problems.push(`${ce.mode}: type is not reverse-DNS under ${TYPE_PREFIX}`);
   if (!RFC3339.test(String(ce.get('time')))) problems.push(`${ce.mode}: time is not RFC 3339`);
   if (!absoluteUri(ce.get('dataschema'))) problems.push(`${ce.mode}: dataschema is not a URI`);
+  const schema = dataSchemaOf(contentType, payloadSchema);
+  if (!schema || schema.$id !== ce.get('dataschema')) {
+    problems.push(`${ce.mode}: dataschema ${ce.get('dataschema')} is not the $id of the data's schema (${schema && schema.$id})`);
+  }
   if (ce.mode === 'binary' && (contentType || '').toLowerCase().split(';')[0].trim() !== 'application/json') {
     problems.push('binary: the content type (datacontenttype) is not application/json');
   }
@@ -77,7 +93,8 @@ async function check(file) {
     const name = message.id() || message.name();
     const examples = message.examples().all();
     if (examples.length === 0) failures.push(`${name}: no example`);
-    const payload = message.hasPayload() ? validator(message.payload().json()) : null;
+    const payloadSchema = message.hasPayload() ? message.payload().json() : null;
+    const payload = payloadSchema ? validator(payloadSchema) : null;
     const headers = message.hasHeaders() ? validator(message.headers().json()) : null;
     const contentType = message.contentType() || document.defaultContentType();
     for (const example of examples) {
@@ -85,7 +102,7 @@ async function check(file) {
       const json = { payload: example.payload(), headers: example.headers() };
       if (payload && !payload(json.payload)) failures.push(`${label}: payload ${new Ajv().errorsText(payload.errors)}`);
       if (headers && !headers(json.headers || {})) failures.push(`${label}: headers ${new Ajv().errorsText(headers.errors)}`);
-      for (const problem of cloudEventProblems(contentType, json)) failures.push(`${label}: ${problem}`);
+      for (const problem of cloudEventProblems(contentType, json, payloadSchema)) failures.push(`${label}: ${problem}`);
     }
   }
   console.log(`  ${messages.length} message(s), ${messages.reduce((n, m) => n + m.examples().all().length, 0)} example(s)`);
