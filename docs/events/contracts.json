@@ -1,0 +1,14 @@
+{
+  "_aciklama": [
+    "Consumer-driven sözleşme (ADR-0071 eki 2026-12-04): her tüketicinin receive mesajları onun sözleşmesidir; tools/asyncapi/contracts.cjs her yayıncı örneğinin tüketicinin şemasına uyduğunu denetler.",
+    "ref: belgenin tam commit SHA'sı (yayıncının ya da tüketicinin PR'ı birleşince main'deki commit'e çekilir); local: bu deponun dosyası. copies: tüketicinin tuttuğu yayıncı kopyalarının manifesti (gece işi onların ref'ini de main'le karşılaştırır).",
+    "Yolda: core.events (yayıncı core, core-backend/asyncapi.json'daki send işlemleri) → skymail (tüketici, belgesi geldiğinde)."
+  ],
+  "producers": [
+    { "name": "keycloak", "repo": "skylab-kulubu/e-skylab-keycloak", "path": "rabbitmq-provider/asyncapi.json", "ref": "c572968011a4a33516a382d665860bef727cd5c9" },
+    { "name": "forms", "local": true, "path": "docs/events/forms.asyncapi.json" }
+  ],
+  "consumers": [
+    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "ref": "6b7efe11082fe199384709eb547d596aab9e3673", "copies": "contracts/producers.json", "receives": ["keycloak", "forms"] }
+  ]
+}

@@ -3,6 +3,9 @@ name: Olay kataloğu
 # docs/events'teki AsyncAPI belgeleri (ADR-0071 eki 2026-12-04): belge resmi
 # AsyncAPI ayrıştırıcısıyla, her örnek başlık ve gövde şemasına ve CloudEvents
 # kuralına karşı doğrulanır (tools/asyncapi). Paketler lockfile'da sabit.
+# Consumer-driven sözleşme: docs/events/contracts.json'daki her yayıncı örneği
+# tüketicinin receive şemasına karşı denetlenir; gece koşusu ayrıca sabit
+# ref'lerin yayıncı ve tüketici main'inin gerisinde kalmadığını denetler.
 on:
   pull_request:
     paths:
@@ -15,6 +18,9 @@ on:
       - 'docs/events/**'
       - 'tools/asyncapi/**'
       - '.github/workflows/events.yml'
+  schedule:
+    # Her gece 03:41 UTC: ürün depolarının main'i değişmiş olabilir.
+    - cron: '41 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -35,3 +41,8 @@ jobs:
         run: |
           npm ci --prefix tools/asyncapi --ignore-scripts --no-audit --no-fund --loglevel=error
           node tools/asyncapi/check.cjs docs/events/*.asyncapi.json
+
+      - name: Consumer-driven sözleşme (yayıncı örnekleri tüketici şemasına karşı)
+        env:
+          DRIFT: ${{ github.event_name == 'schedule' && '--drift' || '' }}
+        run: node tools/asyncapi/contracts.cjs docs/events/contracts.json $DRIFT
