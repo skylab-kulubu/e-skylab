@@ -100,7 +100,13 @@ SHOULD, broker bağlantısında TLS ve alan verisinin şifrelenmesi (ADR-0071 ek
   gövde şemasına, tüketici örneği yayıncının send şemasına (enum daraltma
   yakalanır). Yayıncının örneklerinden yalnız kendi türleri
   (`com.yildizskylab.<yayıncı>.`) denetlenir: core'un gecikmeli yeniden deneme
-  kopyası gibi yeniden gönderilen başka bir yayıncının olayı onun değildir. Belgeler deposunun main'inden okunur; özet farklıysa kırmızı,
+  kopyası gibi yeniden gönderilen başka bir yayıncının olayı onun değildir. Bir
+  ürünün iki süreci tek ad alanını paylaşır (`namespace`: SkyMail'in arka ucu ve
+  Exchange işçisi, `com.yildizskylab.skymail.`). Tüketici yalnız aldığı türlerle
+  sözleşir: yayıncının, tüketicinin hiçbir mesajının almadığı türü o tüketici
+  için denetlenmez; hiçbir tüketicinin almadığı tür uyarıdır, hata değil
+  (AsyncAPI'de alıcısız `send` meşrudur; ters yön yine her tüketici örneğini
+  yayıncıya karşı denetler). Belgeler deposunun main'inden okunur; özet farklıysa kırmızı,
   dosya henüz yoksa uyarı. Her e-skylab PR'ında, her gece ve elle koşar
   (`.github/workflows/events.yml`); gece koşusu ayrıca tüketicinin yayıncı
   kopyalarının özetini yayıncının main'iyle ve ürünlerdeki denetleyici

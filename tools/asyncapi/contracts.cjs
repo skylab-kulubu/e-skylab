@@ -2,10 +2,12 @@
 // Consumer-driven contract check of the RabbitMQ event catalog (ADR-0071, 2026-12-04 addendum).
 //
 // A consumer's AsyncAPI receive messages are its contract. Both ways are checked:
-//   - every example a producer sends of its own events (type com.yildizskylab.<producer>.: a copy it
-//     sends again, such as core's delayed retry of a Keycloak event, is the other producer's) is
-//     taken by one of its consumers' receive messages (the one whose CloudEvents type matches: its
-//     headers and payload schemas, the same content mode);
+//   - every example a producer sends of its own events (type com.yildizskylab.<namespace>., the
+//     entry's "namespace" or else its name: a copy it sends again, such as core's delayed retry of
+//     a Keycloak event, is the other producer's) whose type a consumer subscribes to (one of its
+//     receive messages takes the type) is taken by that message: its headers and payload schemas,
+//     the same content mode. A consumer subscribes to the types it needs; a type no consumer takes
+//     is a warning, not a failure (AsyncAPI: a send needs no receiver);
 //   - every example a consumer receives is valid against the producer's send message of that type,
 //     so a producer that narrows what it sends (an enum, a required field) is caught.
 //
@@ -84,8 +86,13 @@ function messagesOf(document, action) {
 
 const exampleType = (m, ex) => (structured(m.contentType) ? (ex.payload || {}).type : ex.headers.cloudEvents_type);
 
-// Whether type is producer name's own event (com.yildizskylab.<name>.).
-const ownType = (name, type) => typeof type === 'string' && type.startsWith(`com.yildizskylab.${name}.`);
+// The namespace of producer name's own events: the entry's "namespace", or else its name (two
+// processes of one product, such as SkyMail's back end and its Exchange worker, share one).
+const namespaces = {};
+
+// Whether type is producer name's own event (com.yildizskylab.<namespace>.).
+const ownType = (name, type) => typeof type === 'string'
+  && type.startsWith(`com.yildizskylab.${namespaces[name] || name}.`);
 
 // The messages and examples of name's own events among what it sends.
 const ownExamples = (name, messages) => messages
@@ -111,8 +118,11 @@ function valid(schema, value) {
   return check(value) ? null : ajv.errorsText(check.errors);
 }
 
-// Every example of the "from" messages is taken by a "to" message of its type.
-function checkWay(label, from, to, toName) {
+// Every example of the "from" messages is taken by a "to" message of its type. subscribed: the
+// "to" side takes only the types it has a message for (a producer's examples against a
+// consumer); a type it does not take is skipped and put in taken's complement (taken, a Set,
+// collects the types some message took).
+function checkWay(label, from, to, toName, subscribed = false, taken = null) {
   let n = 0;
   for (const m of from) {
     for (const ex of m.examples) {
@@ -120,9 +130,10 @@ function checkWay(label, from, to, toName) {
       const type = exampleType(m, ex);
       const candidates = to.filter((t) => takesType(t, type));
       if (candidates.length === 0) {
-        failures.push(`${where}: no message of ${toName} takes type ${type}`);
+        if (!subscribed) failures.push(`${where}: no message of ${toName} takes type ${type}`);
         continue;
       }
+      if (taken) taken.add(type);
       const problems = [];
       const ok = candidates.some((t) => {
         const why = [];
@@ -191,6 +202,7 @@ async function nightly(manifest, root, producers) {
     throw new Error(`${opts.use.name} is not a producer of ${manifestFile}`);
   }
   const producers = {};
+  for (const p of manifest.producers) if (p.namespace) namespaces[p.name] = p.namespace;
   for (const p of manifest.producers) {
     const text = await load(p, root, opts);
     producers[p.name] = { entry: p, text, messages: text === null ? null : messagesOf(await parse(p.name, text), 'send') };
@@ -208,7 +220,8 @@ async function nightly(manifest, root, producers) {
         continue;
       }
       if (producer.messages === null) continue;
-      const sent = checkWay(`${name} ->`, ownExamples(name, producer.messages), receives, c.name);
+      producer.taken = producer.taken || new Set();
+      const sent = checkWay(`${name} ->`, ownExamples(name, producer.messages), receives, c.name, true, producer.taken);
       console.log(`${name} -> ${c.name}: ${sent} example(s) taken`);
     }
     // The other way: each receive example against the send messages of the producers it names.
@@ -222,6 +235,14 @@ async function nightly(manifest, root, producers) {
       const back = checkWay(`${c.name} <-`, expected, sending, names.join(', '));
       console.log(`${c.name} <- ${names.join(', ')}: ${back} example(s) sent as expected`);
     }
+  }
+  // A producer's own type no consumer takes (from any producer: a delayed retry's copy of a type
+  // another process of the namespace sends counts): published for whoever subscribes later.
+  const takenAny = new Set(Object.values(producers).flatMap((p) => [...(p.taken || [])]));
+  for (const [name, p] of Object.entries(producers)) {
+    if (!p.taken || p.messages === null) continue;
+    const types = new Set(ownExamples(name, p.messages).flatMap((m) => m.examples.map((ex) => exampleType(m, ex))));
+    for (const type of types) if (!takenAny.has(type)) warn(`${name}: no consumer takes ${type}`);
   }
   if (opts.nightly) await nightly(manifest, root, producers);
   for (const f of failures) console.error(`ERROR ${f}`);
