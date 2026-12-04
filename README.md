@@ -69,8 +69,12 @@ yetki OIDC/JWT sözleşmeleriyle taşınır.
 - Ortak alan dili ve servisler arası HTTP/kimlik sözleşmeleri.
 - Platform çapında geçiş planları ve inceleme raporları.
 
+- Geliştirici portalı: API kataloğu (`docs/api`) ve `api.yildizskylab.com`
+  kökündeki API belge sayfası (`apps/api-docs`, ADR-0102).
+
 Uygulama kodu, Docker imajı, gizli bilgi, ortama özel ayar ve tek bir servise
-ait çalıştırma kılavuzu bu depoya girmez.
+ait çalıştırma kılavuzu bu depoya girmez. Tek istisna API belge sayfasının
+statik imajıdır (ADR-0102).
 
 ## Eski monorepo
 

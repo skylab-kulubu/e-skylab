@@ -37,7 +37,11 @@ Karar (Yusuf, 2026-12-03): belge sayfası `api.yildizskylab.com`'un kökünde du
    - Kırılan değişiklik (`oasdiff breaking`, PR'ın belgesi ile hedef dalınki): uyarıdır, kırmızı değildir; bulgular iş özetine ve PR'a yazılır.
    - **Rota kapsama** servisin kendi Go testidir: servisin kayıtlı her rotası belgede ya da gizli listededir. Belgesiz yeni uç birleşemez. Belgeyi parça parça yazan servis geçiş süresince bir bekleyen liste tutar; liste yalnız küçülebilir.
 9. **Sayfadan deneme ("Dene") kişinin kendi token'ıyla yapılır.** Keycloak'ta her iki realm'de public `api-docs` istemcisi açılır: yalnız authorization code akışı, PKCE `S256` zorunlu, yönlendirme adresi yalnız belge sayfası. Token core ve SkyNotify'ın audience'ını ve kişinin bu iki istemcideki rollerini taşır; yeni hak doğmaz. Uygulama izni isteyen uçlar sayfadan denenemez: sayfa sır tutmaz ve kişinin token'ı bu uçlarda `403` alır (ADR-0101). Yönetici token'ı isteyen uçlar (ADR-0058, ADR-0059) da sayfadan denenemez; belgede bu not yazılır, sayfa için ayrı yetki açılmaz.
-10. **Sayfa ayrı, küçük bir statik konteynerdir;** ayrı depoda durur ve ayrı bir Dokploy uygulaması olarak (production ve sandbox) yayımlanır. Kenarda yalnız `api.yildizskylab.com` üzerinde `Path(/)` ya da `PathPrefix(/belge/)` ona gider; core `/v1`'i, servisler `/api/<ad>`'ı tutmaya devam eder. Güvenlik başlıkları ve içerik güvenlik politikası belge deposunda yazılıdır.
+10. **Sayfa bu depodadır, ayrı bir depo açılmaz.** e-skylab platformun geliştirici portalı olur: olay kataloğunun (`docs/events`, ADR-0071 eki) yanında API kataloğu durur.
+    - `docs/api/`: API kataloğu. Hangi servisin belgesinin hangi adresten okunduğu (sayfanın kaynak listesi) ve sözleşmenin okunur anlatımı. `docs/events` gibi insanın ve denetleyicinin okuduğu sözleşmedir.
+    - `apps/api-docs/`: sayfanın kendisi. Scalar paketi, yapılandırma, tema, nginx ayarı, Dockerfile ve testler; kaynak listesini `docs/api/`'den alır. Derlenip imaj çıkan, kendi kilit dosyası olan kod `docs/`'a girmez; ayrı üst dizinde durur ki belge PR'ları imaj derlemesini, sayfa PR'ları belge denetimlerini tetiklemesin (`tools/asyncapi` gibi).
+    - İmaj bu depodan derlenir, küçük bir statik nginx konteyneridir ve ayrı bir Dokploy uygulaması olarak (production ve sandbox) yayımlanır. Kenarda yalnız `api.yildizskylab.com` üzerinde `Path(/)` ya da `PathPrefix(/belge/)` ona gider; core `/v1`'i, servisler `/api/<ad>`'ı tutmaya devam eder. Güvenlik başlıkları ve içerik güvenlik politikası `apps/api-docs/`'ta yazılıdır.
+    - Bu, depo README'sindeki "uygulama kodu ve Docker imajı bu depoya girmez" kuralının tek istisnasıdır: geliştirici portalının kendisi.
 
 ## Consequences
 
@@ -47,6 +51,7 @@ Karar (Yusuf, 2026-12-03): belge sayfası `api.yildizskylab.com`'un kökünde du
 - **Keycloak** reconcile kodu `api-docs` istemcisini iki realm'de yazar. Token boyutu ADR-0058'deki sınıra karşı ölçülür.
 - **Yayın sırası:** önce servislerin `/v1` uçları (ADR-0101), sonra servislerin belge düzeltmeleri ve `api-docs` istemcisi, en son sayfa; sayfa önce sandbox'a çıkar.
 - **Forms ve inscribed** için bir şey değişmez; belge yayınlamak sahibinin kararıdır.
+- **Bu depo** ilk kez bir imaj üretir; README'deki "bu depoya ne girer" listesi ve depo kataloğu buna göre değişir. Sayfanın yayını, olay kataloğu ve ADR'lerle aynı PR akışından geçer.
 - **CONTEXT.md:** yeni terim API reference.
 
 ## Endüstri uygulamasıyla karşılaştırma
@@ -69,6 +74,7 @@ Karşılaştırılan: Microsoft Graph API reference ve Graph Explorer, Azure RES
 
 - **Swagger UI, Redoc ve RapiDoc:** dördü aynı belgelerle ekran görüntüsü alınarak karşılaştırıldı; Scalar seçildi (Yusuf, 2026-12-03). Redoc'un açık kaynak sürümünde sayfadan istek deneme yoktur.
 - **Belgeyi CI'da üretip sayfanın deposuna kopyalamak:** sayfa ile servis ayrı zamanlarda yayımlandığında sayfa eski belgeyi gösterir.
+- **Sayfa için ayrı bir depo açmak:** sayfa, kaynak listesi ve sözleşme üç yere dağılır; olay kataloğu zaten bu depoda, API kataloğu yanında durunca geliştirici tek yere bakar. Bedeli: bu depo ilk kez imaj üretir.
 - **Sayfayı core'un içinden sunmak:** sayfa her core yayınına bağlanır, core başka servislerin belgesini taşır ve core'a ön yüz paketi girer.
 - **core'u huma ya da spec-önce bir üreticiyle (ogen, oapi-codegen) yeniden yazmak:** belge ile kod arasındaki kayma sıfıra iner, ama yaklaşık 390 handler yeniden yazılır. swag'ın açıklama yorumları davranışı değiştirmez; kayma rota kapsama testi ve yeniden üret-karşılaştır ile kapanır.
 - **Bütün servisleri tek belgede birleştirmek:** sapma 1.
