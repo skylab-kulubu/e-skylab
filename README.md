@@ -35,7 +35,7 @@ deposundadır; bu depo ürünler arasındaki ortak sözleşmeyi tutar.
 | HTTP API'leri | API belge sayfası, `api.yildizskylab.com` kökünde (ADR 0102, hazırlanıyor) |
 | Platformu kendi bilgisayarında kurmak | [Hızlı kurulum](deploy/quickstart/README.md) |
 | Katkı vermek, ADR yazmak | [Katkı rehberi](CONTRIBUTING.md) |
-| Güvenlik açığı bildirmek | [Güvenlik politikası](SECURITY.md) |
+| Güvenlik açığı bildirmek | [Kuruluşun güvenlik politikası](https://github.com/skylab-kulubu/.github/blob/main/SECURITY.md) |
 | Servislerin şu anki durumu | [status.yildizskylab.com](https://status.yildizskylab.com) |
 
 ## SKY LAB nedir
@@ -286,8 +286,9 @@ durur ([ADR 0054](docs/adr/0054-split-keycloak-and-convert-e-skylab-to-platform-
 
 - **Katkı:** ADR yazımı, dil ve commit kuralları
   [CONTRIBUTING.md](CONTRIBUTING.md)'de.
-- **Güvenlik:** açıkları herkese açık issue'da değil,
-  [SECURITY.md](SECURITY.md)'deki kanaldan bildir.
+- **Güvenlik:** açıkları herkese açık issue'da değil, kuruluşun
+  [güvenlik politikasındaki](https://github.com/skylab-kulubu/.github/blob/main/SECURITY.md) yoldan bildir: deponun Security
+  sekmesinde "Report a vulnerability", yedek olarak `info@yildizskylab.com`.
 - **Lisans:** bu depoda bir lisans dosyası yoktur. Ürün depolarının lisansı
   kendi depolarında yazar.
 
