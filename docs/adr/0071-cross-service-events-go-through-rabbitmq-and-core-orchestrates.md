@@ -10,6 +10,8 @@ _Güncelleme (2026-12-04): Olay kataloğu makinece okunur (AsyncAPI) ve CI'da de
 
 _Güncelleme (2026-12-04): Karar 6'daki "birkaç denemeden sonra DLQ" adımı değişti: geçici hata artık broker'daki bekleme kuyruklarıyla gecikmeli yeniden denenir, sapma 5 kapandı. Karar 7 tüketici için genişledi: tüketicinin kullanıcısı kendi yeniden deneme exchange'ine yazar. Ayrıntı aşağıdaki ekte._
 
+_Güncelleme (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar; Keycloak'ın `GROUP_MEMBERSHIP` olayı seçilen türlere girer. Ayrıntı en alttaki ekte._
+
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
 - geri bildirim formu, form kapanınca core'un haberdar olmasını istiyor (ADR-0069);
 - e-postayla kayıt core'a haber vermiyor, core 5 dakikalık eşitlemeyle yakalıyor (core-backend #270);
@@ -276,3 +278,77 @@ Karar (Yusuf, 2026-12-04: RabbitMQ işleri sektörle tam uyumlu olur). Karar 1�
 - **Sapma 5 kapanır.** Yeni sapma yok.
 
 Kaynaklar: RabbitMQ dead lettering https://www.rabbitmq.com/docs/dlx · RabbitMQ TTL https://www.rabbitmq.com/docs/ttl · RabbitMQ reliability https://www.rabbitmq.com/docs/reliability · RabbitMQ alarms https://www.rabbitmq.com/docs/alarms · NServiceBus recoverability https://docs.particular.net/nservicebus/recoverability/ · MassTransit exceptions and redelivery https://masstransit.io/documentation/concepts/exceptions
+
+## Ek (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar
+
+Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sektörle tam uyumlu olur; zorunlu olmayan sapma kalmaz. SkyMail kulüpten ve YK'dan çıkışı bugün core'u yoklayarak öğreniyor (ADR-0100 ek k.8). Sektörde bu bir değişiklik bildirimidir, periyodik uzlaştırma yalnız güvenlik ağıdır. Üyeliği core yönetir (karar 3), bu yüzden değişikliği de core yayımlar. Karar 1–16 ve önceki ekler aynen geçerlidir; karar 1'deki `core.events` bu ekle açılır.
+
+1. **Exchange.** `core.events`, topic ve durable; routing key olay türünün `com.yildizskylab.` öneksiz hâlidir (`core.member.joined`). Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar (yazma izni `^core\.(events|retry)$`); başka bir yayıncının exchange'ine yazamaz. Okuma izni yalnız tükettiği iki kuyruktur (`^core\.(forms|keycloak)$`, ops `users.json` ile aynı); configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
+2. **Olay türleri (şema sürümü 1).**
+
+   | Tür | Ne zaman |
+   |---|---|
+   | `core.member.joined` | Kişi Member olur: `UYELER` ağacında bir Group'a girer. |
+   | `core.member.left` | Kişi Member olmaktan çıkar: ağaçta Group'u kalmaz ya da hesabı Keycloak'ta silme isteği olmadan silinir. |
+   | `core.yk.joined` | Kişi bir YK kökünün ağacına girer. |
+   | `core.yk.left` | Kişi hiçbir YK kökünün ağacında kalmaz. |
+   | `core.account.erasure_started` | core kişinin hesap silmesini başlattı (ADR-0051). Silme isteği geri alınmaz. |
+
+   - Member ve YK, core'un üye okuma ucunun (`POST /v1/members/resolve`, ADR-0100 eki 2026-12-03) tanımıdır. YK, Privileged köklerinden son parçası `YK` olanlardır.
+   - Silme sürerken kişi için `core.member.*` ve `core.yk.*` yayımlanmaz. Silme bitince de olay yoktur: servislere giden yol Erasure command'dır (ADR-0051).
+   - Yeni tür eklemek ya da bir türün anlamını değiştirmek bu ADR'a ek ister. Alan eklemek şema sürümünü değiştirmez, alan çıkarmak ya da anlamını değiştirmek sürümü artırır.
+3. **Zarf.** Karar 5 ve CloudEvents kuralı (olay kataloğu eki, 2026-12-04) geçerlidir. CloudEvents 1.0 yapılı JSON: `source` `https://api.yildizskylab.com` (core'un sabit, mutlak URI'si; ortama göre değişmez); `type` ters DNS (`com.yildizskylab.core.member.joined`), routing key bunun öneksiz hâli; `id` giden kutusu satırının kimliği, yeniden yayımda değişmez; `time` değişikliğin kaydedildiği an, UTC; `dataschema` `tag:yildizskylab.com,2026:schema:<routing key>:1` (RFC 4151 tag URI, son sayı şema sürümü). AMQP özellikleri: `delivery-mode 2`, `content-type application/cloudevents+json`, `message-id` = `id`, `type` = CloudEvents türü, `app-id` `core`. Gövde en çok 64 KiB'dır. Olayı doğuran isteğin izi varsa `traceparent` yazılır (ek 2026-10-26). Sözleşme core'un `asyncapi.json`'unda `send` olarak durur (katalog eki).
+4. **En az veri: bildirim ve sorgu.** `data` yalnız `{"sub": "<Keycloak sub>", "version": <sayı>}`'dır. Ad, e-posta, Group yolu ve kulüp adresi olayda yoktur. Hangi ilişkinin değiştiğini türün kendisi söyler. Kişi hakkında karar veren tüketici o anki durumu core'un üye okuma ucundan sorar (`members:read`, ADR-0101). Olay bir ipucudur, karar taze okumayla verilir. Bu, Microsoft Graph'ın temel değişiklik bildiriminin kalıbıdır: bildirimde yalnız kimlik vardır, uygulama kaynağı okur.
+5. **Sıra ve tekrar.**
+   - Sıra garanti değildir (karar 5).
+   - `version` core'un bütün kişi değişiklikleri için tek ve artan bir sayıdır. Aynı değişiklikten çıkan olaylar aynı sürümü taşır.
+   - Kararını olay verisiyle veren tüketici, bir kişi için gördüğü en büyük sürümden küçük olanı atlar. core'a soran tüketicinin buna ihtiyacı yoktur.
+   - Tüketici `(source, id)`'yi yan etkiyle aynı işlemde kaydeder (karar 6). İş kuralı da kendi başına tekrar güvenlidir.
+6. **Olayın kaynağı.** core her kişinin ilişkilerini (Member, YK, silme sürüyor) kendi tablosunda tutar. İlişkiler değişince olay bu satırla aynı veritabanı işleminde giden kutusuna yazılır (transactional outbox). Değişikliği kim yapmış olursa olsun, core kişiyi Keycloak'tan taze okuyup kaydeder. Kişiyi okumaya şunlar götürür:
+   - **core'un kendi üyelik yazımları** (panelden üye ekleme ve çıkarma, devir, süresi dolan yönetim üyeliğinin çıkarılması): kişi Keycloak yazımından önce kalıcı olarak "yeniden okunacak" diye işaretlenir, yazımdan sonra hemen okunur. Yazımdan sonraki bir çökme işareti kaybettirmez.
+   - **core.keycloak olayları** (kayıt, profil ve e-posta değişikliği, admin'in kişi oluşturması, değiştirmesi ve silmesi): işaret olayın tüketim işleminde yazılır.
+   - **Keycloak'ın `GROUP_MEMBERSHIP` admin olayı:** ek 2026-10-26'daki "gönderilmez" bu tür için kalkar. Sağlayıcı onu yalnız kimlikle gönderir (`resourcePath` `users/<id>/groups/<id>`); `core.keycloak`'a bağlanır ve kişiyi işaretler. Konsoldan yapılan üyelik değişikliği de böylece birkaç saniyede olay olur. `GROUP` `CREATE` ve `UPDATE` yine gönderilmez.
+   - **Hesap silme isteği:** işaret istekle aynı işlemde yazılır.
+   - **Saatlik tam tur (güvenlik ağı):** core `UYELER` ve YK ağaçlarını okur, kayıttan farklı olan kişileri işaretler. Keycloak'ın grup silmesi ve core'un ekip taşıması turu öne alır. İlk tur kaydı kurar ve olay yayımlamaz. Bu, Graph'ın delta sorgusunun ve Entra'nın artımlı döngüsünün yeridir.
+7. **Yayın güvencesi.**
+   - Yayıncı tüketiciden ayrı bir bağlantı kullanır (RabbitMQ: bir bağlantı ya yayımlar ya tüketir).
+   - Publisher confirms açıktır ve her mesaj `mandatory` ile gider. Satır yalnız `basic.ack` gelince ve mesaj geri dönmemişse silinir.
+   - `basic.nack`, `basic.return` (bağı ve alternate exchange'i olmayan mesaj), kopan bağlantı ve zaman aşımı satırı bırakır. Satır üstel beklemeyle (1 saniyeden en çok 5 dakikaya) yeniden denenir.
+   - **Giden kutusu vazgeçmez.** Sapma 8 core'da yoktur. Bekleyen satırlar ve en eski bekleyenin yaşı core'un ortak giden kutusu metrikleridir (`skylab_outbox_pending`, `skylab_outbox_oldest_pending_seconds`; `outbox` = `core_event_outbox`, yeniden okuma işaretleri için `member_state_checks`); izleme, en eski bekleyen bir saati geçince uyarır (bütün giden kutularının eşiği).
+   - Anahtar `EVENTS_PUBLISH_ENABLED` varsayılanla kapalıdır; açılması exchange ve izin kurulduktan sonradır.
+8. **SkyMail tüketicisi** (ADR-0100 eki 2026-12-04).
+   - `skymail.core` quorum kuyruğu `core.member.*`, `core.yk.*` ve `core.account.*`'a bağlıdır. Kendi DLQ'su ve core'un tüketicileriyle aynı gecikmeli yeniden deneme kalıbı vardır (sapma 5'i kapatan ek).
+   - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
+   - Elle ack verilir; olayın kaydı ve adres değişikliği tek veritabanı işlemindedir, tekrarlar elenir (karar 6). SkyMail olayın kişisi için core'a sorar ve saatlik denetimin kuralını yalnız o kişiye uygular. Saatlik denetim güvenlik ağı olarak kalır.
+9. **Saklama.** ADR-0062'ye satırlar eklenir: kişi ilişki satırı (Member, YK ya da silme sürdükçe), yeniden okuma işareti (işlenince silinir), core'un giden kutusu satırı (onayda silinir).
+
+**Sonuçlar:**
+- Karar 1: `core.events` açıldı, `skymail.events` hâlâ yoktur.
+- Ek 2026-10-26: `GROUP_MEMBERSHIP` artık seçilen türlerdendir. Sağlayıcının süzgeci (e-skylab-keycloak) ve `core.keycloak` bağı değişir; bağ ops topolojisiyle (ilk adım) sağlayıcıdan önce kurulur, sağlayıcı bu türü yayımlayana dek boş ve zararsızdır.
+- core: giden kutusu, yayıncı, kişi ilişki kaydı, yeniden okuma işaretleri, saatlik tur ve metrikler (`docs/core-events.md`).
+- ops: topoloji (`core.events`; `skymail.core`, DLQ'su ve yeniden deneme kuyruğu; bağlar, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı dahil), kullanıcılar (core'a `core.events` yazma izni, `skymail` çifti ve rotator sınıfı) ve izleme (giden kutusu yaşı).
+- ADR-0062: yeni satırlar. ADR-0100 ek k.8: değişiklik olayla gelir, denetim güvenlik ağıdır.
+- **Açılış sırası:** ops topolojisi ve kullanıcıları (exchange, izinler, SkyMail kullanıcısı, `skymail.core` ve bağları, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı; bağ sağlayıcı yayımlayana dek boştur) → core (anahtar kapalı) → SkyMail tüketicisi → core anahtarı açık (ilk tur, olay yok) → `GROUP_MEMBERSHIP` yayımlayan Keycloak sağlayıcısı. Böylece ilk olay geldiğinde kuyruğun tüketicisi vardır; `unrouted` ve tüketicisiz kuyruk uyarısı çalmaz.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:**
+  - Transactional outbox: olay iş kaydıyla aynı işlemde yazılır, aktarıcı başarıya kadar dener (microservices.io).
+  - RabbitMQ'nun yayıncı güvencesi: publisher confirms, `mandatory` ve alternate exchange. `basic.return` `basic.ack`'ten önce gelir; alternate exchange'e giden mesaj yönlendirilmiş sayılır. Yayın ve tüketim ayrı bağlantıdadır.
+  - Bildirim ve sorgu: Microsoft Graph'ın temel değişiklik bildirimi (yalnız kimlik, uygulama kaynağı okur), Fowler'ın "Event Notification" kalıbı.
+  - Değişiklik bildirimi ile periyodik uzlaştırmanın birlikte kullanılması: Graph change notifications ve delta query; Entra provisioning'in artımlı döngüsü. Toplu bırakma freni Entra'nın "accidental deletions" eşiğidir (ADR-0100 eki).
+  - CloudEvents 1.0 ve `source`+`id` tekilliği; idempotent consumer.
+- **Sapmalar:**
+  - Sapma 4 sürer: Keycloak'ın olayları (`GROUP_MEMBERSHIP` dahil) giden kutusuz ve confirms'süzdür. Kaybolan olayı saatlik tur en çok bir saatte kapatır.
+
+**Kaynaklar:**
+- microservices.io, Transactional outbox: https://microservices.io/patterns/data/transactional-outbox.html
+- microservices.io, Idempotent consumer: https://microservices.io/patterns/communication-style/idempotent-consumer.html
+- RabbitMQ, Consumer Acknowledgements and Publisher Confirms: https://www.rabbitmq.com/docs/confirms
+- RabbitMQ, Publishers (unroutable messages): https://www.rabbitmq.com/docs/publishers
+- RabbitMQ, Alternate Exchanges: https://www.rabbitmq.com/docs/ae
+- RabbitMQ, Memory and Disk Alarms (ayrı yayıncı ve tüketici bağlantısı): https://www.rabbitmq.com/docs/alarms
+- Microsoft Graph, change notifications: https://learn.microsoft.com/en-us/graph/change-notifications-overview
+- Microsoft Graph, delta query: https://learn.microsoft.com/en-us/graph/delta-query-overview
+- Microsoft Entra, how provisioning works: https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works
+- Martin Fowler, What do you mean by "Event-Driven"?: https://martinfowler.com/articles/201701-event-driven.html
+- CloudEvents 1.0: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md
