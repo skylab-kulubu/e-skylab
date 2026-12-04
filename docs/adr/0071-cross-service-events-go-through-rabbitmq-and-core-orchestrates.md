@@ -334,6 +334,11 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
    - `skymail.core` quorum kuyruğu `core.member.*`, `core.yk.*` ve `core.account.*`'a bağlıdır. Kendi DLQ'su ve core'un tüketicileriyle aynı gecikmeli yeniden deneme kalıbı vardır (sapma 5'i kapatan ek).
    - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
    - Elle ack verilir; olayın kaydı ve adres değişikliği tek veritabanı işlemindedir, tekrarlar elenir (karar 6). SkyMail olayın kişisi için core'a sorar ve saatlik denetimin kuralını yalnız o kişiye uygular. Saatlik denetim güvenlik ağı olarak kalır.
+8a. **SkyNotify tüketicisi** (2026-12-04, sonradan eklendi; skynotify-backend#180).
+   - `skynotify.core` quorum kuyruğu yalnız `core.account.*`'a bağlıdır; kendi DLQ'su, bekleme kuyrukları ve bekleme exchange'i (`skynotify.retry`) SkyMail'inkiyle aynı kalıptadır. Kullanıcısı (`skynotify` çifti) yalnız kendi kuyruğunu okur, yalnız `skynotify.retry`'a yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
+   - `core.account.erasure_started` kişiyi SkyNotify'ın `/v1` kapısında engeller: kişinin `sub`'ının SHA-256'sı `account_blocks`'a, olayın `(source, id)` kaydıyla (`consumed_events`, 30 gün) aynı işlemde yazılır; `sub`'ın kendisi saklanmaz. Silme engeli kalıcıdır. Erasure command da kişiyi engeller; hangisi önce gelirse.
+   - Henüz işlemediği `core.account` türleri (`disabled`, `enabled`) ack'lenip sayılır; bağ değişmeden sonra işlenebilir.
+   - Kapı ortak Redis'ten kendi kaydına bayrakla geçer (`ACCOUNT_ACCESS_GATE_SOURCE` `redis` → `compare` → `postgres`). Silme komutunda kayıt yoksa SkyNotify core'a sorar (`members:read`, SkyMail gibi; madde 4).
 9. **Saklama.** ADR-0062'ye satırlar eklenir: kişi ilişki satırı (Member, YK ya da silme sürdükçe), yeniden okuma işareti (işlenince silinir), core'un giden kutusu satırı (onayda silinir).
 
 **Sonuçlar:**
@@ -341,6 +346,7 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
 - Ek 2026-10-26: `GROUP_MEMBERSHIP` artık seçilen türlerdendir. Sağlayıcının süzgeci (e-skylab-keycloak) ve `core.keycloak` bağı değişir; bağ ops topolojisiyle (ilk adım) sağlayıcıdan önce kurulur, sağlayıcı bu türü yayımlayana dek boş ve zararsızdır.
 - core: giden kutusu, yayıncı, kişi ilişki kaydı, yeniden okuma işaretleri, saatlik tur ve metrikler (`docs/core-events.md`). Hesabın kapanıp açılması: `member_states.disabled` (core-backend#555).
 - SkyMail: `core.account.disabled|enabled`'da kişiyi core'a sorup `/v1` kapısında engeller ya da engelini kaldırır; silme engeli kalıcıdır ve onu ezer (skymail-backend#36). Yeni bağ gerekmez: `skymail.core` `core.account.*`'a bağlıdır (madde 8).
+- SkyNotify: `skynotify.core` tüketicisi ve kendi engel kaydı (madde 8a, skynotify-backend#180); sözleşmesi `docs/events/contracts.json`'da.
 - ops: topoloji (`core.events`; `skymail.core`, DLQ'su ve yeniden deneme kuyruğu; bağlar, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı dahil), kullanıcılar (core'a `core.events` yazma izni, `skymail` çifti ve rotator sınıfı) ve izleme (giden kutusu yaşı).
 - ADR-0062: yeni satırlar. ADR-0100 ek k.8: değişiklik olayla gelir, denetim güvenlik ağıdır.
 - **Açılış sırası:** ops topolojisi ve kullanıcıları (exchange, izinler, SkyMail kullanıcısı, `skymail.core` ve bağları, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı; bağ sağlayıcı yayımlayana dek boştur) → core (anahtar kapalı) → SkyMail tüketicisi → core anahtarı açık (ilk tur, olay yok) → `GROUP_MEMBERSHIP` yayımlayan Keycloak sağlayıcısı. Böylece ilk olay geldiğinde kuyruğun tüketicisi vardır; `unrouted` ve tüketicisiz kuyruk uyarısı çalmaz.
