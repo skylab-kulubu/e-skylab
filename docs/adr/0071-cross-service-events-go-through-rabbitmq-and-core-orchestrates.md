@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-11-24): Karar 3'te SkyMail alan servisi değil, ortak teslim hizmetidir; ilke aşağıdaki ekte. Karar 6'daki saklama satırları ADR-0062'ye eklendi._
 
+_Güncelleme (2026-12-04): Olay kataloğu makinece okunur (AsyncAPI) ve CI'da denetlenir; zarf CloudEvents 1.0'ın MUST ve SHOULD kurallarının hepsine uyar (ters DNS tür, mutlak `source`), Keycloak olayları da CloudEvents'tir. Değişenler: karar 1'deki "Routing key olay türüdür" cümlesi, karar 5'in zarf maddesi, karar 8'deki "biçimi korunur"; sapma 2, 3 ve 10 kapanır, sapma 4'ün zarf kısmı kapanır. Ayrıntı "olay kataloğu ve CloudEvents kuralı" ekinde._
+
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
 - geri bildirim formu, form kapanınca core'un haberdar olmasını istiyor (ADR-0069);
 - e-postayla kayıt core'a haber vermiyor, core 5 dakikalık eşitlemeyle yakalıyor (core-backend #270);
@@ -191,3 +193,59 @@ Sonuçlar:
 **Endüstri uygulamasıyla karşılaştırma.** Uyan: bildirim platformu kalıbında olayı üreten ürün platformu doğrudan tetikler; platform kanalı, şablonu, yeniden denemeyi ve aboneliği yönetir (LinkedIn Air Traffic Controller, Knock, Microsoft Teams etkinlik akışı). Üretici ile teslim platformu arasına üçüncü bir iş servisi giren örnek yok. Sapma: tercih ve rıza kaydı platformda değil core'dadır; SkyMail onu gönderim anında sorar (karar 14).
 
 Kaynaklar: LinkedIn https://engineering.linkedin.com/blog/2018/03/air-traffic-controller--member-first-notifications-at-linkedin · Knock https://knock.app/manuals/notification-infrastructure/how-to-choose-a-notification-infrastructure-platform · Microsoft Teams etkinlik akışı https://learn.microsoft.com/en-us/graph/teams-send-activityfeednotifications
+
+## Ek (2026-12-04): olay kataloğu (AsyncAPI) ve CloudEvents kuralı
+
+Karar (Yusuf, 2026-12-04: RabbitMQ sektörle tam uyumlu olur, zorunlu olmayan sapmaya da göz yumulmaz; RabbitMQ uyum denetimi S9). Karar 1–16 ve önceki ekler, aşağıda değişenler dışında, aynen geçerlidir.
+
+1. **Katalog makinece okunur: AsyncAPI 3.0, sözleşme yayıncının deposunda.**
+   - Her yayıncı gönderdiğini kendi deposunda bir AsyncAPI belgesiyle taşır (`asyncapi.json`; kanal, AMQP bağları, başlık ve gövde şemaları, her mesaj için en az bir örnek): Keycloak `e-skylab-keycloak/rabbitmq-provider/asyncapi.json`, core `core-backend/asyncapi.json` (`core.events` buraya `send` olarak girer). Forms'un belgesi Fatih deposuna alana kadar e-skylab `docs/events/forms.asyncapi.json`'dadır.
+   - Tüketici okuduğunu kendi belgesinde `receive` olarak yazar; şeması yalnız okuduğu alanlardır (core: `core.keycloak`, `core.forms`, DLQ'ları).
+   - e-skylab `docs/events/README.md` dizindir: exchange'ler, sahipleri, belgeleri, kuyruklar, `dlx` ve DLQ'lar, `unrouted` alternate exchange'i, zarf kuralı.
+   - Belge JSON'dur: Go ve Java testleri ek kütüphanesiz okur.
+   - **Denetim.** CI'da her belge resmi AsyncAPI ayrıştırıcısıyla (`@asyncapi/parser`), her örnek başlık ve gövde şemasına ve aşağıdaki zarf kuralına karşı doğrulanır (aynı denetleyici: e-skylab `tools/asyncapi`, ürünlerde kopyası; paketler lockfile'da sabit, ürüne bağımlılık eklenmez). Üreticinin testi örnekleri kendi koduyla birebir üretir, tüketicinin testi örnekleri kendi çözücüsünden geçirir. Belge, kod ve test aynı PR'da değişir.
+2. **Zarf kuralı: CloudEvents 1.0, MUST ve SHOULD birlikte.**
+   - `type`: ters DNS, `com.yildizskylab.<servis>.<kayıt>.<olay>`, küçük harf (`com.yildizskylab.forms.response.created`, `com.yildizskylab.keycloak.admin.user.update`).
+   - **Routing key türün `com.yildizskylab.` öneksiz hâlidir** (`forms.response.created`); karar 1'deki "Routing key olay türüdür" cümlesi böyle okunur. Topoloji bağları ve kullanıcıların yazma önekleri (karar 7) değişmez. Keycloak'ın routing key'i sağlayıcının kendi biçimidir (`KK.EVENT.…`): realm ve istemci bağ için gerekir.
+   - `source`: yayıncının sabit, mutlak URI'si; ortama göre değişmez (ortamların broker'ı ayrıdır, karar 10). Forms `https://forms.yildizskylab.com`, core `https://api.yildizskylab.com`, Keycloak realm'in issuer'ı `https://e.yildizskylab.com/realms/<realm>`.
+   - `id` yayıncı kapsamında tekildir ve yeniden yayımda değişmez (karar 5). `time` RFC 3339, UTC, her olayda yazılır. `datacontenttype` `application/json`.
+   - `dataschema` her olayda yazılır: `tag:yildizskylab.com,2026:schema:<öneksiz tür>:<sürüm>` (RFC 4151 tag URI; son sayı şema sürümüdür ve belgedeki JSON Schema'nın `$id`'si aynı değerdir). Eski `urn:skylab:schema:…` kayıtlı olmayan bir URN ad alanıydı (RFC 8141).
+   - `subject` isteğe bağlıdır; konulursa `<kayıt>/<id>` (`users/<id>`, `groups/<id>`).
+   - **Kip, CloudEvents AMQP bağlamasının iki kipinden biridir:** yapılı kip (content-type `application/cloudevents+json`, öznitelikler ve `data` gövdede) ya da ikili kip (öznitelikler `cloudEvents_<ad>` başlıkları, gövde veri, content-type `datacontenttype`). Tüketici ikisini de okur (bağlama: her uygulama iki kipi desteklemeli). Karar 5'teki "yalnız yapılı mod" cümlesi böyle değişir.
+   - **AMQP 0-9-1 (sapma 2).** RabbitMQ 4, 0-9-1 mesajının `content-type`'ını AMQP 1.0 `properties.content-type`'a, başlıklarını `application-properties`'e çevirir; bağlamanın öznitelikleri koyduğu yerler bunlardır. AMQP 1.0 tüketicisi mesajları bağlamaya uygun görür.
+3. **Keycloak (karar 8 değişir).** Sağlayıcı 3.4.0 her olayı ikili kipte bir CloudEvent olarak yayımlar: gövde (kimliklerden oluşan Keycloak JSON'u) aynı kalır; `cloudEvents_id` Keycloak'ın olay kimliği, `source` realm issuer'ı, `type` `com.yildizskylab.keycloak.<tür>` ya da `….admin.<kaynak>.<işlem>`, `subject` `users/<id>` ya da `resourcePath`. Giden kutusu ve publisher confirms yokluğu (sapma 4'ün kalan kısmı) sürer.
+4. **`core.events`** ilk sürümünden bu kuralla çıkar: `source` `https://api.yildizskylab.com`, tür `com.yildizskylab.core.member.joined` (routing key `core.member.joined`), `dataschema` `tag:yildizskylab.com,2026:schema:core.member.joined:1`, belge core'un `asyncapi.json`'u. Yeni olduğu için geçiş gerekmez.
+5. **Geçiş.** Tür ve kaynak adı üretici ile tüketiciyi birlikte kırar. Gün sayılan bir uyumluluk penceresi yerine birlikte yayın:
+   1. core iki adı da okur: Forms'un eski `source`'u (`/forms`), türleri (`forms.response.created`…) ve `urn:skylab:schema:…`, Keycloak'ın başlıksız gövdesi (`source` `/keycloak`). Bu sürüm tek başına bir şeyi değiştirmez.
+   2. Keycloak 3.4.0 ve Forms'un yeni adlı yayını, 1'den sonra; sıra serbest. Giden kutusu satırı yazıldığı zarfı taşır, yeniden deneme iki adı karıştırmaz. Forms adımı Fatih'indir.
+   3. `core.forms`, `core.keycloak`, DLQ'ları ve Forms'un giden kutusunda eski adlı mesaj kalmayınca (yayın günlüğü ölçer) core eski okumayı kaldırır.
+   - Tekrar eleme `(source, id)` üzerindedir: geçişin iki yanında aynı olayın iki kez gelmesi giden kutusu zarfı sabit tuttuğu için olmaz; olsa da işleyiciler tekrar güvenlidir (karar 6).
+
+**Sonuçlar:**
+- Sapma 2 (AMQP bağlaması 1.0 içindir), sapma 3 (ters DNS önek yok) ve sapma 10 (katalog yok) kapanır. Sapma 4'ün "Keycloak olayları CloudEvents değil" kısmı kapanır; giden kutusuz ve confirms'süz yayın sürer.
+- Aynı günün `core.events` ekindeki zarf satırları (`source` `/core`, tür `core.member.joined`, `urn:skylab:schema:`) ve "sapma 10 sürer" maddesi bu ekin 4. maddesiyle değişir.
+- CONTEXT "Integration event" buna göre düzeltildi.
+- e-skylab-keycloak: sağlayıcı 3.4.0, `asyncapi.json`, sözleşme testi, CI denetimi. core-backend: iki kipi ve iki adı okuyan çözücü, `asyncapi.json`, örnek testi, CI denetimi. Forms (Fatih'e not): `source`, `type` ve `dataschema` yeni adlarla; routing key aynı. ops: topoloji ve kullanıcı izinleri değişmez.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:**
+  - CloudEvents 1.0'ın bütün MUST ve SHOULD kuralları: ters DNS önekli `type`, mutlak `source` (RECOMMENDED), RFC 3339 `time`, URI `dataschema`, `source`+`id` tekilliği.
+  - CloudEvents AMQP bağlaması: iki kip, `cloudEvents_` öneki (JMS uyumu için önerilen ayraç), alıcının kipi content-type'tan ayırması.
+  - AsyncAPI 3.0 ile her uygulamanın kendi gönderdiğini ve aldığını belgelemesi, AMQP binding (exchange, kuyruk, teslim kipi), sözleşmenin üreticinin deposunda durması ve merkezde yalnız dizin tutulması (EventCatalog, Backstage API kataloğu kalıbı).
+  - Örneklerin CI'da şemaya karşı denetlenmesi; üreticinin örneği kendi koduyla üretmesi ve tüketicinin örneği kendi çözücüsünden geçirmesi (consumer-driven contract testi).
+  - RFC 4151 tag URI: alan adı sahibinin kayıtsız, kalıcı tanımlayıcısı.
+  - Azure Event Grid CloudEvents 1.0 şemasını doğrudan kullanır (ADR-0071 ana metnindeki gibi).
+- **Sapmalar:**
+  - Forms'un belgesi geçici olarak üreticinin deposunda değil, e-skylab'dadır (forms-backend Fatih'in). Fatih taşıyınca kapanır.
+  - Geçişin 3. adımına kadar core eski adları da okur.
+  - Sapma 4'ün kalanı (Keycloak'ta giden kutusu ve confirms yok) ve sapma 1, 5, 6, 7, 8, 9, 11, 12, 13 bu ekin konusu değildir.
+
+**Kaynaklar:**
+- CloudEvents 1.0: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md
+- CloudEvents AMQP Protocol Binding: https://github.com/cloudevents/spec/blob/main/cloudevents/bindings/amqp-protocol-binding.md
+- RabbitMQ, AMQP 0-9-1 ile AMQP 1.0 arasında dönüşüm: https://www.rabbitmq.com/docs/conversions
+- AsyncAPI 3.0: https://www.asyncapi.com/docs/reference/specification/v3.0.0
+- AsyncAPI AMQP bindings: https://github.com/asyncapi/bindings/tree/master/amqp
+- RFC 4151, The 'tag' URI Scheme: https://www.rfc-editor.org/rfc/rfc4151
+- RFC 8141, Uniform Resource Names: https://www.rfc-editor.org/rfc/rfc8141
+

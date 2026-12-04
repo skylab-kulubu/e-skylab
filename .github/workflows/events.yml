@@ -1,0 +1,37 @@
+name: Olay kataloğu
+
+# docs/events'teki AsyncAPI belgeleri (ADR-0071 eki 2026-12-04): belge resmi
+# AsyncAPI ayrıştırıcısıyla, her örnek başlık ve gövde şemasına ve CloudEvents
+# kuralına karşı doğrulanır (tools/asyncapi). Paketler lockfile'da sabit.
+on:
+  pull_request:
+    paths:
+      - 'docs/events/**'
+      - 'tools/asyncapi/**'
+      - '.github/workflows/events.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/events/**'
+      - 'tools/asyncapi/**'
+      - '.github/workflows/events.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  asyncapi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.22.1
+
+      - name: AsyncAPI belgeleri, örnekler ve CloudEvents kuralı
+        run: |
+          npm ci --prefix tools/asyncapi --ignore-scripts --no-audit --no-fund --loglevel=error
+          node tools/asyncapi/check.cjs docs/events/*.asyncapi.json

@@ -1,0 +1,635 @@
+{
+  "asyncapi": "3.0.0",
+  "id": "tag:yildizskylab.com,2026:asyncapi:forms-events",
+  "info": {
+    "title": "Forms olayları (forms.events)",
+    "version": "1.1.0",
+    "description": "Forms'un `forms.events` exchange'ine giden kutusundan, publisher confirms ile yayımladığı olaylar (ADR-0071, ADR-0075). Her mesaj CloudEvents 1.0, JSON yapılı kip (`application/cloudevents+json`), kalıcı (`delivery-mode 2`), en çok 64 KiB. Olayda yalnız kimlik ve karar alanları var: misafirin adı ve e-postası, cevaplar ve notlar yok (ADR-0071 karar 5 ve 11).\n\n**Bu belge üreticinin sözleşmesidir ve yeri Forms'un deposudur** (forms-backend Fatih'in); Forms taşıyana kadar e-skylab'da durur.\n\n**Hedef adlar (ADR-0071 eki 2026-12-04).** Bugün Forms `source` `/forms`, `type` `forms.response.created`, `dataschema` `urn:skylab:schema:forms.response.created:1` yayımlıyor. Hedef: `source` `https://forms.yildizskylab.com` (mutlak URI), `type` `com.yildizskylab.forms.response.created` (ters DNS), `dataschema` `tag:yildizskylab.com,2026:schema:forms.response.created:1`. Routing key değişmez. core iki adı da okur; Forms'un yayını core'un iki adı okuyan sürümünden sonra çıkar.\n\nKapsam dışı (ADR-0075, core henüz okumuyor; Forms yayımlarsa bu belgeye eklenir): `forms.workflow_run.reopened`, `forms.attempt.updated`.",
+    "contact": {
+      "name": "SKY LAB",
+      "url": "https://github.com/skylab-kulubu/e-skylab"
+    }
+  },
+  "defaultContentType": "application/cloudevents+json",
+  "servers": {
+    "production": {
+      "host": "{host}:5672",
+      "protocol": "amqp",
+      "protocolVersion": "0.9.1",
+      "pathname": "/skylab",
+      "title": "Production RabbitMQ",
+      "description": "Ortamın events iç ağındaki RabbitMQ 4.x, vhost `skylab`; Forms'un kullanıcısı yalnız `forms.events`'e `forms.` önekli routing key'le yazar, hiçbir şey kurmaz (ADR-0071 karar 7).",
+      "variables": {
+        "host": {
+          "description": "RabbitMQ'nun events ağındaki servis adı."
+        }
+      }
+    }
+  },
+  "channels": {
+    "response_created": {
+      "address": "forms.response.created",
+      "title": "forms.response.created",
+      "description": "Routing key `forms.response.created` = türün `com.yildizskylab.` öneksiz hâli. Yönlendirilemeyen mesaj `unrouted` alternate exchange'ine düşer (policy `events`).",
+      "messages": {
+        "formsResponseCreated": {
+          "$ref": "#/components/messages/FormsResponseCreated"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "forms.events",
+            "type": "topic",
+            "durable": true,
+            "autoDelete": false,
+            "vhost": "skylab"
+          },
+          "bindingVersion": "0.3.0",
+          "x-alternate-exchange": "unrouted"
+        }
+      }
+    },
+    "response_status_changed": {
+      "address": "forms.response.status_changed",
+      "title": "forms.response.status_changed",
+      "description": "Routing key `forms.response.status_changed` = türün `com.yildizskylab.` öneksiz hâli. Yönlendirilemeyen mesaj `unrouted` alternate exchange'ine düşer (policy `events`).",
+      "messages": {
+        "formsResponseStatusChanged": {
+          "$ref": "#/components/messages/FormsResponseStatusChanged"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "forms.events",
+            "type": "topic",
+            "durable": true,
+            "autoDelete": false,
+            "vhost": "skylab"
+          },
+          "bindingVersion": "0.3.0",
+          "x-alternate-exchange": "unrouted"
+        }
+      }
+    },
+    "form_updated": {
+      "address": "forms.form.updated",
+      "title": "forms.form.updated",
+      "description": "Routing key `forms.form.updated` = türün `com.yildizskylab.` öneksiz hâli. Yönlendirilemeyen mesaj `unrouted` alternate exchange'ine düşer (policy `events`).",
+      "messages": {
+        "formsFormUpdated": {
+          "$ref": "#/components/messages/FormsFormUpdated"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "forms.events",
+            "type": "topic",
+            "durable": true,
+            "autoDelete": false,
+            "vhost": "skylab"
+          },
+          "bindingVersion": "0.3.0",
+          "x-alternate-exchange": "unrouted"
+        }
+      }
+    }
+  },
+  "operations": {
+    "publishFormsResponseCreated": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/response_created"
+      },
+      "summary": "Cevap ilk kez teslim sayıldı: yeni gönderim ya da ekibin kabul ettiği geçici cevap.",
+      "messages": [
+        {
+          "$ref": "#/channels/response_created/messages/formsResponseCreated"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "deliveryMode": 2,
+          "mandatory": false,
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "publishFormsResponseStatusChanged": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/response_status_changed"
+      },
+      "summary": "Cevabın durumu değişti (onay, ret, geri gönderme).",
+      "messages": [
+        {
+          "$ref": "#/channels/response_status_changed/messages/formsResponseStatusChanged"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "deliveryMode": 2,
+          "mandatory": false,
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "publishFormsFormUpdated": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/form_updated"
+      },
+      "summary": "Formun durumu (open, closed, deleted) ya da kapanış anı değişti.",
+      "messages": [
+        {
+          "$ref": "#/channels/form_updated/messages/formsFormUpdated"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "deliveryMode": 2,
+          "mandatory": false,
+          "bindingVersion": "0.3.0"
+        }
+      }
+    }
+  },
+  "components": {
+    "messages": {
+      "FormsResponseCreated": {
+        "name": "FormsResponseCreated",
+        "title": "com.yildizskylab.forms.response.created",
+        "summary": "Cevap ilk kez teslim sayıldı: yeni gönderim ya da ekibin kabul ettiği geçici cevap.",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "$ref": "#/components/schemas/FormsResponseCreatedEvent"
+        },
+        "correlationId": {
+          "description": "CloudEvents `id`: giden kutusu satırının kimliği, AMQP `message-id` de aynı.",
+          "location": "$message.payload#/id"
+        },
+        "bindings": {
+          "amqp": {
+            "messageType": "com.yildizskylab.forms.response.created",
+            "bindingVersion": "0.3.0"
+          }
+        },
+        "examples": [
+          {
+            "name": "response.created",
+            "summary": "Yapılı kip (structured)",
+            "payload": {
+              "specversion": "1.0",
+              "id": "0192f0c4-1111-7000-8000-000000000001",
+              "source": "https://forms.yildizskylab.com",
+              "type": "com.yildizskylab.forms.response.created",
+              "time": "2026-12-04T12:00:00Z",
+              "datacontenttype": "application/json",
+              "dataschema": "tag:yildizskylab.com,2026:schema:forms.response.created:1",
+              "data": {
+                "formId": "3f2a9c1e-7b4d-4e8a-9c2f-1d6b8e0a5c47",
+                "responseId": "8e1d4b7a-2c9f-4a3e-b6d1-0f5c7e2a9b38",
+                "status": "accepted",
+                "userId": "0d4a6b2e-3c1f-4e8a-9b7d-2f5c8e1a6d30",
+                "hasGuest": false,
+                "submittedAt": "2026-12-04T11:59:58Z",
+                "hiddenFields": {
+                  "davet": "abc_DEF-123"
+                },
+                "version": "2026-12-04T11:59:58.123456Z"
+              },
+              "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+            }
+          }
+        ]
+      },
+      "FormsResponseStatusChanged": {
+        "name": "FormsResponseStatusChanged",
+        "title": "com.yildizskylab.forms.response.status_changed",
+        "summary": "Cevabın durumu değişti (onay, ret, geri gönderme).",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "$ref": "#/components/schemas/FormsResponseStatusChangedEvent"
+        },
+        "correlationId": {
+          "description": "CloudEvents `id`: giden kutusu satırının kimliği, AMQP `message-id` de aynı.",
+          "location": "$message.payload#/id"
+        },
+        "bindings": {
+          "amqp": {
+            "messageType": "com.yildizskylab.forms.response.status_changed",
+            "bindingVersion": "0.3.0"
+          }
+        },
+        "examples": [
+          {
+            "name": "response.status_changed",
+            "summary": "Yapılı kip (structured)",
+            "payload": {
+              "specversion": "1.0",
+              "id": "0192f0c4-1111-7000-8000-000000000002",
+              "source": "https://forms.yildizskylab.com",
+              "type": "com.yildizskylab.forms.response.status_changed",
+              "time": "2026-12-04T12:00:00Z",
+              "datacontenttype": "application/json",
+              "dataschema": "tag:yildizskylab.com,2026:schema:forms.response.status_changed:1",
+              "data": {
+                "formId": "3f2a9c1e-7b4d-4e8a-9c2f-1d6b8e0a5c47",
+                "responseId": "8e1d4b7a-2c9f-4a3e-b6d1-0f5c7e2a9b38",
+                "status": "declined",
+                "userId": null,
+                "version": "2026-12-04T12:00:00.5Z"
+              }
+            }
+          }
+        ]
+      },
+      "FormsFormUpdated": {
+        "name": "FormsFormUpdated",
+        "title": "com.yildizskylab.forms.form.updated",
+        "summary": "Formun durumu (open, closed, deleted) ya da kapanış anı değişti.",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "$ref": "#/components/schemas/FormsFormUpdatedEvent"
+        },
+        "correlationId": {
+          "description": "CloudEvents `id`: giden kutusu satırının kimliği, AMQP `message-id` de aynı.",
+          "location": "$message.payload#/id"
+        },
+        "bindings": {
+          "amqp": {
+            "messageType": "com.yildizskylab.forms.form.updated",
+            "bindingVersion": "0.3.0"
+          }
+        },
+        "examples": [
+          {
+            "name": "form.updated",
+            "summary": "Yapılı kip (structured)",
+            "payload": {
+              "specversion": "1.0",
+              "id": "0192f0c4-1111-7000-8000-000000000003",
+              "source": "https://forms.yildizskylab.com",
+              "type": "com.yildizskylab.forms.form.updated",
+              "time": "2026-12-04T12:00:00Z",
+              "datacontenttype": "application/json",
+              "dataschema": "tag:yildizskylab.com,2026:schema:forms.form.updated:1",
+              "data": {
+                "formId": "3f2a9c1e-7b4d-4e8a-9c2f-1d6b8e0a5c47",
+                "status": "closed",
+                "closesAt": "2026-12-04T12:00:00Z",
+                "version": "2026-12-04T12:00:00Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "schemas": {
+      "FormsResponseCreatedEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type",
+          "time",
+          "datacontenttype",
+          "dataschema",
+          "data"
+        ],
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "const": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071 karar 5)."
+          },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "const": "https://forms.yildizskylab.com"
+          },
+          "type": {
+            "type": "string",
+            "const": "com.yildizskylab.forms.response.created"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "datacontenttype": {
+            "type": "string",
+            "const": "application/json"
+          },
+          "dataschema": {
+            "type": "string",
+            "format": "uri",
+            "const": "tag:yildizskylab.com,2026:schema:forms.response.created:1"
+          },
+          "traceparent": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+            "description": "İsteğe bağlı CloudEvents Distributed Tracing uzantısı (ADR-0071 eki 2026-10-26)."
+          },
+          "data": {
+            "$ref": "#/components/schemas/FormsResponseCreatedData"
+          }
+        }
+      },
+      "FormsResponseCreatedData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "formId",
+          "responseId",
+          "status",
+          "userId",
+          "hasGuest",
+          "submittedAt",
+          "hiddenFields",
+          "version"
+        ],
+        "properties": {
+          "formId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "responseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "pending",
+              "declined"
+            ]
+          },
+          "userId": {
+            "description": "Giriş yapmış kişinin Keycloak `sub`'ı; misafirde null.",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasGuest": {
+            "type": "boolean",
+            "description": "Adlı misafir cevabı: core adı Forms'un tek cevap ucundan okur (claim check, ADR-0071 karar 11)."
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hiddenFields": {
+            "type": "object",
+            "description": "Gizli alanlar; yalnız kısa kodlar (ADR-0071 karar 5).",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,100}$"
+            }
+          },
+          "version": {
+            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071 karar 5).",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          }
+        }
+      },
+      "FormsResponseStatusChangedEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type",
+          "time",
+          "datacontenttype",
+          "dataschema",
+          "data"
+        ],
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "const": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071 karar 5)."
+          },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "const": "https://forms.yildizskylab.com"
+          },
+          "type": {
+            "type": "string",
+            "const": "com.yildizskylab.forms.response.status_changed"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "datacontenttype": {
+            "type": "string",
+            "const": "application/json"
+          },
+          "dataschema": {
+            "type": "string",
+            "format": "uri",
+            "const": "tag:yildizskylab.com,2026:schema:forms.response.status_changed:1"
+          },
+          "traceparent": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+            "description": "İsteğe bağlı CloudEvents Distributed Tracing uzantısı (ADR-0071 eki 2026-10-26)."
+          },
+          "data": {
+            "$ref": "#/components/schemas/FormsResponseStatusChangedData"
+          }
+        }
+      },
+      "FormsResponseStatusChangedData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "formId",
+          "responseId",
+          "status",
+          "userId",
+          "version"
+        ],
+        "properties": {
+          "formId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "responseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "pending",
+              "declined"
+            ]
+          },
+          "userId": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071 karar 5).",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          }
+        }
+      },
+      "FormsFormUpdatedEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type",
+          "time",
+          "datacontenttype",
+          "dataschema",
+          "data"
+        ],
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "const": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071 karar 5)."
+          },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "const": "https://forms.yildizskylab.com"
+          },
+          "type": {
+            "type": "string",
+            "const": "com.yildizskylab.forms.form.updated"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "datacontenttype": {
+            "type": "string",
+            "const": "application/json"
+          },
+          "dataschema": {
+            "type": "string",
+            "format": "uri",
+            "const": "tag:yildizskylab.com,2026:schema:forms.form.updated:1"
+          },
+          "traceparent": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+            "description": "İsteğe bağlı CloudEvents Distributed Tracing uzantısı (ADR-0071 eki 2026-10-26)."
+          },
+          "data": {
+            "$ref": "#/components/schemas/FormsFormUpdatedData"
+          }
+        }
+      },
+      "FormsFormUpdatedData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "formId",
+          "status",
+          "closesAt",
+          "version"
+        ],
+        "properties": {
+          "formId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "deleted"
+            ]
+          },
+          "closesAt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071 karar 5).",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
