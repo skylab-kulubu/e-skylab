@@ -10,6 +10,8 @@ _Güncelleme (2026-12-04): Olay kataloğu makinece okunur (AsyncAPI) ve CI'da de
 
 _Güncelleme (2026-12-04): Karar 6'daki "birkaç denemeden sonra DLQ" adımı değişti: geçici hata artık broker'daki bekleme kuyruklarıyla gecikmeli yeniden denenir, sapma 5 kapandı. Karar 7 tüketici için genişledi: tüketicinin kullanıcısı kendi yeniden deneme exchange'ine yazar. Ayrıntı aşağıdaki ekte._
 
+_Güncelleme (2026-12-04): Karar 2 (komutlar HTTP kalır) ve sapma 9'a bir istisna: SkyMail'in takma ad komutları Exchange işçisine RabbitMQ'dan gider ve adres taşımaz (claim check); sonucu olaydır. Ayrıntı ADR-0104'te._
+
 _Güncelleme (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar; Keycloak'ın `GROUP_MEMBERSHIP` olayı seçilen türlere girer. Ayrıntı en alttaki ekte._
 
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
