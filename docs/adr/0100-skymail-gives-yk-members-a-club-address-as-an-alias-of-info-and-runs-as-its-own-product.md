@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-12-03): YK kulüp adresini herhangi bir üyeye verebilir; etkin adres kişinin hesabına salt okur **Club e-mail** olarak yazılır ve girişte kullanılır, hesap postaları oraya gitmez. Aşağıdaki ekle değişenler: karar 2'deki "Her YK üyesine bir Club address verilir" cümlesi ve "girişte ve hesap postalarında kullanılmaz" cümlesinin yalnız giriş kısmı (hesap postası kısmı aynen kalır); karar 3'ün başlığındaki "kaynak YK grubudur" ile maddelerindeki "Yalnız YK altındaki kişiye adres atanır", "YK üye listesi" (artık `UYELER` üye listesi) ve "Kişi YK'dan çıkınca (gece denetimi) adres bırakılır" (YK'dan çıkışta YK'ya sorulur; üyelikten çıkış ve hesap silme bırakır); karar 6'daki "`skymail:use` sahibi yalnız kendi adresinin iletilerini görür" (etkin adres sahibi görür) ve DK'nın okuduğu "her YK üyesinin kişisel görünümü" (artık her adres sahibininki). Ayrıntı aşağıdaki ekte._
 
+_Güncelleme (2026-12-04): Üyelikten ve YK'dan çıkış SkyMail'e core'un `core.events` olayıyla gelir; denetim güvenlik ağı olarak kalır. Ayrıntı en alttaki ekte._
+
 YK üyeleri kulüp adına dışarıyla yazışıyor (sponsor, okul, etkinlik ortakları), ama kişisel bir `@yildizskylab.com` adresleri yok. Kulübün genel adresi `info@yildizskylab.com` kutusudur.
 
 Exchange bir kutuya birden çok adres (takma ad, `proxyAddresses`) tanımlamaya izin verir. Kiracı geneli `SendFromAliasEnabled` açıkken takma ada gelen postada takma ad korunur ve kutu takma addan gönderebilir. Microsoft Graph ile takma addan gönderme belgede yok. Kiracıda 2026-11-24'te yapılan deneme:
@@ -157,3 +159,20 @@ Karşılaştırılan: Microsoft Entra ID, Google Workspace.
 ## Ek (2026-12-03): üye okuma uçları `/v1`'dedir (ADR-0101)
 
 - YK üye listesi ve üye çözümü core'un `GET /v1/members/yk` ve `POST /v1/members/resolve` uçlarından, SkyMail'in servis hesabının `members:read` rolüyle okunur; kişinin token'ı reddedilir.
+
+## Ek (2026-12-04): üyelik değişikliği SkyMail'e core'un olayıyla gelir
+
+Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3; ADR-0071 eki 2026-12-04). Ek 2026-12-03 k.8'in kuralları aynen geçerlidir: kulüpten çıkış adresi bırakır, YK'dan çıkış YK'ya sorulur, silme sürerken adrese dokunulmaz, hesap silme Erasure command'la bırakır. Değişen, değişikliğin SkyMail'e nasıl ulaştığıdır.
+
+1. **Değişiklik olayla gelir.** SkyMail `skymail.core` kuyruğundan core'un `core.member.*`, `core.yk.*` ve `core.account.*` olaylarını okur. Olayın kişisinin etkin adresi yoksa olayla SkyMail'in işi yoktur. Varsa SkyMail o kişiyi core'a sorar (`POST /v1/members/resolve`) ve k.8'in kuralını yalnız ona uygular. Bu, denetimin bir kişi için yaptığının aynısıdır; olayın türüne değil core'un o anki cevabına bakılır.
+2. **Denetim güvenlik ağıdır.** Saatlik denetim kalır: kaybolan ya da geciken olayı ve ilk açılıştan önceki farkları o kapatır. Denetimin kendi toplu bırakma freni değişmez.
+3. **Olayla gelen bırakmalar da frenlenir.** Olay yolu da Entra'nın "accidental deletions" eşiğine uyar. Bir saatte olayla yapılan bırakma, denetimin sınırını (en az 5, etkin adres sahiplerinin %10'u) geçerse fazlası yapılmaz ve uyarı verilir. O kişiler bir sonraki denetime kalır, denetim de kendi freniyle karar verir.
+4. **Kuyruk ve kullanıcı.** SkyMail yalnız kendi kuyruğunu okur. Olay yayımlamaz ve kuyruk kuramaz. Tüketici elle ack verir, olay kimliğini yan etkiyle aynı işlemde kaydeder ve geçici hatada gecikmeli yeniden dener (ADR-0071 karar 6 ve sapma 5'i kapatan ek).
+
+**Sonuçlar:**
+- Kulüpten çıkan kişinin adresi, "Benim postalarım" erişimi ve hesaptaki Club e-mail'i saatler değil saniyeler içinde kalkar. YK'dan çıkış sorusu da hemen açılır.
+- SkyMail'in RabbitMQ'ya ilk bağlantısıdır: ortam satırları (OpenBao referansları), `sky-lab-<ortam>-events` ağı ve rotatorda `skymail` çifti gerekir.
+
+**Endüstri uygulamasıyla karşılaştırma.** Uyan: Microsoft Entra provisioning değişikliği artımlı döngüyle ve periyodik tam turla birlikte uygular, toplu silmeyi bir eşikle durdurur. Microsoft Graph'ın grup üyeliği bildirimi yalnız kimlik taşır, uygulama kaynağı okur. Sapma yok.
+
+**Kaynaklar:** Microsoft Entra, how provisioning works: https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works · Microsoft Entra, accidental deletions: https://learn.microsoft.com/en-us/entra/identity/app-provisioning/accidental-deletions · Microsoft Graph, change notifications: https://learn.microsoft.com/en-us/graph/change-notifications-overview
