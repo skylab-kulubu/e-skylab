@@ -72,23 +72,35 @@ SHOULD, broker bağlantısında TLS ve alan verisinin şifrelenmesi (ADR-0071 ek
   1. belge resmi AsyncAPI ayrıştırıcısıyla (`@asyncapi/parser`; hata = kırmızı),
   2. her mesajın örneği var ve örnek başlık ve gövde şemasına uyar (ajv),
   3. her örnek yukarıdaki zarf kuralına uyar.
-  4. olayın `dataschema`'sı verinin JSON Schema'sının `$id`'sidir.
+  4. gönderilen olayın `dataschema`'sı verinin JSON Schema'sının `$id`'sidir;
+     tüketicinin şeması `$id` taşımaz,
+  5. ikili kipte her öznitelik başlığı 256 baytın altındadır (RabbitMQ daha
+     uzun 0-9-1 dizesini AMQP 1.0'a `binary` olarak verir).
+- Denetleyici burada kanoniktir; Dependabot yalnız bunu izler, ürün kopyaları
+  onunla birlikte bayt bayt güncellenir (gece işi denetler). ADR-0064'ün
+  Dependabot kuralı skylcn-ui bağımlılıkları içindir, CI araçları dışındadır.
 - Üretici testi örnekleri kendi koduyla birebir üretir (Keycloak
   `AsyncApiContractTest`). Belge, kod ve test aynı PR'da değişir.
 
 ## Tüketici sözleşmeleri (consumer-driven)
 
 - Tüketicinin `receive` şeması onun sözleşmesidir. [`contracts.json`](contracts.json)
-  hangi yayıncı belgesinin hangi tüketici belgesine gittiğini sabit ref'leriyle
-  yazar; [`tools/asyncapi/contracts.cjs`](../../tools/asyncapi/contracts.cjs)
-  her yayıncı örneğini, türü aynı olan tüketici mesajının başlık ve gövde
-  şemasına karşı doğrular. Her e-skylab PR'ında, her gece ve elle koşar
-  (`.github/workflows/events.yml`); gece koşusu, yayıncının ya da tüketicinin
-  main'i sabit ref'ten ilerlemişse de kırmızıdır (ref güncellenir, yeniden
-  denenir).
+  hangi yayıncı belgesinin hangi tüketici belgesine gittiğini depo + yol +
+  SHA-256 ile yazar; [`tools/asyncapi/contracts.cjs`](../../tools/asyncapi/contracts.cjs)
+  iki yönü denetler: yayıncı örneği türü aynı olan tüketici mesajının başlık ve
+  gövde şemasına, tüketici örneği yayıncının send şemasına (enum daraltma
+  yakalanır). Belgeler deposunun main'inden okunur; özet farklıysa kırmızı,
+  dosya henüz yoksa uyarı. Her e-skylab PR'ında, her gece ve elle koşar
+  (`.github/workflows/events.yml`); gece koşusu ayrıca tüketicinin yayıncı
+  kopyalarının özetini yayıncının main'iyle ve ürünlerdeki denetleyici
+  kopyalarını bu depoyla karşılaştırır.
+- **Yayıncının PR'ı** (can-i-deploy): `uses: skylab-kulubu/e-skylab/.github/actions/event-contract@<sha>`
+  (`producer`, `document`) ya da `events.yml`'i `workflow_call` ile; aday
+  belge tüketicilerin main'deki şemalarına karşı iki yönde. Keycloak'ın
+  `static` işi bunu yapar.
 - Tüketicinin çözücü testi yayıncı belgelerinin kopyasıyla koşar (core:
   `contracts/`, `TestProducerExamplesAreReadByCore`); core'un CI'ı kopyanın
-  manifestteki ref'teki üst kaynakla bayt bayt aynı olduğunu denetler.
+  özetini manifestteki SHA-256 ile çevrimdışı karşılaştırır.
 - Neden Pact değil: Pact'ın mesaj sözleşmesi bir broker hizmeti ve her dile
   (Java, Go, .NET) kütüphane ister. Şema ve örnek zaten AsyncAPI belgesinde;
   aynı "tüketicinin beklediğini yayıncı karşılıyor mu" sorusu ek hizmetsiz
