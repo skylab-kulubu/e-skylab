@@ -530,9 +530,6 @@
           "name": "skynotify:system-mails:read"
         },
         {
-          "name": "skynotify:mails:tracking:read"
-        },
-        {
           "name": "skynotify:audit:read"
         },
         {
@@ -592,7 +589,6 @@
           "skynotify:mails:write",
           "skynotify:mails:send",
           "skynotify:system-mails:read",
-          "skynotify:mails:tracking:read",
           "skynotify:suppressions:manage",
           "skynotify:unsubscribes:reactivate"
         ]
@@ -628,7 +624,6 @@
               "skynotify:mails:write",
               "skynotify:mails:send",
               "skynotify:system-mails:read",
-              "skynotify:mails:tracking:read",
               "skynotify:suppressions:manage",
               "skynotify:unsubscribes:reactivate",
               "skynotify:mails:approve"
@@ -650,7 +645,6 @@
               "skynotify:access",
               "skynotify:mails:read",
               "skynotify:system-mails:read",
-              "skynotify:mails:tracking:read",
               "skynotify:audit:read"
             ]
           }

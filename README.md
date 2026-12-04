@@ -33,6 +33,7 @@ deposundadır; bu depo ürünler arasındaki ortak sözleşmeyi tutar.
 | Bir kararın gerekçesi | [Mimari kararlar (ADR)](docs/adr/README.md) |
 | Servisler arası olaylar ve sözleşmeleri | [Olay kataloğu](docs/events/README.md) |
 | HTTP API'leri | API belge sayfası, `api.yildizskylab.com` kökünde (ADR 0102, hazırlanıyor) |
+| Yönetim panelinin kapsamı ve bilinen eksikleri | [Admin panel boşluk raporu](docs/admin-panel-gap-report.md) |
 | Platformu kendi bilgisayarında kurmak | [Hızlı kurulum](deploy/quickstart/README.md) |
 | Katkı vermek, ADR yazmak | [Katkı rehberi](CONTRIBUTING.md) |
 | Güvenlik açığı bildirmek | [Kuruluşun güvenlik politikası](https://github.com/skylab-kulubu/.github/blob/main/SECURITY.md) |

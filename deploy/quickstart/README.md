@@ -74,6 +74,16 @@ realm'i kurmasıyla birkaç dakika sürer.
    "healthy" olunca hazırdır. `account-center-migrate` şemayı kurup "exited (0)" durumunda kalır; bu
    beklenir.
 
+4. **Sına** (isteğe bağlı; `curl` ve `jq` gerekir). Depo kökünde:
+
+   ```bash
+   bash deploy/quickstart/sinama/uctan-uca.sh
+   ```
+
+   Sağlık uçlarını, yerel CA ile HTTPS'i, realm'i, hesap merkezi girişinin Keycloak'a gidişini ve
+   SkyNotify'ın Mailpit'e posta gönderişini sınar. Aynı betik GitHub Actions'ta haftada bir ve bu
+   klasör değişince koşar (`.github/workflows/quickstart.yml`), orada tarayıcıyla giriş de yapılır.
+
 ## Adresler
 
 Hepsi `https://` ve yalnız bu bilgisayardan erişilir. Konteynerler de aynı adresleri kullanır (ters
