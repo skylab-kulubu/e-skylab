@@ -34,9 +34,7 @@ on:
         type: string
         default: production latest
 
-permissions:
-  contents: read
-
+# İzinler yalnız iş düzeyinde: çağıran, işlerin istediğinden fazlasını vermek zorunda kalmaz.
 jobs:
   hazirlik:
     runs-on: ubuntu-24.04

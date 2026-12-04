@@ -105,9 +105,7 @@ on:
         description: derle | terfi
         value: ${{ jobs.hazirlik.outputs.kip }}
 
-permissions:
-  contents: read
-
+# İzinler yalnız iş düzeyinde: çağıran, işlerin istediğinden fazlasını vermek zorunda kalmaz.
 jobs:
   hazirlik:
     runs-on: ubuntu-24.04
@@ -381,8 +379,8 @@ jobs:
           done <<<"$ETIKETLER"
           echo "digest=sha256:$digest" >>"$GITHUB_OUTPUT"
           {
-            echo "Derlendi ve basıldı: \`$IMAJ@sha256:$digest\` ($var; SBOM, provenance)"
-            sed 's/^/- `/; s/$/`/' <<<"$ETIKETLER"
+            echo "Derlendi ve basıldı: $IMAJ@sha256:$digest ($var; SBOM, provenance)"
+            while IFS= read -r e; do echo "- $e"; done <<<"$ETIKETLER"
           } >>"$GITHUB_STEP_SUMMARY"
 
   terfi:
@@ -430,8 +428,8 @@ jobs:
           [[ $var == "$bek" ]] || echo "::warning::Terfi edilen imajın platformları $var (beklenen $bek); test edilen bayt olduğu gibi taşındı."
           echo "digest=sha256:$digest" >>"$GITHUB_OUTPUT"
           {
-            echo "Terfi etti, yeniden derlenmedi: \`$KAYNAK\` (sha256:$digest; $var)"
-            sed 's/^/- `/; s/$/`/' <<<"$ETIKETLER"
+            echo "Terfi etti, yeniden derlenmedi: $KAYNAK (sha256:$digest; $var)"
+            while IFS= read -r e; do echo "- $e"; done <<<"$ETIKETLER"
           } >>"$GITHUB_STEP_SUMMARY"
 
   tara:
