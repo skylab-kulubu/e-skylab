@@ -295,9 +295,18 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
    | `core.yk.joined` | Kişi bir YK kökünün ağacına girer. |
    | `core.yk.left` | Kişi hiçbir YK kökünün ağacında kalmaz. |
    | `core.account.erasure_started` | core kişinin hesap silmesini başlattı (ADR-0051). Silme isteği geri alınmaz. |
+   | `core.account.disabled` | core'un kaydettiği kişinin (Member, YK) hesabı Keycloak'ta kapatıldı (`enabled` false). |
+   | `core.account.enabled` | core'un kapalı kaydettiği hesap yeniden açıldı. |
 
    - Member ve YK, core'un üye okuma ucunun (`POST /v1/members/resolve`, ADR-0100 eki 2026-12-03) tanımıdır. YK, Privileged köklerinden son parçası `YK` olanlardır.
    - Silme sürerken kişi için `core.member.*` ve `core.yk.*` yayımlanmaz. Silme bitince de olay yoktur: servislere giden yol Erasure command'dır (ADR-0051).
+   - **Hesabın kapanıp açılması (2026-12-04, sonradan eklendi).** Kalıp Microsoft Entra'nın sürekli erişim değerlendirmesidir (CAE): kaynak "kullanıcı devre dışı" kritik olayını hemen yayımlar, kaynak sunucu token ömrünü beklemeden reddeder; periyodik karşılaştırma güvenlik ağıdır. Servisler token'ı yerelde doğruladığı için kapatılan hesap, elindeki access token süresi dolana dek (en çok 300 sn) geçerdi.
+     - Yalnız core'un kaydettiği kişi için (karar 6'daki satır): ilişkisi olmayan hesap için olay yok. Satırı olmayan kişi "açık" sayılır; kapalı hesapla ilk kez kaydedilen kişi `core.member.joined` ile birlikte `core.account.disabled` alır.
+     - `core.account.disabled` yalnız satırı kalan kişiye gider. `core.account.enabled`, kapalı kaydedilmiş hesap açılınca her zaman gider, kişi aynı anda ilişkisini bıraksa da: tüketicinin engeli geride kalmaz.
+     - Silme sürerken ikisi de yayımlanmaz: silme hesabı zaten kapatır (ADR-0051), `core.account.erasure_started` yerini tutar.
+     - Keycloak'ın geçici kilidi (brute force) kapsam dışıdır: hesap `enabled` kalır, token zaten verilmez.
+     - Kaynak karar 6'daki yollardır: Keycloak'ın admin `USER` olayı (konsol, kcadm, Admin REST), core'un kendi açma/kapama yazımı (önce ve sonra kalıcı işaret) ve saatlik tur (Group üye listesi `enabled`'ı taşır; kaçan olayı ve kalıcı kilidi yakalar).
+     - Olay ipucudur (madde 4): tüketici core'a sorar, karar o anki cevaptır; sıra önemsizdir.
    - Yeni tür eklemek ya da bir türün anlamını değiştirmek bu ADR'a ek ister. Alan eklemek şema sürümünü değiştirmez, alan çıkarmak ya da anlamını değiştirmek sürümü artırır.
 3. **Zarf.** Karar 5 ve CloudEvents kuralı (olay kataloğu eki, 2026-12-04) geçerlidir. CloudEvents 1.0 yapılı JSON: `source` `https://api.yildizskylab.com` (core'un sabit, mutlak URI'si; ortama göre değişmez); `type` ters DNS (`com.yildizskylab.core.member.joined`), routing key bunun öneksiz hâli; `id` giden kutusu satırının kimliği, yeniden yayımda değişmez; `time` değişikliğin kaydedildiği an, UTC; `dataschema` `tag:yildizskylab.com,2026:schema:<routing key>:1` (RFC 4151 tag URI, son sayı şema sürümü). AMQP özellikleri: `delivery-mode 2`, `content-type application/cloudevents+json`, `message-id` = `id`, `type` = CloudEvents türü, `app-id` `core`. Gövde en çok 64 KiB'dır. Olayı doğuran isteğin izi varsa `traceparent` yazılır (ek 2026-10-26). Sözleşme core'un `asyncapi.json`'unda `send` olarak durur (katalog eki).
 4. **En az veri: bildirim ve sorgu.** `data` yalnız `{"sub": "<Keycloak sub>", "version": <sayı>}`'dır. Ad, e-posta, Group yolu ve kulüp adresi olayda yoktur. Hangi ilişkinin değiştiğini türün kendisi söyler. Kişi hakkında karar veren tüketici o anki durumu core'un üye okuma ucundan sorar (`members:read`, ADR-0101). Olay bir ipucudur, karar taze okumayla verilir. Bu, Microsoft Graph'ın temel değişiklik bildiriminin kalıbıdır: bildirimde yalnız kimlik vardır, uygulama kaynağı okur.
@@ -327,7 +336,8 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
 **Sonuçlar:**
 - Karar 1: `core.events` açıldı, `skymail.events` hâlâ yoktur.
 - Ek 2026-10-26: `GROUP_MEMBERSHIP` artık seçilen türlerdendir. Sağlayıcının süzgeci (e-skylab-keycloak) ve `core.keycloak` bağı değişir; bağ ops topolojisiyle (ilk adım) sağlayıcıdan önce kurulur, sağlayıcı bu türü yayımlayana dek boş ve zararsızdır.
-- core: giden kutusu, yayıncı, kişi ilişki kaydı, yeniden okuma işaretleri, saatlik tur ve metrikler (`docs/core-events.md`).
+- core: giden kutusu, yayıncı, kişi ilişki kaydı, yeniden okuma işaretleri, saatlik tur ve metrikler (`docs/core-events.md`). Hesabın kapanıp açılması: `member_states.disabled` (core-backend#555).
+- SkyMail: `core.account.disabled|enabled`'da kişiyi core'a sorup `/v1` kapısında engeller ya da engelini kaldırır; silme engeli kalıcıdır ve onu ezer (skymail-backend#36). Yeni bağ gerekmez: `skymail.core` `core.account.*`'a bağlıdır (madde 8).
 - ops: topoloji (`core.events`; `skymail.core`, DLQ'su ve yeniden deneme kuyruğu; bağlar, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı dahil), kullanıcılar (core'a `core.events` yazma izni, `skymail` çifti ve rotator sınıfı) ve izleme (giden kutusu yaşı).
 - ADR-0062: yeni satırlar. ADR-0100 ek k.8: değişiklik olayla gelir, denetim güvenlik ağıdır.
 - **Açılış sırası:** ops topolojisi ve kullanıcıları (exchange, izinler, SkyMail kullanıcısı, `skymail.core` ve bağları, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı; bağ sağlayıcı yayımlayana dek boştur) → core (anahtar kapalı) → SkyMail tüketicisi → core anahtarı açık (ilk tur, olay yok) → `GROUP_MEMBERSHIP` yayımlayan Keycloak sağlayıcısı. Böylece ilk olay geldiğinde kuyruğun tüketicisi vardır; `unrouted` ve tüketicisiz kuyruk uyarısı çalmaz.

@@ -9,11 +9,11 @@
   "producers": [
     { "name": "keycloak", "repo": "skylab-kulubu/e-skylab-keycloak", "path": "rabbitmq-provider/asyncapi.json", "sha256": "9e17af31ff0bd07510834dd536a7f7a0dd9f8777fdf1305f2d2d92a6425b25e3" },
     { "name": "forms", "local": true, "path": "docs/events/forms.asyncapi.json" },
-    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "78534ed69bfd1ae8a1437d4d1cd29491afddcf3dc2e86740d34a7cf766e20bc8" }
+    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "0b2c88bf63ed5074d91b3177b062147a283d9997b1808c98026cfa12fc5543fd" }
   ],
   "consumers": [
-    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "78534ed69bfd1ae8a1437d4d1cd29491afddcf3dc2e86740d34a7cf766e20bc8", "copies": "contracts/producers.json", "receives": ["keycloak", "forms"] },
-    { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "b06a562f8796050e8aa239f38c60c2f86d72b0c90f358ac26161b507c109a62e", "copies": "contracts/producers.json", "receives": ["core"] }
+    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "0b2c88bf63ed5074d91b3177b062147a283d9997b1808c98026cfa12fc5543fd", "copies": "contracts/producers.json", "receives": ["keycloak", "forms"] },
+    { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "596ed0ad0008885cc5a846b0a163819193d961831d73eceb022c81c5a183d840", "copies": "contracts/producers.json", "receives": ["core"] }
   ],
   "toolCopies": [
     { "repo": "skylab-kulubu/e-skylab-keycloak", "path": "tests/asyncapi" },
