@@ -198,7 +198,7 @@ Kaynaklar: LinkedIn https://engineering.linkedin.com/blog/2018/03/air-traffic-co
 
 Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sektörle tam uyumlu olur; zorunlu olmayan sapma kalmaz. SkyMail kulüpten ve YK'dan çıkışı bugün core'u yoklayarak öğreniyor (ADR-0100 ek k.8). Sektörde bu bir değişiklik bildirimidir, periyodik uzlaştırma yalnız güvenlik ağıdır. Üyeliği core yönetir (karar 3), bu yüzden değişikliği de core yayımlar. Karar 1–16 ve önceki ekler aynen geçerlidir; karar 1'deki `core.events` bu ekle açılır.
 
-1. **Exchange.** `core.events`, topic ve durable; routing key olay türünün `com.yildizskylab.` öneksiz hâlidir (`core.member.joined`). Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar; başka bir yayıncının exchange'ine yazamaz. Okuma izni değişmez (`^core\.[a-z]+$`), configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
+1. **Exchange.** `core.events`, topic ve durable; routing key olay türünün `com.yildizskylab.` öneksiz hâlidir (`core.member.joined`). Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar (yazma izni `^core\.(events|retry)$`); başka bir yayıncının exchange'ine yazamaz. Okuma izni yalnız tükettiği iki kuyruktur (`^core\.(forms|keycloak)$`, ops `users.json` ile aynı); configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
 2. **Olay türleri (şema sürümü 1).**
 
    | Tür | Ne zaman |
@@ -239,11 +239,11 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
 
 **Sonuçlar:**
 - Karar 1: `core.events` açıldı, `skymail.events` hâlâ yoktur.
-- Ek 2026-10-26: `GROUP_MEMBERSHIP` artık seçilen türlerdendir. Sağlayıcının süzgeci (e-skylab-keycloak) ve `core.keycloak` bağı değişir; bağ, sağlayıcıdan önce kurulur.
+- Ek 2026-10-26: `GROUP_MEMBERSHIP` artık seçilen türlerdendir. Sağlayıcının süzgeci (e-skylab-keycloak) ve `core.keycloak` bağı değişir; bağ ops topolojisiyle (ilk adım) sağlayıcıdan önce kurulur, sağlayıcı bu türü yayımlayana dek boş ve zararsızdır.
 - core: giden kutusu, yayıncı, kişi ilişki kaydı, yeniden okuma işaretleri, saatlik tur ve metrikler (`docs/core-events.md`).
-- ops: topoloji (`core.events`; `skymail.core`, DLQ'su ve yeniden deneme kuyruğu; bağlar), kullanıcılar (core'a `core.events` yazma izni, `skymail` çifti ve rotator sınıfı) ve izleme (giden kutusu yaşı).
+- ops: topoloji (`core.events`; `skymail.core`, DLQ'su ve yeniden deneme kuyruğu; bağlar, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı dahil), kullanıcılar (core'a `core.events` yazma izni, `skymail` çifti ve rotator sınıfı) ve izleme (giden kutusu yaşı).
 - ADR-0062: yeni satırlar. ADR-0100 ek k.8: değişiklik olayla gelir, denetim güvenlik ağıdır.
-- **Açılış sırası:** ops (exchange, izinler, SkyMail kullanıcısı, `skymail.core` ve bağları) → core (anahtar kapalı) → SkyMail tüketicisi → core anahtarı açık (ilk tur, olay yok) → `core.keycloak`'a `GROUP_MEMBERSHIP` bağı → Keycloak sağlayıcısı. Böylece ilk olay geldiğinde kuyruğun tüketicisi vardır; `unrouted` ve tüketicisiz kuyruk uyarısı çalmaz.
+- **Açılış sırası:** ops topolojisi ve kullanıcıları (exchange, izinler, SkyMail kullanıcısı, `skymail.core` ve bağları, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı; bağ sağlayıcı yayımlayana dek boştur) → core (anahtar kapalı) → SkyMail tüketicisi → core anahtarı açık (ilk tur, olay yok) → `GROUP_MEMBERSHIP` yayımlayan Keycloak sağlayıcısı. Böylece ilk olay geldiğinde kuyruğun tüketicisi vardır; `unrouted` ve tüketicisiz kuyruk uyarısı çalmaz.
 
 **Endüstri uygulamasıyla karşılaştırma (bu ek).**
 - **Uyanlar:**
