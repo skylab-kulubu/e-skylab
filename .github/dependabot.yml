@@ -1,0 +1,13 @@
+# The AsyncAPI checker (tools/asyncapi) is canonical here: its pinned packages, monthly, in one
+# grouped PR. The products' copies (e-skylab-keycloak tests/asyncapi, core-backend scripts/asyncapi)
+# are updated with it, byte for byte; events.yml's nightly run checks that.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/tools/asyncapi"
+    schedule:
+      interval: "monthly"
+    groups:
+      asyncapi-check:
+        patterns:
+          - "*"
