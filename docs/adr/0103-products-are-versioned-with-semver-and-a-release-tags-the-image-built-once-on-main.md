@@ -4,7 +4,7 @@ status: accepted
 
 # Ürünler SemVer sürümüyle yayımlanır; her yayın bir `vX.Y.Z` etiketi, bir GitHub Release ve değişiklik notu alır; sürüm etiketi main'de bir kez derlenmiş imaja eklenir, yeniden derlenmez; imajlar GHCR'de kalır
 
-_Güncelleme (2026-12-04): imaj taraması kararda yoktu; bugünkü sapma ve öneri aşağıdaki ekte. İkinci ek: uygulamanın ilk adımları, ilk sürümlerdeki üç sapma (gerekçe, kapanış, sahip) ve karar 12'ye ek olarak ortak iş akışlarının `vX.Y.Z` sürümü (ilk etiket `v2.0.0`)._
+_Güncelleme (2026-12-04): imaj taraması kararda yoktu; aşağıdaki ekte karara bağlandı (ortak iş akışlarında, yalnız raporlar). İkinci ek: uygulamanın ilk adımları, ilk sürümlerdeki üç sapma (gerekçe, kapanış, sahip) ve karar 12'ye ek olarak ortak iş akışlarının `vX.Y.Z` sürümü; ilk etiket `v2.0.0` verildi._
 
 ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder. Yayının bir adı yoktur. Bugün production'da ne koştuğu `:production` etiketinin o anki digest'iyle, geçmişte ne koştuğu da yayın sihirbazlarının makbuzlarıyla bilinir. Kulüp dışından biri platformu kurmak istediğinde seçebileceği kararlı bir sürüm yoktur; `:latest` main'i, yani sandbox'ı gösterir.
 
@@ -115,8 +115,12 @@ Karşılaştırılan: Semantic Versioning 2.0.0, Conventional Commits 1.0.0, The
 
 Bağlamdaki 2026-12-04 incelemesi "SBOM, imza ve imaj taraması hiçbir iş akışında yok" dedi. Karar 9 SBOM'u ve imzayı karara bağladı; taramayı bağlamadı.
 
-- **Sapma (bugün):** yayımlanan imajlar bilinen açıklara (CVE) karşı taranmıyor. Sektör uygulamasında imaj, derleme hattında ve yayımlandıktan sonra düzenli olarak taranır; yeni bir CVE eski bir imajda da çıkar.
-- **Öneri (karar bekliyor):** ortak derleme iş akışı (karar 12) main'deki derlemeden sonra imaj dizinini Trivy ile tarar (Grype eşdeğer seçenek; ikisi de açık kaynak ve karar 9'daki SBOM'u okuyabilir). Sonuç SARIF olarak GitHub code scanning'e yüklenir. Başlangıçta yalnız raporlar, derlemeyi kırmaz; düzeltmesi yayımlanmış CRITICAL bulguda kırma eşiği sonra açılır. Haftalık zamanlanmış bir koşu son `vX.Y.Z` ve `:production` imajlarını yeniden tarar. Tarama için ayrı derleme yapılmaz.
+- **Karar:** imajlar ortak iş akışlarında Trivy ile taranır (Grype eşdeğer seçenekti; ikisi de açık kaynak). Sonuç SARIF olarak GitHub code scanning'e yüklenir. Tarama için ayrı derleme yapılmaz.
+  - **Derlemede:** ortak derleme iş akışı (`ghcr-yayin.yml`, karar 12) main'deki derlemeden sonra imaj dizinini özetiyle tarar. Varsayılan açıktır.
+  - **Haftalık:** `imaj-tarama.yml` ürün deposunun zamanlanmış koşusuyla `production` ve `latest` (son kararlı sürüm) etiketlerini yeniden tarar; olmayan etiket atlanır.
+- **Sapmalar:**
+  1. **Tarama yalnız raporlar, derlemeyi ve yayını kırmaz.** Sektörde düzeltmesi yayımlanmış CRITICAL bulguda hat kırılır. Gerekçe: bugünkü imajların bulgu tabanı bilinmeden eşik açılırsa yayınlar ilgisiz bulgularda durur. Kapanış: ürünlerin ilk haftalık taramaları temizlenince düzeltmesi yayımlanmış CRITICAL bulguda kırma eşiği açılır. Sahibi platform ekibi.
+  2. **Yalnız linux/amd64 taranır ve yalnız HIGH ile CRITICAL raporlanır.** Gerekçe: production sunucusunun platformu amd64'tür; arm64 katmanları çoğunlukla aynı paketleri taşır. Kapanış: arm64'te koşan bir kurulum olunca ya da kırma eşiği açılınca iki platform taranır. Sahibi platform ekibi.
 
 ## Ek (2026-12-04): uygulama ve ilk sürümlerdeki sapmalar
 
@@ -144,6 +148,6 @@ Ortak iş akışları e-skylab `.github/workflows/` altında (karar 12): `ghcr-y
 - e-skylab ortak iş akışları (`.github/workflows/` altındaki `workflow_call` iş akışları ve `.github/cliff.toml`) değiştiğinde `vX.Y.Z` etiketi ve aynı adlı GitHub Release alır; not git-cliff ile Conventional Commits'ten üretilir (karar 8). SemVer: bir girdinin ya da çıktının kalkması, zorunlu yeni girdi ya da davranışın kırılması MAJOR; yeni isteğe bağlı girdi MINOR; düzeltme PATCH.
 - Çağıranlar `uses: skylab-kulubu/e-skylab/.github/workflows/<ad>.yml@<tam SHA> # vX.Y.Z` biçiminde sabitler; Dependabot yükseltme PR'ını açar.
 - **İlk etiket `v2.0.0`'dır, `v1.0.0` değil.** Depoda eski Java monolitinden kalan bir sürüm serisi var (`v1.5.0`; `gateway/v1.x`, sonuncusu `gateway/v1.7.9` ve "en son" işaretli Release'i). Karar 1'deki kural burada da geçerlidir: yayımlanmış etiket yeniden kullanılmaz, seri devam eder. Yeni seri eskisinden büyük başlamazsa Dependabot çağıranları eski etikete "yükseltebilir". Depo içeriği eskisiyle uyumsuz olduğu için ilk sürüm MAJOR'dur. `v2.0.0` Release'i "en son" olarak işaretlenir; eski etiketler ve Release'ler silinmez.
-- **Açık adım (sahibi platform ekibi):** `v2.0.0` etiketi ve Release'i, ürün depoları ortak iş akışlarını `# v2.0.0` yorumlu sabitlemeyle çağırmaya geçmeden önce açılır. O zamana dek çağıranlar etiketsiz tam SHA ile çağırır.
+- **Yapıldı (2026-12-04):** `v2.0.0` etiketi ve Release'i `8ba111c` commit'ine verildi, Release "en son" işaretli. Not aralığı ortak iş akışlarının ilk girişinden (#123) bu yanadır. Ürün depolarının `uses:` satırlarının `@<tam SHA> # v2.0.0` biçimine geçmesi her ürün deposunda ayrı iştir; o zamana dek etiketsiz tam SHA ile çağırırlar.
 
 Kaynak: GitHub, Dependabot ile GitHub Actions sürümleri (SHA sabitlemesi ve sürüm yorumu) — <https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories#github-actions>
