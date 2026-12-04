@@ -6,6 +6,12 @@ status: accepted
 
 _Güncelleme (2026-11-24): Karar 3'te SkyMail alan servisi değil, ortak teslim hizmetidir; ilke aşağıdaki ekte. Karar 6'daki saklama satırları ADR-0062'ye eklendi._
 
+_Güncelleme (2026-12-04): Olay kataloğu makinece okunur (AsyncAPI) ve CI'da denetlenir; zarf CloudEvents 1.0'ın bütün MUST kurallarına ve adlandırma ile biçim SHOULD'larına uyar (ters DNS tür, mutlak `source`), Keycloak olayları da CloudEvents'tir; gizlilik ve güvenlik bölümünün iki SHOULD'u (broker bağlantısında TLS, alan verisinin şifrelenmesi) açıktır, karar bekliyor. Değişenler: karar 1'deki "Routing key olay türüdür" cümlesi, karar 5'in zarf maddesi, karar 8'deki "biçimi korunur"; sapma 2, 3 ve 10 kapanır, sapma 4'ün zarf kısmı kapanır. Ayrıntı "olay kataloğu ve CloudEvents kuralı" ekinde._
+
+_Güncelleme (2026-12-04): Karar 6'daki "birkaç denemeden sonra DLQ" adımı değişti: geçici hata artık broker'daki bekleme kuyruklarıyla gecikmeli yeniden denenir, sapma 5 kapandı. Karar 7 tüketici için genişledi: tüketicinin kullanıcısı kendi yeniden deneme exchange'ine yazar. Ayrıntı aşağıdaki ekte._
+
+_Güncelleme (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar; Keycloak'ın `GROUP_MEMBERSHIP` olayı seçilen türlere girer. Ayrıntı en alttaki ekte._
+
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
 - geri bildirim formu, form kapanınca core'un haberdar olmasını istiyor (ADR-0069);
 - e-postayla kayıt core'a haber vermiyor, core 5 dakikalık eşitlemeyle yakalıyor (core-backend #270);
@@ -115,7 +121,7 @@ Karar (Yusuf, 2026-10-20: RabbitMQ kurulur; Fatih'in ilkesiyle core orkestratör
 2. **CloudEvents'in AMQP bağlaması AMQP 1.0 içindir.** İstemcilerimiz AMQP 0-9-1, yalnız yapılı mod kullanılır.
 3. **Tür adlarında ters DNS öneki yok.** Platform içi.
 4. **Keycloak olayları CloudEvents değil, giden kutusuz ve confirms'süz.** Kayıp periyodik eşitlemeyle kapanır.
-5. **Gecikmeli yeniden deneme kuyruğu yok.** Süreç içinde birkaç deneme, sonra DLQ ve elle geri alma.
+5. ~~**Gecikmeli yeniden deneme kuyruğu yok.** Süreç içinde birkaç deneme, sonra DLQ ve elle geri alma.~~ *Kapandı (Yusuf, 2026-12-04); bkz. aşağıdaki ek.*
 6. **Broker tarafında tekrar eleme yok** (Service Bus'ta var). Tekrar eleme tüketicide.
 7. **Topolojiyi ops kurar, kütüphaneler kurmaz.** Servis kullanıcılarına configure izni verilmez.
 8. **Giden kutusu 7 gün sonra vazgeçer** (Forms'un bugünkü davranışı). Kalıpta aktarıcı başarıya kadar dener. Arayı günlük çekme kapatır.
@@ -191,3 +197,158 @@ Sonuçlar:
 **Endüstri uygulamasıyla karşılaştırma.** Uyan: bildirim platformu kalıbında olayı üreten ürün platformu doğrudan tetikler; platform kanalı, şablonu, yeniden denemeyi ve aboneliği yönetir (LinkedIn Air Traffic Controller, Knock, Microsoft Teams etkinlik akışı). Üretici ile teslim platformu arasına üçüncü bir iş servisi giren örnek yok. Sapma: tercih ve rıza kaydı platformda değil core'dadır; SkyMail onu gönderim anında sorar (karar 14).
 
 Kaynaklar: LinkedIn https://engineering.linkedin.com/blog/2018/03/air-traffic-controller--member-first-notifications-at-linkedin · Knock https://knock.app/manuals/notification-infrastructure/how-to-choose-a-notification-infrastructure-platform · Microsoft Teams etkinlik akışı https://learn.microsoft.com/en-us/graph/teams-send-activityfeednotifications
+
+## Ek (2026-12-04): olay kataloğu (AsyncAPI) ve CloudEvents kuralı
+
+Karar (Yusuf, 2026-12-04: RabbitMQ sektörle tam uyumlu olur, zorunlu olmayan sapmaya da göz yumulmaz; RabbitMQ uyum denetimi S9). Karar 1–16 ve önceki ekler, aşağıda değişenler dışında, aynen geçerlidir.
+
+1. **Katalog makinece okunur: AsyncAPI 3.0, sözleşme yayıncının deposunda.**
+   - Her yayıncı gönderdiğini kendi deposunda bir AsyncAPI belgesiyle taşır (`asyncapi.json`; kanal, AMQP bağları, başlık ve gövde şemaları, her mesaj için en az bir örnek): Keycloak `e-skylab-keycloak/rabbitmq-provider/asyncapi.json`, core `core-backend/asyncapi.json` (`core.events` buraya `send` olarak girer). Forms'un belgesi Fatih deposuna alana kadar e-skylab `docs/events/forms.asyncapi.json`'dadır.
+   - Tüketici okuduğunu kendi belgesinde `receive` olarak yazar; şeması yalnız okuduğu alanlardır (core: `core.keycloak`, `core.forms`, DLQ'ları).
+   - e-skylab `docs/events/README.md` dizindir: exchange'ler, sahipleri, belgeleri, kuyruklar, `dlx` ve DLQ'lar, `unrouted` alternate exchange'i, zarf kuralı.
+   - Belge JSON'dur: Go ve Java testleri ek kütüphanesiz okur.
+   - **Denetim.** CI'da her belge resmi AsyncAPI ayrıştırıcısıyla (`@asyncapi/parser`), her örnek başlık ve gövde şemasına ve aşağıdaki zarf kuralına karşı doğrulanır; gönderilen olayın `dataschema`'sı verinin JSON Schema'sının `$id`'sidir, tüketicinin şeması `$id` taşımaz (`$id` yayıncının şemasınındır). Denetleyici e-skylab `tools/asyncapi`'de kanoniktir, ürünlerde bayt bayt kopyası vardır (paketler lockfile'da sabit, ürüne bağımlılık eklenmez). Dependabot yalnız kanonik kopyayı izler, ürün kopyaları onunla birlikte güncellenir; gece işi aynılığı denetler. ADR-0064'ün "yalnız `@skylab-kulubu/*`" Dependabot kuralı skylcn-ui kullanan depoların ürün bağımlılıkları içindir; CI araçları kapsamı dışındadır. Üreticinin testi örnekleri kendi koduyla birebir üretir. Belge, kod ve test aynı PR'da değişir.
+   - **Tüketici sözleşmesi (consumer-driven).** Tüketicinin `receive` şeması onun sözleşmesidir. e-skylab `docs/events/contracts.json` hangi yayıncının hangi tüketiciye gittiğini, belgeleri depo + yol + SHA-256 ile yazar. `tools/asyncapi/contracts.cjs` iki yönü denetler: her yayıncı örneği tüketicinin şemasına, her tüketici örneği yayıncının şemasına (yayıncının daralttığı bir enum ya da zorunlu kıldığı alan böyle yakalanır). Belgeler deposunun main'inden okunur, özet farklıysa kırmızıdır; main'de henüz yoksa uyarıdır (ilk kurulum). e-skylab'ın her PR'ında, her gece ve elle koşar; gece işi ayrıca tüketicinin yayıncı kopyalarının özetini yayıncının main'iyle ve ürünlerdeki denetleyici kopyalarını bu depoyla karşılaştırır.
+   - **Yayıncının PR'ı tüketiciye karşı sınanır** (Pact'ın can-i-deploy karşılığı): yayıncı kendi CI'ında e-skylab'ın `event-contract` eylemini, e-skylab main'indeki bir commit'in tam SHA'sına sabitleyerek, aday belgesiyle çağırır; aday, tüketicilerin main'deki şemalarına karşı iki yönde denetlenir. Yeni tüketici `contracts.json`'a girince yayıncıların sabiti güncellenir. Keycloak'ın `static` işi bunu yapar.
+   - Tüketicinin çözücü testi yayıncı belgelerinin kopyasıyla koşar (core: `contracts/`); kopyanın özeti çevrimdışı, manifestteki SHA-256 ile karşılaştırılır. Pact yerine bu kalıp seçildi: Pact'ın mesaj sözleşmesi bir broker hizmeti ve her dile (Java, Go, .NET) kütüphane ister; şema ve örnek zaten AsyncAPI'de, aynı doğrulama ek hizmetsiz yapılır.
+2. **Zarf kuralı: CloudEvents 1.0, MUST'lar ve adlandırma ile biçim SHOULD'ları birlikte** (gizlilik ve güvenlik SHOULD'ları için aşağıdaki "açık" maddesi).
+   - `type`: ters DNS, `com.yildizskylab.<servis>.<kayıt>.<olay>`, küçük harf (`com.yildizskylab.forms.response.created`, `com.yildizskylab.keycloak.admin.user.update`).
+   - **Routing key türün `com.yildizskylab.` öneksiz hâlidir** (`forms.response.created`); karar 1'deki "Routing key olay türüdür" cümlesi böyle okunur. Topoloji bağları ve kullanıcıların yazma önekleri (karar 7) değişmez. Keycloak'ın routing key'i sağlayıcının kendi biçimidir (`KK.EVENT.…`): realm ve istemci bağ için gerekir.
+   - `source`: yayıncının sabit, mutlak URI'si; ortama göre değişmez (ortamların broker'ı ayrıdır, karar 10). Forms `https://forms.yildizskylab.com`, core `https://api.yildizskylab.com`, Keycloak realm'in issuer'ı `https://e.yildizskylab.com/realms/<realm>`.
+   - `id` yayıncı kapsamında tekildir ve yeniden yayımda değişmez (karar 5). `time` RFC 3339, UTC, her olayda yazılır. `datacontenttype` `application/json`.
+   - `dataschema` her olayda yazılır: `tag:yildizskylab.com,2026:schema:<öneksiz tür>:<sürüm>` (RFC 4151 tag URI; son sayı şema sürümüdür ve belgedeki JSON Schema'nın `$id`'si aynı değerdir). Eski `urn:skylab:schema:…` kayıtlı olmayan bir URN ad alanıydı (RFC 8141).
+   - `subject` isteğe bağlıdır; konulursa `<kayıt>/<id>` ya da iç içe `<kayıt>/<id>/<alt kayıt>/<id>` (`users/<id>`, `groups/<id>`; Keycloak `GROUP_MEMBERSHIP` gelince `users/<id>/groups/<id>`).
+   - **Kip, CloudEvents AMQP bağlamasının iki kipinden biridir:** yapılı kip (content-type `application/cloudevents+json`, öznitelikler ve `data` gövdede) ya da ikili kip (öznitelikler `cloudEvents_<ad>` başlıkları, gövde veri, content-type `datacontenttype`; `content-encoding` yalnız gzip gibi bir içerik kodlaması uygulanınca yazılır). `cloudEvents_` ayracı bağlamanın ana metnindendir (1.0.3-wip): yayımlanmış v1.0.2 yalnız `cloudEvents:`'u yazar, ana metin ikisini de kabul eder ve JMS uyumu için `_`'yi önerir; tüketici ikisini de okur. Tüketici iki kipi de okur (bağlama: her uygulama iki kipi desteklemeli). Karar 5'teki "yalnız yapılı mod" cümlesi böyle değişir.
+   - **AMQP 0-9-1 (sapma 2).** RabbitMQ 4, 0-9-1 mesajının `content-type`'ını AMQP 1.0 `properties.content-type`'a, adı `x-` ile başlamayan ve değeri dizi ya da tablo olmayan başlıklarını `application-properties`'e çevirir (`x-` ile başlayanlar `message-annotations`'a gider); bağlamanın öznitelikleri koyduğu yerler bunlardır. Bu yüzden öznitelik başlıklarının adı `x-` ile başlamaz, değeri dizedir. 0-9-1 başlığının 256 bayt ve üstü dize değeri AMQP 1.0'da `binary` olur (altındaki `string`); bağlama String özniteliği `string` ister, bu yüzden her öznitelik başlığı 256 baytın altındadır (denetleyici sınar). Ters yönde 256 baytı aşan AMQP 1.0 `message-id`'si 0-9-1'de `x-message-id` başlığına düşer; olay kimlikleri en çok 255 bayttır. AMQP 1.0 tüketicisi mesajları bağlamaya uygun görür.
+3. **Keycloak (karar 8 değişir).** Sağlayıcı 3.4.0 her olayı ikili kipte bir CloudEvent olarak yayımlar: gövde (kimliklerden oluşan Keycloak JSON'u) aynı kalır; `cloudEvents_id` Keycloak'ın olay kimliği, `source` realm issuer'ı, `type` `com.yildizskylab.keycloak.<tür>` ya da `….admin.<kaynak>.<işlem>`, `subject` `users/<id>` ya da `resourcePath`. Giden kutusu ve publisher confirms yokluğu (sapma 4'ün kalan kısmı) sürer.
+4. **`core.events`** ilk sürümünden bu kuralla çıkar: `source` `https://api.yildizskylab.com`, tür `com.yildizskylab.core.member.joined` (routing key `core.member.joined`), `dataschema` `tag:yildizskylab.com,2026:schema:core.member.joined:1`, belge core'un `asyncapi.json`'u. Yeni olduğu için geçiş gerekmez.
+5. **Geçiş.** Tür ve kaynak adı üretici ile tüketiciyi birlikte kırar. Gün sayılan bir uyumluluk penceresi yerine birlikte yayın:
+   1. core iki adı da okur: Forms'un eski `source`'u (`/forms`), türleri (`forms.response.created`…) ve `urn:skylab:schema:…`, Keycloak'ın başlıksız gövdesi (`source` `/keycloak`). Bu sürüm tek başına bir şeyi değiştirmez.
+   2. Keycloak 3.4.0'ın yayın sırası serbesttir: gövde değişmez, 1'den önceki core başlıkları yok sayar. Forms'un yeni adlı yayını yalnız 1'den sonra çıkar; Forms adımı Fatih'indir. Giden kutusu satırı yazıldığı zarfı taşır, yeniden deneme (gecikmeli yeniden deneme kopyası dahil) iki adı karıştırmaz.
+   3. `core.forms`, `core.keycloak`, DLQ'ları, bekleme kuyrukları ve Forms'un giden kutusunda eski adlı mesaj kalmayınca core eski okumayı kaldırır. Ölçü core'un sayacıdır (`skylab_events_legacy_envelope_total{queue}` bir süre artmaz) ve kuyrukların boş olması; yayın günlüğü bunu yazar.
+   - Tekrar eleme `(source, id)` üzerindedir: geçişin iki yanında aynı olayın iki kez gelmesi giden kutusu zarfı sabit tuttuğu için olmaz; olsa da işleyiciler tekrar güvenlidir (karar 6).
+
+**Sonuçlar:**
+- Sapma 2 (AMQP bağlaması 1.0 içindir), sapma 3 (ters DNS önek yok) ve sapma 10 (katalog yok) kapanır. Sapma 4'ün "Keycloak olayları CloudEvents değil" kısmı kapanır; giden kutusuz ve confirms'süz yayın sürer.
+- Aynı günün `core.events` eki zarfını bu ekin kuralıyla yazar (mutlak `source` `https://api.yildizskylab.com`, ters DNS tür `com.yildizskylab.core.member.joined`, `tag:yildizskylab.com,2026:schema:` dataschema) ve sözleşmesini core'un `asyncapi.json`'unda `send` olarak tutar; sapma 10'u sürdürmez.
+- CONTEXT "Integration event" buna göre düzeltildi.
+- e-skylab-keycloak: sağlayıcı 3.4.0, `asyncapi.json`, sözleşme testi, CI denetimi. core-backend: iki kipi ve iki adı okuyan çözücü, `asyncapi.json`, örnek testi, CI denetimi. Forms (Fatih'e not): `source`, `type` ve `dataschema` yeni adlarla; routing key aynı. ops: topoloji ve kullanıcı izinleri değişmez.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:**
+  - CloudEvents 1.0'ın bütün MUST kuralları ve adlandırma ile biçim SHOULD'ları: ters DNS önekli `type`, mutlak `source` (RECOMMENDED), RFC 3339 `time`, URI `dataschema`, `source`+`id` tekilliği; bağlam özniteliklerinde hassas bilgi yok (yalnız kimlikler, karar 5).
+  - CloudEvents AMQP bağlaması: iki kip, alıcının kipi content-type'tan ayırması, `cloudEvents_` öneki (bağlamanın ana metninde JMS uyumu için önerilen ayraç).
+  - AsyncAPI 3.0 ile her uygulamanın kendi gönderdiğini ve aldığını belgelemesi, AMQP binding (exchange, kuyruk, teslim kipi), sözleşmenin üreticinin deposunda durması ve merkezde yalnız dizin tutulması (EventCatalog, Backstage API kataloğu kalıbı).
+  - Örneklerin CI'da şemaya karşı denetlenmesi; üreticinin örneği kendi koduyla üretmesi ve tüketicinin örneği kendi çözücüsünden geçirmesi (consumer-driven contract testi).
+  - RFC 4151 tag URI: alan adı sahibinin kayıtsız, kalıcı tanımlayıcısı.
+  - Azure Event Grid CloudEvents 1.0 şemasını doğrudan kullanır (ADR-0071 ana metnindeki gibi).
+- **Açık, karar bekliyor (Yusuf):** CloudEvents'in gizlilik ve güvenlik bölümünün iki SHOULD'u.
+  - Bağlama düzeyinde güvenlik ("Protocol level security SHOULD be employed"): broker bağlantısında TLS. Bugün iç ağda TLS yok, karar 7 onu ikinci sunucuya bağlıyor.
+  - Alan verisinin şifrelenmesi ("Domain specific event data SHOULD be encrypted"): olay verisi yalnız kimlik taşır (karar 5), ama şifreli değil.
+- **Sapmalar:**
+  - `cloudEvents_` ayracı yayımlanmış v1.0.2 bağlamasında yok (orada `cloudEvents:`); bağlamanın ana metnine göre seçildi. Tüketici ikisini de okur.
+  - Forms'un belgesi geçici olarak üreticinin deposunda değil, e-skylab'dadır (forms-backend Fatih'in). Fatih taşıyınca kapanır.
+  - Geçişin 3. adımına kadar core eski adları da okur.
+  - Sapma 4'ün kalanı (Keycloak'ta giden kutusu ve confirms yok) ve sapma 1, 5, 6, 7, 8, 9, 11, 12, 13 bu ekin konusu değildir.
+
+**Kaynaklar:**
+- CloudEvents 1.0: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md
+- CloudEvents AMQP Protocol Binding: https://github.com/cloudevents/spec/blob/main/cloudevents/bindings/amqp-protocol-binding.md
+- RabbitMQ, AMQP 0-9-1 ile AMQP 1.0 arasında dönüşüm: https://www.rabbitmq.com/docs/conversions
+- AsyncAPI 3.0: https://www.asyncapi.com/docs/reference/specification/v3.0.0
+- AsyncAPI AMQP bindings: https://github.com/asyncapi/bindings/tree/master/amqp
+- RFC 4151, The 'tag' URI Scheme: https://www.rfc-editor.org/rfc/rfc4151
+- RFC 8141, Uniform Resource Names: https://www.rfc-editor.org/rfc/rfc8141
+
+## Ek (2026-12-04): Geçici hata gecikmeli yeniden denenir; sapma 5 kapanır
+
+Karar (Yusuf, 2026-12-04: RabbitMQ işleri sektörle tam uyumlu olur). Karar 1–16 aynen geçerlidir. Bu ek karar 6'daki "birkaç denemeden sonra mesaj DLQ'ya gider" adımını değiştirir.
+
+- **İki kademe.** Tüketici geçici hatayı (veritabanı, karşı servisin 5xx'i ya da 429'u) önce süreç içinde kısa aralıkla dener (core: 1 ve 5 saniye). Geçmezse mesaj broker'da bekler: kopyası kuyruğun sıradaki bekleme kuyruğuna gider, aslı ancak broker kopyayı onaylayınca ack'lenir. Kalıcı hata (okunamayan zarf, tanınmayan şema sürümü, doğrulamadan geçmeyen veri) eskisi gibi hemen DLQ'ya gider.
+- **Bekleme kuyrukları.** Her tüketici kuyruğunun tüketicisiz quorum bekleme kuyrukları vardır: `<kuyruk>.retry.<süre>` (core: 10 saniye, 1, 10 ve 60 dakika). Süre kuyruğun kendi TTL'idir ve adında yazar; süre değişirse yeni kuyruk açılır. Süresi dolan mesaj at-least-once dead-letter ile ana kuyruğa döner. Dördü de geçerse sonraki geçici hata DLQ'ya gider: ilk hatadan yaklaşık bir saat on bir dakika sonra.
+- **Yol.** Kopya servisin kendi yeniden deneme exchange'inden geçer (core: `core.retry`, direct). Bekleme kuyruğu mesajı ana kuyruğa aynı exchange'den, kuyruğun adıyla döndürür. Tüketicinin kullanıcısı yalnız bu exchange'e yazar; karar 7'deki "yalnız kendi kuyruğunu okur" kuralı tüketici için bu kadar genişler. Topolojiyi yine ops kurar (sapma 7).
+- **Sayım başlıkta.** Kopya kaçıncı gecikmeli deneme olduğunu kendi başlığında taşır (`skylab-retry-count`), ilk yayımlandığı routing key'i de (`skylab-retry-routing-key`; Keycloak olaylarında realm oradadır). Tüketici sayıyı yalnız yeniden deneme exchange'inden dönen teslimde okur: yayıncının koyduğu başlık sayılmaz, ops'un DLQ'dan geri aldığı mesaj baştan başlar.
+- **Tekrar.** Kopya aynı olaydır (aynı `id`). Onayla ack arasında bir çökme iki kopya bırakır; tüketicinin olay kimliği kaydı (karar 6) ikincisini eler.
+- **Kopya bir yere gidemezse** (bekleme kuyruğu yok, dolu, izin yok, broker cevap vermiyor) mesaj kaybolmaz, DLQ'ya gider ve neden loga yazılır. DLQ'nun izlenmesi ve elle geri alınması değişmez.
+- **Sıra.** Bekleyen bir olayı aynı kaydın sonraki olayı geçebilir. Karar 5'te sıra zaten garanti değildir; tüketici `version`'a bakar.
+- **Saklama.** Mesaj bekleme kuyruğunda en çok bir saat kalır (ana kuyruk doluysa ana kuyruğa dönebilene dek) ve yalnız kimlik taşır (karar 5). Karar 6'daki saklama satırları değişmez.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyan:** NServiceBus'ın recoverability'si ve MassTransit'in delayed redelivery'si: önce anında yeniden deneme, sonra gecikmeli yeniden deneme, en son hata kuyruğu. Gecikme RabbitMQ'nun kendi TTL ve dead-letter özellikleriyle, süre başına bir kuyrukla kurulur (NServiceBus'ın RabbitMQ taşıyıcısı da gecikmeyi TTL'li kuyruklarla kurar); kuyruk başına tek TTL olduğu için öndeki mesaj arkadakini bekletmez. delayed-message eklentisi kullanılmaz. Kopya onaylanmadan aslı ack'lenmez (RabbitMQ güvenilirlik rehberi: publisher confirms ve elle ack). Kopyalar tüketicinin bağlantısından ayrı bir bağlantıdan yayımlanır: RabbitMQ kaynak alarmında yayımlayan bağlantıyı durdurur, tüketen bağlantı ack vermeye devam etmeli.
+- **Sapma 5 kapanır.** Yeni sapma yok.
+
+Kaynaklar: RabbitMQ dead lettering https://www.rabbitmq.com/docs/dlx · RabbitMQ TTL https://www.rabbitmq.com/docs/ttl · RabbitMQ reliability https://www.rabbitmq.com/docs/reliability · RabbitMQ alarms https://www.rabbitmq.com/docs/alarms · NServiceBus recoverability https://docs.particular.net/nservicebus/recoverability/ · MassTransit exceptions and redelivery https://masstransit.io/documentation/concepts/exceptions
+
+## Ek (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar
+
+Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sektörle tam uyumlu olur; zorunlu olmayan sapma kalmaz. SkyMail kulüpten ve YK'dan çıkışı bugün core'u yoklayarak öğreniyor (ADR-0100 ek k.8). Sektörde bu bir değişiklik bildirimidir, periyodik uzlaştırma yalnız güvenlik ağıdır. Üyeliği core yönetir (karar 3), bu yüzden değişikliği de core yayımlar. Karar 1–16 ve önceki ekler aynen geçerlidir; karar 1'deki `core.events` bu ekle açılır.
+
+1. **Exchange.** `core.events`, topic ve durable; routing key olay türünün `com.yildizskylab.` öneksiz hâlidir (`core.member.joined`). Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar (yazma izni `^core\.(events|retry)$`); başka bir yayıncının exchange'ine yazamaz. Okuma izni yalnız tükettiği iki kuyruktur (`^core\.(forms|keycloak)$`, ops `users.json` ile aynı); configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
+2. **Olay türleri (şema sürümü 1).**
+
+   | Tür | Ne zaman |
+   |---|---|
+   | `core.member.joined` | Kişi Member olur: `UYELER` ağacında bir Group'a girer. |
+   | `core.member.left` | Kişi Member olmaktan çıkar: ağaçta Group'u kalmaz ya da hesabı Keycloak'ta silme isteği olmadan silinir. |
+   | `core.yk.joined` | Kişi bir YK kökünün ağacına girer. |
+   | `core.yk.left` | Kişi hiçbir YK kökünün ağacında kalmaz. |
+   | `core.account.erasure_started` | core kişinin hesap silmesini başlattı (ADR-0051). Silme isteği geri alınmaz. |
+
+   - Member ve YK, core'un üye okuma ucunun (`POST /v1/members/resolve`, ADR-0100 eki 2026-12-03) tanımıdır. YK, Privileged köklerinden son parçası `YK` olanlardır.
+   - Silme sürerken kişi için `core.member.*` ve `core.yk.*` yayımlanmaz. Silme bitince de olay yoktur: servislere giden yol Erasure command'dır (ADR-0051).
+   - Yeni tür eklemek ya da bir türün anlamını değiştirmek bu ADR'a ek ister. Alan eklemek şema sürümünü değiştirmez, alan çıkarmak ya da anlamını değiştirmek sürümü artırır.
+3. **Zarf.** Karar 5 ve CloudEvents kuralı (olay kataloğu eki, 2026-12-04) geçerlidir. CloudEvents 1.0 yapılı JSON: `source` `https://api.yildizskylab.com` (core'un sabit, mutlak URI'si; ortama göre değişmez); `type` ters DNS (`com.yildizskylab.core.member.joined`), routing key bunun öneksiz hâli; `id` giden kutusu satırının kimliği, yeniden yayımda değişmez; `time` değişikliğin kaydedildiği an, UTC; `dataschema` `tag:yildizskylab.com,2026:schema:<routing key>:1` (RFC 4151 tag URI, son sayı şema sürümü). AMQP özellikleri: `delivery-mode 2`, `content-type application/cloudevents+json`, `message-id` = `id`, `type` = CloudEvents türü, `app-id` `core`. Gövde en çok 64 KiB'dır. Olayı doğuran isteğin izi varsa `traceparent` yazılır (ek 2026-10-26). Sözleşme core'un `asyncapi.json`'unda `send` olarak durur (katalog eki).
+4. **En az veri: bildirim ve sorgu.** `data` yalnız `{"sub": "<Keycloak sub>", "version": <sayı>}`'dır. Ad, e-posta, Group yolu ve kulüp adresi olayda yoktur. Hangi ilişkinin değiştiğini türün kendisi söyler. Kişi hakkında karar veren tüketici o anki durumu core'un üye okuma ucundan sorar (`members:read`, ADR-0101). Olay bir ipucudur, karar taze okumayla verilir. Bu, Microsoft Graph'ın temel değişiklik bildiriminin kalıbıdır: bildirimde yalnız kimlik vardır, uygulama kaynağı okur.
+5. **Sıra ve tekrar.**
+   - Sıra garanti değildir (karar 5).
+   - `version` core'un bütün kişi değişiklikleri için tek ve artan bir sayıdır. Aynı değişiklikten çıkan olaylar aynı sürümü taşır.
+   - Kararını olay verisiyle veren tüketici, bir kişi için gördüğü en büyük sürümden küçük olanı atlar. core'a soran tüketicinin buna ihtiyacı yoktur.
+   - Tüketici `(source, id)`'yi yan etkiyle aynı işlemde kaydeder (karar 6). İş kuralı da kendi başına tekrar güvenlidir.
+6. **Olayın kaynağı.** core her kişinin ilişkilerini (Member, YK, silme sürüyor) kendi tablosunda tutar. İlişkiler değişince olay bu satırla aynı veritabanı işleminde giden kutusuna yazılır (transactional outbox). Değişikliği kim yapmış olursa olsun, core kişiyi Keycloak'tan taze okuyup kaydeder. Kişiyi okumaya şunlar götürür:
+   - **core'un kendi üyelik yazımları** (panelden üye ekleme ve çıkarma, devir, süresi dolan yönetim üyeliğinin çıkarılması): kişi Keycloak yazımından önce kalıcı olarak "yeniden okunacak" diye işaretlenir, yazımdan sonra hemen okunur. Yazımdan sonraki bir çökme işareti kaybettirmez.
+   - **core.keycloak olayları** (kayıt, profil ve e-posta değişikliği, admin'in kişi oluşturması, değiştirmesi ve silmesi): işaret olayın tüketim işleminde yazılır.
+   - **Keycloak'ın `GROUP_MEMBERSHIP` admin olayı:** ek 2026-10-26'daki "gönderilmez" bu tür için kalkar. Sağlayıcı onu yalnız kimlikle gönderir (`resourcePath` `users/<id>/groups/<id>`); `core.keycloak`'a bağlanır ve kişiyi işaretler. Konsoldan yapılan üyelik değişikliği de böylece birkaç saniyede olay olur. `GROUP` `CREATE` ve `UPDATE` yine gönderilmez.
+   - **Hesap silme isteği:** işaret istekle aynı işlemde yazılır.
+   - **Saatlik tam tur (güvenlik ağı):** core `UYELER` ve YK ağaçlarını okur, kayıttan farklı olan kişileri işaretler. Keycloak'ın grup silmesi ve core'un ekip taşıması turu öne alır. İlk tur kaydı kurar ve olay yayımlamaz. Bu, Graph'ın delta sorgusunun ve Entra'nın artımlı döngüsünün yeridir.
+7. **Yayın güvencesi.**
+   - Yayıncı tüketiciden ayrı bir bağlantı kullanır (RabbitMQ: bir bağlantı ya yayımlar ya tüketir).
+   - Publisher confirms açıktır ve her mesaj `mandatory` ile gider. Satır yalnız `basic.ack` gelince ve mesaj geri dönmemişse silinir.
+   - `basic.nack`, `basic.return` (bağı ve alternate exchange'i olmayan mesaj), kopan bağlantı ve zaman aşımı satırı bırakır. Satır üstel beklemeyle (1 saniyeden en çok 5 dakikaya) yeniden denenir.
+   - **Giden kutusu vazgeçmez.** Sapma 8 core'da yoktur. Bekleyen satırlar ve en eski bekleyenin yaşı core'un ortak giden kutusu metrikleridir (`skylab_outbox_pending`, `skylab_outbox_oldest_pending_seconds`; `outbox` = `core_event_outbox`, yeniden okuma işaretleri için `member_state_checks`); izleme, en eski bekleyen bir saati geçince uyarır (bütün giden kutularının eşiği).
+   - Anahtar `EVENTS_PUBLISH_ENABLED` varsayılanla kapalıdır; açılması exchange ve izin kurulduktan sonradır.
+8. **SkyMail tüketicisi** (ADR-0100 eki 2026-12-04).
+   - `skymail.core` quorum kuyruğu `core.member.*`, `core.yk.*` ve `core.account.*`'a bağlıdır. Kendi DLQ'su ve core'un tüketicileriyle aynı gecikmeli yeniden deneme kalıbı vardır (sapma 5'i kapatan ek).
+   - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
+   - Elle ack verilir; olayın kaydı ve adres değişikliği tek veritabanı işlemindedir, tekrarlar elenir (karar 6). SkyMail olayın kişisi için core'a sorar ve saatlik denetimin kuralını yalnız o kişiye uygular. Saatlik denetim güvenlik ağı olarak kalır.
+9. **Saklama.** ADR-0062'ye satırlar eklenir: kişi ilişki satırı (Member, YK ya da silme sürdükçe), yeniden okuma işareti (işlenince silinir), core'un giden kutusu satırı (onayda silinir).
+
+**Sonuçlar:**
+- Karar 1: `core.events` açıldı, `skymail.events` hâlâ yoktur.
+- Ek 2026-10-26: `GROUP_MEMBERSHIP` artık seçilen türlerdendir. Sağlayıcının süzgeci (e-skylab-keycloak) ve `core.keycloak` bağı değişir; bağ ops topolojisiyle (ilk adım) sağlayıcıdan önce kurulur, sağlayıcı bu türü yayımlayana dek boş ve zararsızdır.
+- core: giden kutusu, yayıncı, kişi ilişki kaydı, yeniden okuma işaretleri, saatlik tur ve metrikler (`docs/core-events.md`).
+- ops: topoloji (`core.events`; `skymail.core`, DLQ'su ve yeniden deneme kuyruğu; bağlar, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı dahil), kullanıcılar (core'a `core.events` yazma izni, `skymail` çifti ve rotator sınıfı) ve izleme (giden kutusu yaşı).
+- ADR-0062: yeni satırlar. ADR-0100 ek k.8: değişiklik olayla gelir, denetim güvenlik ağıdır.
+- **Açılış sırası:** ops topolojisi ve kullanıcıları (exchange, izinler, SkyMail kullanıcısı, `skymail.core` ve bağları, `core.keycloak`'ın `GROUP_MEMBERSHIP` bağı; bağ sağlayıcı yayımlayana dek boştur) → core (anahtar kapalı) → SkyMail tüketicisi → core anahtarı açık (ilk tur, olay yok) → `GROUP_MEMBERSHIP` yayımlayan Keycloak sağlayıcısı. Böylece ilk olay geldiğinde kuyruğun tüketicisi vardır; `unrouted` ve tüketicisiz kuyruk uyarısı çalmaz.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:**
+  - Transactional outbox: olay iş kaydıyla aynı işlemde yazılır, aktarıcı başarıya kadar dener (microservices.io).
+  - RabbitMQ'nun yayıncı güvencesi: publisher confirms, `mandatory` ve alternate exchange. `basic.return` `basic.ack`'ten önce gelir; alternate exchange'e giden mesaj yönlendirilmiş sayılır. Yayın ve tüketim ayrı bağlantıdadır.
+  - Bildirim ve sorgu: Microsoft Graph'ın temel değişiklik bildirimi (yalnız kimlik, uygulama kaynağı okur), Fowler'ın "Event Notification" kalıbı.
+  - Değişiklik bildirimi ile periyodik uzlaştırmanın birlikte kullanılması: Graph change notifications ve delta query; Entra provisioning'in artımlı döngüsü. Toplu bırakma freni Entra'nın "accidental deletions" eşiğidir (ADR-0100 eki).
+  - CloudEvents 1.0 ve `source`+`id` tekilliği; idempotent consumer.
+- **Sapmalar:**
+  - Sapma 4 sürer: Keycloak'ın olayları (`GROUP_MEMBERSHIP` dahil) giden kutusuz ve confirms'süzdür. Kaybolan olayı saatlik tur en çok bir saatte kapatır.
+
+**Kaynaklar:**
+- microservices.io, Transactional outbox: https://microservices.io/patterns/data/transactional-outbox.html
+- microservices.io, Idempotent consumer: https://microservices.io/patterns/communication-style/idempotent-consumer.html
+- RabbitMQ, Consumer Acknowledgements and Publisher Confirms: https://www.rabbitmq.com/docs/confirms
+- RabbitMQ, Publishers (unroutable messages): https://www.rabbitmq.com/docs/publishers
+- RabbitMQ, Alternate Exchanges: https://www.rabbitmq.com/docs/ae
+- RabbitMQ, Memory and Disk Alarms (ayrı yayıncı ve tüketici bağlantısı): https://www.rabbitmq.com/docs/alarms
+- Microsoft Graph, change notifications: https://learn.microsoft.com/en-us/graph/change-notifications-overview
+- Microsoft Graph, delta query: https://learn.microsoft.com/en-us/graph/delta-query-overview
+- Microsoft Entra, how provisioning works: https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works
+- Martin Fowler, What do you mean by "Event-Driven"?: https://martinfowler.com/articles/201701-event-driven.html
+- CloudEvents 1.0: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md

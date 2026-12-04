@@ -1,0 +1,54 @@
+name: Olay kataloğu
+
+# docs/events'teki AsyncAPI belgeleri (ADR-0071 eki 2026-12-04): belge resmi
+# AsyncAPI ayrıştırıcısıyla, her örnek başlık ve gövde şemasına ve CloudEvents
+# kuralına karşı doğrulanır (tools/asyncapi). Paketler lockfile'da sabit.
+# Consumer-driven sözleşme (docs/events/contracts.json, iki yön): yayıncı
+# örnekleri tüketicinin receive şemasına, tüketici örnekleri yayıncının send
+# şemasına. Gece koşusu ayrıca tüketicinin yayıncı kopyalarının özetini ve
+# ürünlerdeki denetleyici kopyalarının bu depoyla aynılığını denetler.
+# Yayıncının PR'ı aynı denetimi .github/actions/event-contract adımıyla koşar
+# (eylem commit SHA'sına sabitlenir; docs/events/README.md).
+on:
+  pull_request:
+    paths:
+      - 'docs/events/**'
+      - 'tools/asyncapi/**'
+      - '.github/workflows/events.yml'
+      - '.github/actions/event-contract/**'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/events/**'
+      - 'tools/asyncapi/**'
+      - '.github/workflows/events.yml'
+      - '.github/actions/event-contract/**'
+  schedule:
+    # Her gece 03:41 UTC: ürün depolarının main'i değişmiş olabilir.
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  asyncapi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.22.1
+
+      - name: AsyncAPI belgeleri, örnekler ve CloudEvents kuralı
+        run: |
+          npm ci --prefix tools/asyncapi --ignore-scripts --no-audit --no-fund --loglevel=error
+          node tools/asyncapi/check.cjs docs/events/*.asyncapi.json
+
+      - name: Consumer-driven sözleşme (iki yön)
+        env:
+          NIGHTLY: ${{ github.event_name == 'schedule' && '--nightly' || '' }}
+        run: node tools/asyncapi/contracts.cjs docs/events/contracts.json $NIGHTLY
+

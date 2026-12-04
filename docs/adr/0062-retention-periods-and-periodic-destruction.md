@@ -284,3 +284,17 @@ Tabloya satırlar eklenir:
 - Hesap silmede kişinin erişim, durum, imza ve bildirim satırları ile taslakları silinir; iletileri sahipsiz olur, adresi bırakılır.
 - SkyMail'in periyodik imha işi yalnız kendi satırlarını siler; bütün yeni kurallar gibi önce kuru koşuda başlar. `info@`'daki postaya dokunmaz.
 - `info@` kutusunun boyutu izlenir; dolmaya yaklaşınca çevrimiçi arşiv ya da eklerin dışa alınması ayrıca kararlaştırılır.
+
+## Ek (2026-12-04): core'un yayıncı kayıtları (ADR-0071 eki 2026-12-04)
+
+Tabloya satırlar eklenir. Satırlarda yalnız kimlik (`sub`) ve ilişki bayrakları vardır; ad ve e-posta yoktur.
+
+| Veri | Süre |
+|---|---|
+| core: kişinin ilişki satırı (Member, YK, silme sürüyor; sürüm) | kişi Member ya da YK olduğu ya da silmesi sürdüğü sürece; ilişkiler kalkınca ya da silme bitince silinir |
+| core: yeniden okuma işareti | işlenince silinir |
+| core: `core.events` giden kutusu satırı | `basic.ack`'te silinir; vazgeçilmez, bekleyen satırın yaşı izlenir |
+| SkyMail: işlenmiş olay kaydı (tekrar eleme) | 30 gün |
+| RabbitMQ: `skymail.core.dlq`'daki olay | 14 gün |
+
+- ADR-0071 karar 6'nın "onaysız kalırsa 7 gün sonra bırakılır" satırı core'un giden kutusuna uygulanmaz.
