@@ -1,0 +1,28 @@
+name: Olay sözleşmesi (consumer-driven)
+description: >-
+  Bir yayıncının PR'ındaki AsyncAPI belgesini (aday) tüketicilerinin main'deki receive şemalarına
+  karşı iki yönde sınar (ADR-0071 eki 2026-12-04; Pact can-i-deploy karşılığı). Araç, sözleşme
+  manifesti ve Forms belgesi bu eylemin çağrıldığı e-skylab ref'indendir.
+inputs:
+  producer:
+    description: docs/events/contracts.json'daki yayıncı adı (ör. keycloak).
+    required: true
+  document:
+    description: Çağıran deponun çalışma alanında adayın yolu (ör. rabbitmq-provider/asyncapi.json).
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 22.22.1
+
+    - name: Aday belge tüketici sözleşmelerine karşı
+      shell: bash
+      env:
+        ROOT: ${{ github.action_path }}/../../..
+        PRODUCER: ${{ inputs.producer }}
+        DOCUMENT: ${{ inputs.document }}
+      run: |
+        npm ci --prefix "$ROOT/tools/asyncapi" --ignore-scripts --no-audit --no-fund --loglevel=error
+        node "$ROOT/tools/asyncapi/contracts.cjs" "$ROOT/docs/events/contracts.json" --use "$PRODUCER=$GITHUB_WORKSPACE/$DOCUMENT"
