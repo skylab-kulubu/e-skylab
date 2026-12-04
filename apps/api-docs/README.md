@@ -22,4 +22,7 @@ node derle.mjs
 CHROME_YOLU="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node test/sayfa.mjs --ekran test-sonuc
 ```
 
+Gerçek belgelerle: `--belgeler <dizin>` (içinde `core.json`, `skynotify.json`; örn. sandbox'un
+`/v1/openapi.json` ve `/api/skynotify/docs/openapi.json` yanıtları).
+
 İmaj (deponun kökünden): `docker build -f apps/api-docs/Dockerfile .`

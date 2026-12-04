@@ -55,3 +55,40 @@ export async function yanlisBuyukHarf(page) {
   const m = metin.match(YANLIS_BUYUK);
   return m ? m[0] : null;
 }
+
+// Belgede "Uygulama izni" işaretli ilk işlem (x-badges). Yoksa null.
+export const UYGULAMA_IZNI = 'Uygulama izni (yalnız servis hesabı)';
+export function uygulamaIzniIslemi(belge) {
+  for (const [yol, kalem] of Object.entries(belge.paths || {})) {
+    for (const [yontem, islem] of Object.entries(kalem || {})) {
+      if (!islem || typeof islem !== 'object' || !Array.isArray(islem['x-badges'])) continue;
+      if (islem['x-badges'].some((b) => b && b.name === UYGULAMA_IZNI)) {
+        return { yontem: yontem.toUpperCase(), yol, etiket: (islem.tags || [])[0] || null };
+      }
+    }
+  }
+  return null;
+}
+
+// Scalar işlemleri görünür oldukça çizer: büyük belgede işaret ilk ekranda DOM'da yoktur. İşlemin bağlantısı
+// (kenar çubuğundaki etiket bağlantısı + /YÖNTEM/yol) adres çubuğuna yazılır, Scalar oraya kaydırıp çizer; sonra
+// o işlemin bölümünde işaret aranır. Dönen değer: görünürse true, değilse neden metni.
+export async function uygulamaIzniGorunur(page, islem) {
+  const etiketAdresi = await page.evaluate((etiket) => {
+    const a = [...document.querySelectorAll('.scalar-app a[href^="#"]')]
+      .find((x) => x.textContent.trim() === etiket && /\/tag\/[^/]+$/.test(decodeURIComponent(x.getAttribute('href'))));
+    return a ? decodeURIComponent(a.getAttribute('href')).slice(1) : null;
+  }, islem.etiket);
+  if (!etiketAdresi) return `kenar çubuğunda "${islem.etiket}" etiketi yok`;
+  const id = `${etiketAdresi}/${islem.yontem}${islem.yol}`;
+  await page.evaluate((h) => { location.hash = h; }, id);
+  const bolum = page.locator(`[id="${id.replace(/"/g, '\\"')}"]`);
+  try {
+    await bolum.first().waitFor({ state: 'attached', timeout: 30000 });
+    const rozet = bolum.first().locator('.badge-colored', { hasText: 'Uygulama izni' }).first();
+    await rozet.waitFor({ state: 'visible', timeout: 15000 });
+    return true;
+  } catch (e) {
+    return `${islem.yontem} ${islem.yol}: işaret görünmedi (${String(e).split('\n')[0].slice(0, 120)})`;
+  }
+}

@@ -102,6 +102,7 @@
   var pending = false;
   function patch() {
     pending = false;
+    girisEkle();
     var els = document.querySelectorAll('#app span:not([lang]), #app div:not([lang])');
     for (var i = 0; i < els.length; i++) {
       var e = els[i];
@@ -119,6 +120,36 @@
       if (badges[b].textContent.trim() === 'Uygulama izni (yalnız servis hesabı)') badges[b].classList.add('badge-colored');
     }
   }
+  // Giriş bölümü: kimlik doğrulama ve OpenID discovery adresi, belgenin kendi açıklamasının altında.
+  // Scalar bölümü yeniden çizerse (servis değişimi) yeniden eklenir.
+  var REALM = location.hostname.indexOf('sandbox-') === 0 ? 'e-skylab-sandbox' : 'e-skylab';
+  var DISCOVERY = 'https://e.yildizskylab.com/realms/' + REALM + '/.well-known/openid-configuration';
+  function girisBolumu() {
+    var s = document.createElement('section');
+    s.className = 'sl-giris';
+    s.setAttribute('aria-labelledby', 'sl-giris-baslik');
+    var h = document.createElement('h2');
+    h.id = 'sl-giris-baslik'; h.textContent = 'Kimlik doğrulama';
+    var p1 = document.createElement('p');
+    p1.textContent = 'Kişi uçları Keycloak erişim token’ıyla çağrılır: OAuth 2.0 authorization code + PKCE (S256). ' +
+      'Bu sayfadaki “Dene” girişi api-docs istemcisini kullanır; token yalnız senin core ve SkyNotify haklarını taşır.';
+    var p2 = document.createElement('p');
+    p2.textContent = '“Uygulama izni” işaretli uçlar yalnız servis hesabının token’ıyla (client credentials) çalışır; kişi token’ı 403 alır.';
+    var p3 = document.createElement('p');
+    p3.appendChild(document.createTextNode('OpenID discovery: '));
+    var c = document.createElement('code');
+    c.textContent = DISCOVERY;
+    p3.appendChild(c);
+    s.appendChild(h); s.appendChild(p1); s.appendChild(p2); s.appendChild(p3);
+    return s;
+  }
+  function girisEkle() {
+    var intro = document.querySelector('#app .introduction-section');
+    if (!intro || intro.querySelector('.sl-giris')) return;
+    var yer = intro.querySelector('.introduction-description');
+    if (yer) yer.appendChild(girisBolumu());
+  }
+
   new MutationObserver(function () {
     if (!pending) { pending = true; requestAnimationFrame(patch); }
   }).observe(document.getElementById('app'), { childList: true, subtree: true, characterData: true });

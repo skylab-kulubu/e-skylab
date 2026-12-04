@@ -46,8 +46,11 @@ ADR-0102 karar 7'nin kısa hâli. Makinece sınanabilen kısmı ortak eylem
 
 "Dene", Keycloak'ın public `api-docs` istemcisiyle kişinin kendi hesabıyla
 yapılır (authorization code + PKCE S256). Token kişinin core ve SkyNotify
-rollerini taşır; yeni hak doğmaz. Uygulama izni ya da yönetici token'ı isteyen
-uçlar sayfadan denenemez, 403 döner.
+rollerini taşır; yeni hak doğmaz. Token ayrıca kişinin grup yollarını taşır
+(`api-docs-groups` kapsamı): core ekip haklarını gruplardan okur; 30 grubun
+üstünde liste yerine aşım işareti gelir ve core grupları Keycloak'tan okur
+(ADR-0058, ADR-0059). Uygulama izni ya da yönetici token'ı isteyen uçlar
+sayfadan denenemez, 403 döner.
 
 ## Sayfa
 

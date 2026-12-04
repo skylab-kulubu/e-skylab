@@ -1,18 +1,22 @@
 // Derlenmiş sayfanın testi (CI): dist/'i nginx'teki güvenlik başlıklarıyla sunar, iki sahte belgeyle
 // açık/koyu × 1440/375 açar. Kırmızı: dış istek, konsol hatası (CSP ihlali dahil), axe kritik,
 // "İ"li İngilizce teknik sözcük, göreli sunucunun sayfa kökenine çözülmemesi, servis seçicinin
-// çalışmaması, Uygulama izni işaretinin görünmemesi.
-// Kullanım: node test/sayfa.mjs [--ekran <dizin>]   (önce: node derle.mjs; yerelde CHROME_YOLU)
+// çalışmaması, Uygulama izni işaretinin görünmemesi, giriş bölümünde kimlik doğrulama notunun olmaması.
+// Kullanım: node test/sayfa.mjs [--ekran <dizin>] [--belgeler <dizin>]   (önce: node derle.mjs; yerelde CHROME_YOLU)
+// --belgeler: core.json ve skynotify.json'ın dizini (varsayılan test/ornek). Gerçek sandbox belgeleriyle de koşar:
+//   curl -o x/core.json https://sandbox-api.yildizskylab.com/v1/openapi.json (SkyNotify için /api/skynotify/docs/openapi.json).
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ac, axeKritik, sleep, tarayici, yanlisBuyukHarf } from './ortak.mjs';
+import { ac, axeKritik, sleep, tarayici, uygulamaIzniGorunur, uygulamaIzniIslemi, yanlisBuyukHarf } from './ortak.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, '../dist');
 const ekranIdx = process.argv.indexOf('--ekran');
 const ekran = ekranIdx > 0 ? path.resolve(process.argv[ekranIdx + 1]) : null;
+const belgelerIdx = process.argv.indexOf('--belgeler');
+const belgeler = belgelerIdx > 0 ? path.resolve(process.argv[belgelerIdx + 1]) : path.join(here, 'ornek');
 
 // Başlıklar nginx ayarından okunur: test, imajın göndereceği CSP ile koşar.
 const basliklar = {};
@@ -28,13 +32,17 @@ const sunucu = http.createServer((req, res) => {
   let dosya = null;
   if (p === '/') dosya = path.join(dist, 'index.html');
   else if (p.startsWith('/belge/') && !p.includes('..')) dosya = path.join(dist, p);
-  else if (SPEC[p]) dosya = path.join(here, 'ornek', SPEC[p]);
+  else if (SPEC[p]) dosya = path.join(belgeler, SPEC[p]);
   if (!dosya || !fs.existsSync(dosya)) { res.writeHead(404, basliklar); res.end(); return; }
   res.writeHead(200, { ...basliklar, 'content-type': TUR[path.extname(dosya)] || 'application/octet-stream' });
   fs.createReadStream(dosya).pipe(res);
 });
 await new Promise((r) => sunucu.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${sunucu.address().port}`;
+
+// Uygulama izni işaretli ilk SkyNotify işlemi (belgenin kendisinden; sahte belgede de gerçek belgede de).
+const izinli = uygulamaIzniIslemi(JSON.parse(fs.readFileSync(path.join(belgeler, 'skynotify.json'), 'utf8')));
+if (!izinli) throw new Error('SkyNotify belgesinde Uygulama izni işaretli işlem yok');
 
 const hatalar = [];
 const kontrol = (kosul, mesaj) => { if (!kosul) hatalar.push(mesaj); };
@@ -58,15 +66,20 @@ try {
         kontrol(html.includes(`${base}/v1`), 'göreli sunucu sayfa kökenine çözülmedi');
       }
 
-      // Servis seçici: SkyNotify sekmesi, Uygulama izni işareti.
+      // Giriş bölümü: kimlik doğrulama notu ve bu ortamın OpenID discovery adresi.
+      const giris = page.locator('.scalar-app .introduction-section .sl-giris').first();
+      kontrol(await giris.isVisible().catch(() => false), `${ad}: giriş bölümünde kimlik doğrulama notu yok`);
+      kontrol((await giris.innerText().catch(() => '')).includes('/realms/e-skylab/.well-known/openid-configuration'),
+        `${ad}: giriş bölümünde OpenID discovery adresi yok`);
+
+      // Servis seçici: SkyNotify sekmesi, Uygulama izni işareti (işleme gidilir; Scalar tembel çizer).
       const sekme = page.locator('a.sl-tab', { hasText: 'SkyNotify' }).filter({ visible: true }).first();
       await sekme.click();
       await page.waitForURL(/api=skynotify/);
       await page.locator('.scalar-app h1', { hasText: 'SkyNotify' }).first().waitFor({ timeout: 30000 });
       await sleep(1200);
-      const rozet = page.locator('.scalar-app .badge-colored', { hasText: 'Uygulama izni' }).first();
-      await rozet.scrollIntoViewIfNeeded().catch(() => {});
-      kontrol(await rozet.isVisible().catch(() => false), `${ad}: Uygulama izni işareti görünmüyor`);
+      const izin = await uygulamaIzniGorunur(page, izinli);
+      kontrol(izin === true, `${ad}: Uygulama izni işareti görünmüyor (${izin})`);
       kontrol(Object.keys(dis).length === 0, `${ad} (SkyNotify): dış istek ${JSON.stringify(dis)}`);
       if (ekran && width === 1440) {
         await page.evaluate(() => window.scrollBy(0, -120));
