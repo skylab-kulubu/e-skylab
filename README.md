@@ -68,7 +68,6 @@ yetki OIDC/JWT sözleşmeleriyle taşınır.
 - Ürün/depo sahipliği ve yaşam döngüsü bilgisi.
 - Ortak alan dili ve servisler arası HTTP/kimlik sözleşmeleri.
 - Platform çapında geçiş planları ve inceleme raporları.
-
 - Geliştirici portalı: API kataloğu (`docs/api`) ve `api.yildizskylab.com`
   kökündeki API belge sayfası (`apps/api-docs`, ADR-0102).
 

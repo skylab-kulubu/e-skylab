@@ -21,16 +21,16 @@ Karar (Yusuf, 2026-12-03): belge sayfası `api.yildizskylab.com`'un kökünde du
 4. **Her servis OpenAPI belgesini kendi ikilisinden, herkese açık ve kimliksiz bir uçtan sunar.** core `GET /v1/openapi.json`, SkyNotify `GET /api/skynotify/docs/openapi.json`. Sayfa bu uçları çalışma anında okur ve belgenin kopyasını tutmaz. Böylece sayfadaki belge, o anda çalışan konteynerin belgesidir; servis yayını ile sayfa yayını birbirini beklemez.
 5. **Belge koddan üretilir ve depoya işlenir.** Go servislerinde araç swaggo/swag v2'dir (OpenAPI 3.1 çıktısı); SkyNotify bugün böyle çalışıyor. CI belgeyi yeniden üretir; depodakiyle fark varsa kırmızıdır.
 6. **Her servis ayrı bir belgedir.** Sayfada servis seçici vardır (Scalar'ın kaynak listesi). Bütün servisleri tek belgede birleştiren görünüm bu sürümde yoktur: birleştirme ayrı bir derleme adımı ve yeni bir kayma noktası demektir. Şema adları belgenin içinde tekil olduğu sürece servis öneki gerekmez.
-7. **Belge sözleşmesi.** Bizim servislerimizin belgeleri şunlara uyar; CI kapısı (karar 8) denetler:
+7. **Belge sözleşmesi.** Bizim servislerimizin belgeleri şunlara uyar. CI kapısı (karar 8) her maddenin makinece sınanabilen kısmını denetler; etiketin Türkçe olması ve `operationId`'nin fiil ve nesne olması makinece güvenilir sınanamaz, incelemede bakılır; gizli listeyi ve OAuth adreslerini servisin kendi testleri denetler:
    1. `openapi: 3.1.x`.
    2. Her işlemin bir `operationId`'si vardır; servis içinde tekildir, `camelCase` fiil ve nesnedir (`listEvents`, `resolveMembers`). Değiştirmek kırılan değişiklik sayılır, çünkü istemci üreticileri buna bağlanır.
    3. `components.securitySchemes`'te iki şema vardır: `keycloak` (OAuth 2.0 authorization code, kişi girişi) ve `keycloakApp` (OAuth 2.0 client credentials, Uygulama izni). Kapsam adı, istenen Keycloak client rolüdür (örneğin `members:read`).
    4. Her işlemde `security` açıkça yazılır: kişi uçları `keycloak`, servisler arası uçlar `keycloakApp` ve rolü, herkese açık uçlar boş liste.
    5. `keycloakApp` kullanan işlem "Uygulama izni (yalnız servis hesabı)" işaretini (`x-badges`) ve açıklamasında "Kişinin token'ı rolü taşısa da 403 alır" cümlesini taşır.
-   6. Her işlemin en az bir etiketi vardır; etiketler Türkçedir ve servisin kendi alan adlarını kullanır.
+   6. Her işlemin en az bir etiketi vardır; her etiket kökteki `tags` listesinde açıklamasıyla tanımlıdır. Etiketler Türkçedir ve servisin kendi alan adlarını kullanır.
    7. Belgede `/metrics` ya da `/internal` parçası içeren yol yoktur. Belgede görünmeyecek her rota kodda tek bir listede adıyla durur.
    8. `servers` göreli yazılır (`/v1`, `/api/skynotify/v1`); belge hangi adresten okunduysa ona çözülür, production ve sandbox aynı belgeyi kullanır. OAuth adresleri servis başlarken token doğrulamada zaten kullandığı issuer'dan doldurulur; yeni ortam değişkeni eklenmez.
-   9. Hata gövdesi tek şemayla, RFC 9457 `Problem` ile anlatılır.
+   9. Hata gövdesi tek şemayla, RFC 9457 `Problem` ile anlatılır: JSON gövdeli her hata yanıtı `application/problem+json` ve `components.schemas.Problem`'dır. Gövdesiz hata yanıtı ve tarayıcıya dönen HTML sayfa bunun dışındadır.
 8. **CI kapısı ortak bir eylemdir.** Kurallar ve eylem bu depodadır (`.github/actions/openapi-gate`, `tools/openapi`); servisler olay sözleşmesi eylemi gibi (ADR-0071 eki 2026-12-04) bu deponun main'indeki bir commit'in tam SHA'sına sabitleyerek çağırır, kural kopyası tutmaz. Adımlar:
    - Belgeyi yeniden üret ve karşılaştır: fark kırmızıdır.
    - Redocly CLI ile geçerlilik ve karar 7'nin kuralları: hata kırmızıdır.
