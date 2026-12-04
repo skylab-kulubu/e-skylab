@@ -82,14 +82,15 @@ istek() {
   curl -sS --cacert "$ca" --max-time 30 "$@"
 }
 
-# https_200 AD URL [JQ_KOŞULU]: 200 ve (verildiyse) gövdede koşul. Koşulda $E kullanılabilir.
-https_200() {
+# https_2xx AD URL [JQ_KOŞULU]: 2xx (sağlık uçlarının çoğu 204 döner) ve (verildiyse) gövdede koşul.
+# Koşulda $E kullanılabilir.
+https_2xx() {
   local ad=$1 url=$2 kosul=${3:-} kod
   if ! kod=$(istek -o "$is/govde" -w '%{http_code}' "$url" 2>"$is/hata"); then
     kal "$ad" "$(head -c 300 "$is/hata")"
     return 0
   fi
-  if [[ $kod != 200 ]]; then
+  if [[ $kod != 2?? ]]; then
     kal "$ad" "HTTP $kod: $url"
     return 0
   fi
@@ -136,15 +137,15 @@ konteynerler() {
 saglik_uclari() {
   local kod
   baslik 'Sağlık uçları (dış adresler caddy üzerinden, yerel CA ile HTTPS)'
-  https_200 "Keycloak: OIDC keşif belgesi, iss $E/realms/e-skylab" \
+  https_2xx "Keycloak: OIDC keşif belgesi, iss $E/realms/e-skylab" \
     "$E/realms/e-skylab/.well-known/openid-configuration" '.issuer == ($E + "/realms/e-skylab")'
-  https_200 'core: /v1/health' "$API/v1/health"
-  https_200 'account-center: /api/health' "$MY/api/health"
-  https_200 'skynotify-backend: /api/skynotify/health' "$API/api/skynotify/health"
-  https_200 'skynotify-frontend: /api/health' "$NOTIFY/api/health"
-  https_200 'skymail-frontend: /api/health' "$MAIL/api/health"
-  https_200 'Mailpit: /api/v1/info' "$MAILPIT/api/v1/info" 'has("Version")'
-  https_200 'RabbitMQ yönetim arayüzü' "$RABBIT/"
+  https_2xx 'core: /v1/health' "$API/v1/health"
+  https_2xx 'account-center: /api/health' "$MY/api/health"
+  https_2xx 'skynotify-backend: /api/skynotify/health' "$API/api/skynotify/health"
+  https_2xx 'skynotify-frontend: /api/health' "$NOTIFY/api/health"
+  https_2xx 'skymail-frontend: /api/health' "$MAIL/api/health"
+  https_2xx 'Mailpit: /api/v1/info' "$MAILPIT/api/v1/info" 'has("Version")'
+  https_2xx 'RabbitMQ yönetim arayüzü' "$RABBIT/"
 
   baslik 'Sağlık uçları (yalnız konteyner ağında)'
   if compose exec -T keycloak bash -c \
@@ -155,7 +156,7 @@ saglik_uclari() {
     kal 'keycloak: :9000/health/ready'
   fi
   if compose exec -T skymail-frontend node -e \
-    "fetch('http://skymail-backend:3000/readyz').then(r => process.exit(r.status === 200 ? 0 : 1), () => process.exit(1))" \
+    "fetch('http://skymail-backend:3000/readyz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))" \
     >/dev/null 2>&1; then
     gec 'skymail-backend: /readyz'
   else
@@ -227,7 +228,7 @@ const dns = require("node:dns").promises;
         fi
         ;;
       core)
-        if [[ $ad == 200 ]]; then
+        if [[ $ad == 2?? ]]; then
           gec 'konteynerden core /v1/health'
         else
           kal 'konteynerden core /v1/health' "HTTP $ad"
@@ -362,7 +363,7 @@ EOF
 
 servis_token() {
   deger "$2" | istek -X POST "$E/realms/e-skylab/protocol/openid-connect/token" \
-    --data-urlencode grant_type=client_credentials --data-urlencode "client_id=$1" \
+    --data-urlencode grant_type=client_credentials --data-urlencode "client_id=$1" --data-urlencode scope=openid \
     --data-urlencode 'client_secret@-' | jq -r '.access_token // empty'
 }
 
@@ -394,11 +395,11 @@ giris_yonlendirmesi() {
     *request_uri=*) gec 'yetkilendirme isteği PAR ile (request_uri; istemci sırrı geçerli)' ;;
     *) kal 'yetkilendirme isteği PAR ile (request_uri)' ;;
   esac
-  if ! kod=$(istek -o "$is/giris.html" -b "$is/kavanoz" -c "$is/kavanoz" -w '%{http_code}' "$konum" 2>"$is/hata"); then
+  if ! kod=$(istek -L -o "$is/giris.html" -b "$is/kavanoz" -c "$is/kavanoz" -w '%{http_code}' "$konum" 2>"$is/hata"); then
     kal 'Keycloak giriş formu' "$(head -c 300 "$is/hata")"
     return 0
   fi
-  if [[ $kod == 200 ]] && grep -q 'login-actions/authenticate' "$is/giris.html"; then
+  if [[ $kod == 200 ]] && grep -q -E 'login-actions/|id="kc-' "$is/giris.html"; then
     gec 'Keycloak giriş formu açılıyor'
   else
     kal 'Keycloak giriş formu açılıyor' "HTTP $kod"

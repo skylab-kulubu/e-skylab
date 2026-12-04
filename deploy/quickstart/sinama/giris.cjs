@@ -29,7 +29,17 @@ async function main() {
   try {
     await page.goto(new URL("/api/auth/login?returnTo=%2F", my).href);
     await page.waitForURL((url) => url.origin === e.origin, { timeout: 30_000 });
-    await page.locator('input[name="username"]').fill(username);
+    const usernameField = page.locator('input[name="username"]');
+    // e-skylab-theme önce bir karşılama gösterir: "E-postayla devam et".
+    const emailChoice = page.getByText(/E-postayla devam et|Continue with e-?mail/i).first();
+    await Promise.race([
+      usernameField.waitFor({ timeout: 15_000 }),
+      emailChoice.waitFor({ timeout: 15_000 }),
+    ]).catch(() => {});
+    if (!(await usernameField.isVisible()) && (await emailChoice.isVisible())) {
+      await emailChoice.click();
+    }
+    await usernameField.fill(username);
     const passwordField = page.locator('input[name="password"]');
     if (!(await passwordField.isVisible())) {
       // Önce kullanıcı adı, sonra parola soran akış.
