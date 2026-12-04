@@ -1,0 +1,119 @@
+---
+status: accepted
+---
+
+# Ürünler SemVer sürümüyle yayımlanır; her yayın bir `vX.Y.Z` etiketi, bir GitHub Release ve değişiklik notu alır; sürüm etiketi main'de bir kez derlenmiş imaja eklenir, yeniden derlenmez; imajlar GHCR'de kalır
+
+_Güncelleme (2026-12-04): imaj taraması kararda yoktu; bugünkü sapma ve öneri aşağıdaki ekte._
+
+ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder. Yayının bir adı yoktur. Bugün production'da ne koştuğu `:production` etiketinin o anki digest'iyle, geçmişte ne koştuğu da yayın sihirbazlarının makbuzlarıyla bilinir. Kulüp dışından biri platformu kurmak istediğinde seçebileceği kararlı bir sürüm yoktur; `:latest` main'i, yani sandbox'ı gösterir.
+
+Depolar arasında da tek bir düzen yok (2026-12-04 taraması):
+- Yalnız skynotify-backend'in SemVer git etiketleri var (`v1.0.0`–`v1.2.5`, sonuncusu 2026-05-31). skynotify-frontend'de `1.0.0` (v'siz) ve `v1.1.0` var. Öbür ürünlerde sürüm etiketi yok; e-skylab-keycloak'taki tek etiket (`v26.7.4`) Keycloak'ın sürümüdür, ürünün değil.
+- İmaj etiketleri üç şemada: `sha-<7>` (SkyMail, SkyNotify), tam SHA ve `tree-<ağaç>` (core-backend), `candidate-<sha>` ve `production-<sha7>` (account-center, core-frontend).
+- Sürüm etiketini dinleyen iki iş akışı da (core-backend `ghcr.yml`, SkyNotify ve SkyMail `release.yml`) etiket gelince imajı **yeniden derliyor**. Yani bir etiket bugün main'de test edilmiş baytı değil, aynı kaynaktan yeni bir derlemeyi adlandırırdı.
+- Değişiklik notu yok. GitHub Release'leri elle ve "Full Changelog" bağlantısıyla açılmış.
+- SBOM, imza ve imaj taraması hiçbir iş akışında yok.
+
+Karar (Yusuf, 2026-12-04: "sektör standardıyla tam"; ayrıntılar platform ekibinin paket taramasından: `release-please` hayır, cosign şimdilik hayır, SBOM evet, npm npmjs'te, ortak CI iş akışları e-skylab'da):
+
+## Karar
+
+1. **Her ürün SemVer 2.0 sürümü taşır.** Yayın `vX.Y.Z` git etiketi ve aynı adlı GitHub Release'tir. Bir servisin "public API"si dışarıya verdiği her sözleşmedir: `/v1` HTTP uçları, yayımladığı olaylar (AsyncAPI), ortam ayarları ve veritabanı göçlerinin geri dönülebilirliği.
+   - **MAJOR:** bu sözleşmelerden birini kıran değişiklik. Bir alanın ya da ucun kalkması, olay şemasının kırılması, varsayılanı olmayan yeni zorunlu ayar ya da önceki sürümün üstünde çalışamayacağı bir göç. HTTP'de bu pratikte yeni bir yol sürümüdür (`/v2`); nadirdir.
+   - **MINOR:** geriye uyumlu yeni özellik (yeni uç, yeni alan, genişleten göç, varsayılanı kapalı yeni bayrak).
+   - **PATCH:** yalnız düzeltme.
+   - production'da kullanılan her ürün en az `v1.0.0`'dır: SemVer 2.0 §5'e göre 1.0.0 public API'yi tanımlar ve production'da kullanılan yazılım zaten 1.0.0 olmalıdır (SemVer SSS). Sürüm etiketi olmayan ürünler `v1.0.0`'dan başlar: core-backend, account-center, e-skylab-keycloak, skymail-backend, skymail-frontend. Sürüm serisi olan ürünler kendi serisinden devam eder, çünkü yayımlanmış etiket yeniden kullanılamaz: skynotify-backend `v1.3.0`'dan (son `v1.2.5`), skynotify-frontend `v1.2.0`'dan (son `v1.1.0`). `v0.x.y` yalnız henüz production'da kullanılmayan ürün ve paket içindir. Ürün sürümü taban yazılımın sürümünden bağımsızdır: e-skylab-keycloak'ın sürümü Keycloak'ın sürümü değildir; Keycloak sürümü değişiklik notunda ve imajın etiketlerinde (OCI label) yazar.
+2. **Sürüm etiketi main'deki yayınlanan commit'e konur.** production dalındaki squash commit P'nin ağacı main'deki M'nin ağacına eşittir ve imaj M'de derlenmiştir (ADR-0089). `vX.Y.Z` M'yi gösterir; Release gövdesinin ilk satırı "production P (ağaç T) = main M" der. Hotfix'te (main'de olmayan ağaç) etiket production'daki hotfix commit'ine konur ve sürüm PATCH'tir.
+3. **Etiketi ve Release'i yayın sihirbazı açar.** Sihirbazın tam SHA kapısı geçip production'da çalışan konteynerin digest'i GHCR'dekiyle eşleşince sihirbaz sürümü hesaplar, değişiklik notunu üretir ve `gh release create vX.Y.Z --target M --notes-file …` koşar. Soru sormaz; plan dışı bir şeyde (hesaplanan sürüm zaten var, aralıkta kırıcı değişiklik ama MAJOR beklenmiyor) durur (ADR-0089 karar 6). `release-please` ve benzeri "sürüm PR'ı" açan araçlar kullanılmaz.
+4. **Sürüm etiketi imajı yeniden derlemez.** Etiket iş akışı yalnız var olan imaja ek etiket koyar (`docker buildx imagetools create`, `crane tag` ya da `regctl` karşılığı) ve kaynak ile yeni etiketlerin digest'inin aynı olduğunu doğrular. Kaynak imaj yoksa iş akışı başarısız olur; hiçbir koşulda derlemeye düşmez. core-backend `ghcr.yml`'nin ve SkyNotify/SkyMail `release.yml`'nin bugünkü etiket dalları bu kurala göre düzeltilir.
+5. **İmaj etiketleri ve anlamları.**
+
+   | Etiket | Ne gösterir | Değişir mi |
+   | --- | --- | --- |
+   | `vX.Y.Z` | O yayının imajı; git etiketinin adıyla aynı | Hayır |
+   | `sha-<7>` | O commit'te derlenen imaj; bütün depolarda ortak kısa ad | Hayır |
+   | `vX.Y`, `vX` (X ≥ 1) | O dizideki son yayın | Evet, yeni yayınla ilerler |
+   | `latest` | Son kararlı yayın | Evet, yeni yayınla ilerler |
+   | `sandbox`, `production` | Platformun kendi ortamında o an koşan imaj | Evet; dış kurulumda kullanılmaz |
+
+   - Değişmez etiketler bir kez yazılır, yeniden yazılmaz. Yanlış bir yayın silinmez; üstüne yeni PATCH çıkar.
+   - main push'u artık `latest` basmaz; `latest` yalnız yayınla ilerler.
+   - Depoların bugünkü ek etiketleri (`tree-<ağaç>`, `candidate-<sha>`, tam SHA) sihirbazların tam SHA kapısı onlara dayandığı için kalır; `sha-<7>` yanlarına eklenir.
+6. **production digest'le tanımlanır.** production'da çalışan imaj bir digest'tir: yayın sihirbazı çalışan konteynerin digest'ini sürüm etiketininkiyle karşılaştırır ve makbuza yazar. Dokploy'daki imaj alanı `:production` işaretçisinden digest'e (`…@sha256:…`) geçer; `:production` insanların ve kurulumların okuyacağı işaretçi olarak kalır. Dış kurulumlar `vX.Y.Z` ya da `vX.Y.Z@sha256:…` çeker.
+7. **Geri dönüş önceki sürümdür.** Geri almak, önceki `vX.Y.Z`'nin digest'ini yeniden production yapmaktır; yeniden derleme yoktur. Göçler genişleten–daraltan (expand/contract) kalıbında yazıldığı için önceki sürüm yeni şemada çalışır; çalışamıyorsa o değişiklik MAJOR'dur (karar 1) ve geri dönüş yolu Release notunda yazar.
+8. **Değişiklik notu Conventional Commits'ten üretilir.** main'e squash'la giren her PR'ın başlığı Conventional Commits biçimindedir: İngilizce tür öneki, Türkçe açıklama (`feat(olaylar): …`, `fix: …`, kırıcı değişiklikte `!` ya da `BREAKING CHANGE:`). Ortak iş akışı PR başlığını denetler. Sihirbaz önceki etiketle M arasındaki commit'lerden notu bir araçla üretir (öneri: git-cliff; ayar ortak iş akışlarının yanında tek dosya) ve sürümü de aynı türlerden hesaplar: kırıcı → MAJOR, `feat` → MINOR, öbürü → PATCH. Biçime uymayan eski commit'ler notta "Diğer" başlığı altında listelenir. Servislerin değişiklik notu GitHub Release'tir; ayrı `CHANGELOG.md` tutulmaz.
+9. **Derleme SBOM ve kaynak kanıtı (provenance) üretir; imza şimdilik yoktur.** main'deki tek derleme `docker/build-push-action`'da `sbom: true` ve `provenance: mode=max` ile koşar; ikisi GHCR'de imajın yanında durur. cosign imzası, onu doğrulayan bir adım (Dokploy ya da yayın sihirbazında `cosign verify`) gelince eklenir.
+10. **Ortak paketler de SemVer'dir.**
+    - **Go modülü:** `vX.Y.Z` git etiketi ve GitHub Release; proxy.golang.org public modülü kendiliğinden alır. Kararlı olana dek `v0.x`; `v2` ve sonrası Go'nun modül yolu kuralıyla (`/v2`).
+    - **npm paketi:** npmjs'te (GitHub Packages değil: public paket bile orada kurulum için token ister), Changesets, trusted publishing (OIDC, kalıcı npm token'ı yok) ve provenance ile; `CHANGELOG.md`'yi Changesets yazar. skylcn-ui bu kalıbı kullanıyor.
+    - Tüketiciler Dependabot'un gruplu PR'larıyla yükseltir (`github.com/skylab-kulubu/*`, `@skylab-kulubu/*`).
+11. **İmajlar GHCR'de kalır; yansı yoktur.** Bütün ürün imajları GHCR'de public'tir ve kimliksiz çekilir. Docker Hub'ın kimliksiz çekme sınırı IP başına 6 saatte 100'dür ve ikinci bir kayıt defteri ikinci bir yayın yolu ve eşitleme hatası demektir. GHCR kesintisinde çalışan konteyner etkilenmez, yalnız yeni dağıtım bekler.
+12. **Ortak iş akışları e-skylab'dadır.** Derleme (main), terfi (production), sürüm etiketi (Release) ve PR başlığı denetimi e-skylab `.github/workflows/` altında `workflow_call` iş akışlarıdır. Ürün depoları onları tam commit SHA'sıyla çağırır; Dependabot (github-actions) yükseltir.
+13. **Kapsam.** Karar platform ekibinin ürünlerine uygulanır: core-backend (core imajı ve aynı depodan çıkan yardımcı imajlar aynı sürümü taşır), account-center, e-skylab-keycloak, skynotify-backend ve -frontend, skymail-backend ve -frontend, ileride ortak Go ve npm paketleri. e-skylab-keycloak'ta main GHCR'a imaj basmaz (ADR-0089 karar 1 ve 3): main CI'ının test ettiği aday production push'unda yayımlanır, sürüm etiketi bu imaja eklenir ve `sha-<7>` yalnız yayımlanan commit için vardır. Arayüz ürünlerinin (core-frontend, skylab-site, skylcn-ui) ve Forms ile inscribed'ın sahiplerine öneri olarak gider; onların depolarında iş akışı değişikliği sahibinin onayıyla yapılır.
+14. **İmajlar iki platformludur: linux/amd64 ve linux/arm64.** main'deki tek derleme iki platform için yapılır ve tek bir OCI dizini (image index) olarak basılır; her etiket (`sha-<7>`, `vX.Y.Z`, `latest`, ortam etiketleri) bu dizini gösterir. Terfi ve sürüm etiketi dizini olduğu gibi taşır; bir platformu ayrı etiketlemez. Yayın sihirbazının ve iş akışlarının digest karşılaştırmaları dizin digest'iyle yapılır (SBOM ve provenance da dizine girer, karar 9). arm64 derlemesi emülasyonla değil, GitHub'ın arm64 koşucusunda yapılır; iki koşucunun çıktısı digest'le tek dizinde birleştirilir. Sunucu kendi platformunu dizinden seçer; Apple Silicon'da yerel kurulum emülasyonsuz çalışır.
+
+## Consequences
+
+- **ADR-0089:** yayın sihirbazının sonuna tek adım eklenir (karar 3). Karar 3'teki "imaj yeniden derlenmez, terfi eder" kuralı sürüm etiketine de uygulanır (karar 4). "main → `:latest`" satırı değişir: main `:sandbox` ve `sha-<7>` basar, `:latest` yayınla ilerler.
+- **İş akışları:** core-backend `ghcr.yml`'nin `v*.*.*` dalı, SkyNotify ve SkyMail `release.yml`'lerinin semver satırları ve `release: published` tetiği yeniden derlemeyi bırakır; ortak iş akışına geçer. account-center ve core-frontend aday imaj adımlarını korur, `sha-<7>` ve sürüm etiketini ortak adımdan alır.
+- **Dokploy:** `:latest` çeken bir uygulama varsa (sandbox ya da etkinlik uygulaması) `latest`'in anlamı değişmeden önce `:sandbox`'a geçirilir. production uygulamalarının imaj alanı digest'e geçer (karar 6); bunu yayın sihirbazı Dokploy API'siyle yazar.
+- **GitHub:** sürüm etiketleri ve Release'ler değişmez olsun diye depolarda (ya da kuruluşta) GitHub'ın değişmez yayın (immutable releases) ayarı açılır. PR başlığı denetimi zorunlu durum denetimi olur.
+- **Hızlı kurulum:** `deploy/quickstart` ürünler sürüm yayımladıkça varsayılan etiketlerini `vX.Y.Z`'ye geçirir, imajlar iki platformlu olunca `platform: linux/amd64` sabitini bırakır; README dış kurulumlara `vX.Y.Z` ya da `latest` önerir, `:sandbox` ve `:production`'ı önermez.
+- **Eski etiketler:** skynotify-frontend'in v'siz `1.0.0` etiketi ve e-skylab-keycloak'ın `v26.7.4` etiketi olduğu gibi kalır; silinmez. e-skylab-keycloak'ın ilk ürün sürümü Release'te "en son" olarak açıkça işaretlenir.
+- **CONTEXT.md:** yeni terim Version; Release tanımı sürüm etiketini anar.
+- Repo repo uygulama sırası ve riskler ayrı bir planla yürür; bu ADR sırayı karara bağlamaz.
+
+## Endüstri uygulamasıyla karşılaştırma
+
+Karşılaştırılan: Semantic Versioning 2.0.0, Conventional Commits 1.0.0, The Twelve-Factor App (V. Build, release, run), Continuous Delivery'deki "bir kez derle, her yere dağıt" ilkesi, OCI Distribution Specification (etiket ve digest), Docker resmî imajlarının etiket düzeni, GitHub Releases ve değişmez yayınlar, SLSA kaynak kanıtı, Go modül sürümleme, npm trusted publishing.
+
+**Uyanlar:**
+- **SemVer 2.0 ve `v` önekli git etiketi** (karar 1): Go modüllerinin ve GitHub Releases'ın beklediği biçim.
+- **Bir kez derle, terfi ettir** (karar 4): 12-factor'ün derleme ile yayını ayırması; sürüm, var olan yapıta verilen addır. Yeniden derleme, test edilen bayttan başka bir baytı yayımlamak olurdu.
+- **Değişmez etiket, kayan işaretçi** (karar 5): Docker resmî imajlarındaki `1.2.3` / `1.2` / `1` / `latest` düzeni; `latest` son kararlı sürümdür.
+- **Digest'le dağıtım** (karar 6): OCI'de etiket değişebilir, digest değişmez; Kubernetes belgeleri aynı imajın koştuğunu güvenceye almak için digest kullanmayı önerir.
+- **Conventional Commits'ten sürüm ve not** (karar 8): semantic-release, git-cliff ve release-please'in ortak temeli.
+- **Çok platformlu imaj dizini** (karar 14): Docker resmî imajları ve yaygın açık kaynak imajlar amd64 ve arm64'ü tek etiket altında, OCI image index olarak yayımlar; Docker'ın çok platformlu derleme rehberi derlemeyi platform başına koşuculara dağıtıp digest'le birleştirmeyi önerir.
+- **SBOM ve SLSA kaynak kanıtı** (karar 9): BuildKit'in imajın yanına yazdığı SPDX SBOM ve in-toto provenance.
+- **npm trusted publishing ve provenance, Go modül proxy'si** (karar 10).
+
+**Sapmalar:**
+1. **release-please ya da semantic-release'in kendisi kullanılmaz.** Bu araçlar sürümü main'e açtıkları bir PR'la ya da main'e her push'ta koyar. Bizde yayın, production dalına squash'lı bir commit ve insanın Mac'ten başlattığı tek komuttur (ADR-0089); sürümü o komut koyar. Hesap aynı kurallarla yapılır, yalnız yeri farklıdır.
+2. **Git etiketi production dalındaki commit'e değil main'deki commit'e konur.** İkisinin ağacı aynıdır; main'deki commit hem imajın derlendiği yerdir hem de PR geçmişiyle bağlıdır. Hotfix'te etiket production'dadır (karar 2).
+3. **İmaj etiketi git etiketiyle aynı adı taşır (`v1.2.3`).** Docker resmî imajları ve `docker/metadata-action`'ın varsayılanı `1.2.3`'tür (v'siz); Kubernetes ve Prometheus `v`'li kullanır. Tek ad seçildi: git'te, Release'te ve kayıt defterinde aynı dize.
+4. **İmza yok** (karar 9). Sigstore/cosign anahtarsız imza ucuzdur, ama doğrulayan bir adım yokken koruma sağlamaz. Doğrulama gelince eklenir.
+5. **Servislerde `CHANGELOG.md` yok.** "Keep a Changelog" bir dosya önerir; bizde değişiklik notu GitHub Release'tir, çünkü yayın zaten orada adlanır ve dış kurulum oradan okur. Paketlerde Changesets dosyayı yazar.
+6. **`sandbox` ve `production` kayan ortam etiketleri kalır.** Sektörde ortam, dağıtım aracının işidir ve kayıt defterinde ortam etiketi önerilmez. Bizde sihirbazlar ve Dokploy kancaları bu etiketlere dayanır; anlamları yalnız "bu ortamda koşan" olarak daraltıldı ve dış kurulumlara önerilmez.
+
+## Considered Options
+
+- **release-please:** main'e "sürüm PR'ı" açar, birleşince etiketler. production dalı ve sihirbaz akışıyla çakışır, iki yayın kapısı olurdu.
+- **Etiket olayında yeniden derleme (bugünkü durum):** test edilen bayt yayımlanmaz; reddedildi.
+- **Takvim sürümü (CalVer, `2026.12.4`):** yayın sıklığını anlatır, uyumluluğu anlatmaz; API ve olay tüketicileri için SemVer daha çok bilgi taşır.
+- **v'siz imaj etiketi (`1.2.3`):** Docker resmî imajlarının düzeni; tek ad kuralı için seçilmedi (sapma 3).
+- **Docker Hub ya da Quay yansısı:** ikinci yayın yolu; kimliksiz çekme sınırı ve eşitleme hatası; gerek yok (karar 11).
+- **cosign imzası şimdi:** doğrulayan yok (sapma 4).
+- **Her depoda kendi iş akışı:** bugünkü dört kopya `release.yml` ve üç ayrı etiket şeması bunun sonucudur; ortak iş akışı seçildi (karar 12).
+
+## Kaynaklar
+
+- Semantic Versioning 2.0.0 (§5 ve SSS "How do I know when to release 1.0.0?") — <https://semver.org/>
+- Conventional Commits 1.0.0 — <https://www.conventionalcommits.org/en/v1.0.0/>
+- The Twelve-Factor App, V. Build, release, run — <https://12factor.net/build-release-run>
+- OCI Distribution Specification — <https://github.com/opencontainers/distribution-spec>
+- Docker Hub kullanım sınırları — <https://docs.docker.com/docker-hub/usage/pulls/>
+- GitHub, değişmez yayınlar — <https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases>
+- Docker Build, SBOM ve provenance attestation'ları — <https://docs.docker.com/build/metadata/attestations/>
+- Docker, çok platformlu derleme — <https://docs.docker.com/build/building/multi-platform/>
+- SLSA — <https://slsa.dev/>
+- Go modül sürümleme — <https://go.dev/doc/modules/version-numbers>
+- npm trusted publishing — <https://docs.npmjs.com/trusted-publishers>
+- git-cliff — <https://git-cliff.org/>
+
+## Ek (2026-12-04): imaj taraması
+
+Bağlamdaki 2026-12-04 incelemesi "SBOM, imza ve imaj taraması hiçbir iş akışında yok" dedi. Karar 9 SBOM'u ve imzayı karara bağladı; taramayı bağlamadı.
+
+- **Sapma (bugün):** yayımlanan imajlar bilinen açıklara (CVE) karşı taranmıyor. Sektör uygulamasında imaj, derleme hattında ve yayımlandıktan sonra düzenli olarak taranır; yeni bir CVE eski bir imajda da çıkar.
+- **Öneri (karar bekliyor):** ortak derleme iş akışı (karar 12) main'deki derlemeden sonra imaj dizinini Trivy ile tarar (Grype eşdeğer seçenek; ikisi de açık kaynak ve karar 9'daki SBOM'u okuyabilir). Sonuç SARIF olarak GitHub code scanning'e yüklenir. Başlangıçta yalnız raporlar, derlemeyi kırmaz; düzeltmesi yayımlanmış CRITICAL bulguda kırma eşiği sonra açılır. Haftalık zamanlanmış bir koşu son `vX.Y.Z` ve `:production` imajlarını yeniden tarar. Tarama için ayrı derleme yapılmaz.

@@ -2,7 +2,7 @@
 
 Bu belge **kulüp yönetim paneli** (`superadmin`, prod: `https://admin.yildizskylab.com`) için bir yıl planlama haritasıdır. Kaynaklar birincildir; uydurma ürün yok. Sıralama Yusuf’un işi: bölüm 6 seçenekleri önceliksizdir. Operatör geri bildirimi (2026-09-19) ve aynı sınıftan bulunanlar **bölüm 8**; kod o dilimde yazılmaz.
 
-**Bu dosya ne değildir.** Kod değişikliği, PR, sprint backlog, Account Console tasarımı, sky-app Dart rewire checklist’i (o ayrı: `docs/sky-app-api-cutover.md` / `sky_lab_genel/docs/sky-app-api-cutover.md`).
+**Bu dosya ne değildir.** Kod değişikliği, PR, sprint backlog, Account Console tasarımı, sky-app Dart rewire checklist’i (o ayrı: `docs/sky-app-api-cutover.md`).
 
 **Okunan birincil kaynaklar**
 
@@ -10,9 +10,9 @@ Bu belge **kulüp yönetim paneli** (`superadmin`, prod: `https://admin.yildizsk
 |---|---|
 | `src/app/(authorized)/**/page.tsx` (28 sayfa) + `src/lib/navigation/sidebar-nav.ts` | Ekran envanteri ve kim görür |
 | `src/lib/chrome-nav.ts`, `src/components/layout/AuthenticatedChrome.tsx`, `ClubSwitcher.tsx` | Chrome, waffle, hesap UI’si olmadığı |
-| `sky_lab_genel/CONTEXT.md` | Sözlük: Event, Ticket, QR aileleri, Account Console vs Account center, Form slot, Mail onayı, Owner team, Guest vs Member apply |
-| `sky_lab_genel/docs/adr/0011`–`0034` | Kilitler (CMS News, skyl.app, forms bounce, mail onayı, Ticket=kapı, Skyevents sonra) |
-| `superadmin-event-media/docs/sky-app-api-cutover.md` | Go `/v1` gerçekleri, kapı API, sertifika, CDN, parked UI |
+| `CONTEXT.md` | Sözlük: Event, Ticket, QR aileleri, Account Console vs Account center, Form slot, Mail onayı, Owner team, Guest vs Member apply |
+| `docs/adr/0011`–`0034` | Kilitler (CMS News, skyl.app, forms bounce, mail onayı, Ticket=kapı, Skyevents sonra) |
+| `docs/sky-app-api-cutover.md` | Go `/v1` gerçekleri, kapı API, sertifika, CDN, parked UI |
 | GitHub `skylab-kulubu/superadmin` PR #33–#45 | Bu oturumda gemiye binenler |
 | `scripts/keycloak-forms-users-read.sh`, `scripts/keycloak-skymail-lists.sh` | SA rol / `aud` tuzakları |
 
@@ -965,4 +965,4 @@ Kullanırken Java/LDAP diline kayma.
 
 ---
 
-*Üretim tarihi: 2026-09-19. Apply extra 5.8; operatör §8 (T–X) aynı gün. Q1–Q8 kilit 2026-09-19 (CONTEXT, ADR 0035–0037). Panel worktree: `superadmin-event-media`. Asıl dosya: `sky_lab_genel/docs/admin-panel-gap-report.md`; kopya worktree `docs/`.*
+*Üretim tarihi: 2026-09-19. Apply extra 5.8; operatör §8 (T–X) aynı gün. Q1–Q8 kilit 2026-09-19 (CONTEXT, ADR 0035–0037)..*

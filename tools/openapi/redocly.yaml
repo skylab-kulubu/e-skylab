@@ -1,0 +1,36 @@
+# SKY LAB OpenAPI belge sözleşmesi (ADR-0102 karar 7). Ortak eylem
+# .github/actions/openapi-gate bu dosyayla `redocly lint` koşar.
+plugins:
+  - ./sozlesme.cjs
+
+rules:
+  # Geçerlilik
+  struct: error
+  no-unresolved-refs: error
+  no-path-trailing-slash: error
+  path-parameters-defined: error
+  no-identical-paths: error
+  # Uyarı: /templates/by-key/{key} ile /templates/{id}/drafts gibi gerçek rotalar
+  # (somut parça önce eşleşir) bu kurala takılır; bulgu görünür, kırmızı yapmaz.
+  no-ambiguous-paths: warn
+  operation-parameters-unique: error
+  no-enum-type-mismatch: error
+  # operationId zorunlu ve tekil
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-operationId-url-safe: error
+  # Tanımlı olmayan güvenlik şeması kullanılmaz
+  security-defined: error
+  # Etiketler kökte, açıklamasıyla tanımlı (dilin Türkçe olması incelemede)
+  operation-tag-defined: error
+  tag-description: error
+  # SKY LAB sözleşmesi
+  sozlesme/openapi-3-1: error
+  sozlesme/operation-id-camel-case: error
+  sozlesme/security-schemes: error
+  sozlesme/operation-security-explicit: error
+  sozlesme/application-permission-badge: error
+  sozlesme/operation-tags: error
+  sozlesme/no-hidden-paths: error
+  sozlesme/relative-servers: error
+  sozlesme/problem-responses: error

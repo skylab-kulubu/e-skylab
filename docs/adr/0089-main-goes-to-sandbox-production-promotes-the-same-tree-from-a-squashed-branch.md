@@ -69,3 +69,7 @@ Karar (Yusuf: main → production tek squash, Eylül 2026; tek komut, 2026-11-22
 - DORA dört ölçüt: https://dora.dev/guides/dora-metrics-four-keys/
 - Next.js ortam değişkenleri: https://nextjs.org/docs/app/guides/environment-variables
 - Kod: core-backend `.github/workflows/ghcr.yml`, `scripts/ci/tested-tree.sh`; e-skylab-keycloak `.github/workflows/release.yml`; hub `ops/wizards/tek-komut.sh`.
+
+## Ek (2026-12-04): her yayın bir sürümdür (ADR-0103)
+
+Yayın sihirbazı production'da çalışan digest'i doğruladıktan sonra yayına bir SemVer sürümü verir: main'deki commit'e `vX.Y.Z` etiketi ve aynı adlı GitHub Release (değişiklik notu Conventional Commits PR başlıklarından). Sürüm etiketi karar 3'teki gibi var olan imaja eklenir, yeniden derlenmez. Karar 1'deki "main → `:latest`" değişir: main `:sandbox` ve `sha-<7>` basar, `:latest` son yayını gösterir. Karar 5'teki geri dönüş, önceki `vX.Y.Z`'nin digest'ine dönmektir. Ayrıntı ADR-0103'te.

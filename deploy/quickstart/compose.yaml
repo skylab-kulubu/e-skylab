@@ -1,0 +1,465 @@
+# YALNIZ YEREL DEMO — production'da kullanma.
+# SKY LAB platformu GHCR'deki imajlarla, tek komutla: README.md bu klasörde.
+#   bash scripts/quickstart-secrets.sh        (depo kökünde, bir kez: .env ve sertifikalar)
+#   docker compose up -d                      (bu klasörde)
+# Bütün adresler https://*.localhost; tarayıcı ve konteynerler aynı adresleri kullanır
+# (caddy bu adları konteyner ağında takma ad olarak taşır).
+
+name: skylab-quickstart
+
+x-sky-image: &sky-image
+  # SKY LAB imajları bugün yalnız linux/amd64 yayımlanır (ADR 0103 ile arm64 de gelecek); Apple Silicon'da emülasyonla çalışır.
+  platform: linux/amd64
+  restart: unless-stopped
+
+x-node-ca: &node-ca
+  # Node (Next.js) yerel CA'ya güvenir: https://*.localhost çağrıları caddy'den geçer.
+  NODE_EXTRA_CA_CERTS: /quickstart-ca/ca.crt
+
+x-go-ca: &go-ca
+  # Go sistem köklerine ek olarak yerel CA'yı da okur.
+  SSL_CERT_DIR: /quickstart-ca:/etc/ssl/certs
+
+services:
+  # --- Ters vekil ---------------------------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      QS_E_ORIGIN: ${QS_E_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_MY_ORIGIN: ${QS_MY_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_ADMIN_ORIGIN: ${QS_ADMIN_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_API_ORIGIN: ${QS_API_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_NOTIFY_ORIGIN: ${QS_NOTIFY_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_MAIL_ORIGIN: ${QS_MAIL_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_MAILPIT_ORIGIN: ${QS_MAILPIT_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_RABBITMQ_ORIGIN: ${QS_RABBITMQ_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+    ports:
+      - "127.0.0.1:${QS_HTTPS_PORT:-443}:${QS_HTTPS_PORT:-443}"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./generated/tls:/tls:ro
+    networks:
+      default:
+        aliases:
+          - e.localhost
+          - my.localhost
+          - admin.localhost
+          - api.localhost
+          - notify.localhost
+          - mail.localhost
+          - mailpit.localhost
+          - rabbitmq.localhost
+
+  # --- Veri ve altyapı ----------------------------------------------------------------------------
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${QS_POSTGRES_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      POSTGRES_DB: postgres
+      QS_KEYCLOAK_DB_PASSWORD: ${QS_KEYCLOAK_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_CORE_DB_PASSWORD: ${QS_CORE_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_ACCOUNT_CENTER_DB_PASSWORD: ${QS_ACCOUNT_CENTER_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_SKYNOTIFY_DB_PASSWORD: ${QS_SKYNOTIFY_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_SKYMAIL_DB_PASSWORD: ${QS_SKYMAIL_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_INSCRIBED_DB_PASSWORD: ${QS_INSCRIBED_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # inscribed'ın giriş durumu ve önbelleği.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Servisler arası olaylar (ADR 0071): exchange, kuyruk ve bağlar production topolojisinden.
+  rabbitmq:
+    image: rabbitmq:4.2-management-alpine
+    restart: unless-stopped
+    # Sabit düğüm adı: veri dizini yeniden oluşturulan konteynerde de aynı düğüme ait kalır.
+    hostname: rabbitmq
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/90-quickstart.conf:ro
+      - ./generated/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  # Sahte SMTP: hiçbir posta dışarı çıkmaz, hepsi <QS_MAILPIT_ORIGIN>'de görünür.
+  # SkyNotify STARTTLS ister; Mailpit yerel CA'nın sertifikasını sunar.
+  mailpit:
+    image: ghcr.io/axllent/mailpit:v1.28
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_SMTP_TLS_CERT: /tls/tls.crt
+      MP_SMTP_TLS_KEY: /tls/tls.key
+      MP_MAX_MESSAGES: "1000"
+    volumes:
+      - ./generated/tls:/tls:ro
+
+  # --- Kimlik -------------------------------------------------------------------------------------
+  keycloak:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/e-skylab-keycloak:${QS_TAG_KEYCLOAK:-production}
+    # Realm ilk açılışta keycloak/e-skylab-realm.json'dan gelir; varsa dokunulmaz.
+    command: ["start", "--optimized", "--import-realm"]
+    environment:
+      KC_HOSTNAME: ${QS_E_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      # Konteynerlerin http://keycloak:8080 çağrıları kendi adresini görür; iss her zaman KC_HOSTNAME'dir.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${QS_KEYCLOAK_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${QS_KEYCLOAK_ADMIN_USERNAME:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${QS_KEYCLOAK_ADMIN_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      # Olaylar RabbitMQ'ya (docs/keycloak-events-to-rabbitmq.md, e-skylab-keycloak).
+      KK_TO_RMQ_URL: rabbitmq
+      KK_TO_RMQ_PORT: "5672"
+      KK_TO_RMQ_USERNAME: ${QS_RABBITMQ_USERNAME:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      KK_TO_RMQ_PASSWORD: ${QS_RABBITMQ_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      KK_TO_RMQ_VHOST: skylab
+      KK_TO_RMQ_EXCHANGE: keycloak.events
+      KK_TO_RMQ_USE_TLS: "false"
+      # Sistem postası SkyNotify yerine Keycloak'ın kendi SMTP'siyle (Mailpit) gider.
+      SKYNOTIFY_ENABLED: "false"
+      # Realm dosyasındaki ${...} yer tutucuları.
+      QS_MY_ORIGIN: ${QS_MY_ORIGIN}
+      QS_ADMIN_ORIGIN: ${QS_ADMIN_ORIGIN}
+      QS_NOTIFY_ORIGIN: ${QS_NOTIFY_ORIGIN}
+      QS_MAIL_ORIGIN: ${QS_MAIL_ORIGIN}
+      QS_ACCOUNT_CENTER_CLIENT_SECRET: ${QS_ACCOUNT_CENTER_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_ADMIN_CLIENT_SECRET: ${QS_ADMIN_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_SKYMAIL_CLIENT_SECRET: ${QS_SKYMAIL_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_CORE_CLIENT_SECRET: ${QS_CORE_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_SKYNOTIFY_BACKEND_CLIENT_SECRET: ${QS_SKYNOTIFY_BACKEND_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_SKYMAIL_SERVICE_CLIENT_SECRET: ${QS_SKYMAIL_SERVICE_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_DEMO_ADMIN_PASSWORD: ${QS_DEMO_ADMIN_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      QS_DEMO_MEMBER_PASSWORD: ${QS_DEMO_MEMBER_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+    volumes:
+      - ./keycloak/e-skylab-realm.json:/opt/keycloak/data/import/e-skylab-realm.json:ro
+      # Keycloak'ın kendi HTTPS çağrıları (ör. hesap merkezine backchannel çıkış) yerel CA'ya güvenir.
+      - ./generated/ca/ca.crt:/opt/keycloak/conf/truststores/quickstart-ca.pem:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 30
+
+  # --- core ---------------------------------------------------------------------------------------
+  core:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/core-backend:${QS_TAG_CORE:-production}
+    environment:
+      <<: *go-ca
+      DATABASE_URL: postgres://super_skylab:${QS_CORE_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}@postgres:5432/super_skylab?sslmode=disable
+      PORT: "8080"
+      TRUSTED_PROXY_RANGES: caddy
+      # İmzayı doğrulayan iss dış adrestir; anahtarlar ve Admin REST iç adresten.
+      KEYCLOAK_URL: ${QS_E_ORIGIN}
+      KEYCLOAK_REALM: e-skylab
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/e-skylab/protocol/openid-connect/certs
+      KEYCLOAK_CLIENT_ID: core
+      KEYCLOAK_CLIENT_SECRET: ${QS_CORE_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      SKYNOTIFY_URL: http://skynotify-backend:3000
+      PANEL_URL: ${QS_ADMIN_ORIGIN}
+      PUBLIC_API_ORIGIN: ${QS_API_ORIGIN}
+      EVENTS_ENABLED: "true"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_VHOST: skylab
+      RABBITMQ_USERNAME: ${QS_RABBITMQ_USERNAME:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      RABBITMQ_PASSWORD: ${QS_RABBITMQ_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      # SkyPass imza anahtarı açılışta rastgele üretilir (her yeniden başlatmada QR'lar geçersizleşir).
+      SKYPASS_EPHEMERAL_KEY: "true"
+      PDF_TOOLS_URL: ${QS_PDF_TOOLS_URL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      caddy:
+        condition: service_started
+    volumes:
+      - ./generated/ca:/quickstart-ca:ro
+
+  # --- Hesap merkezi (my.) ------------------------------------------------------------------------
+  # Şema göçü: imajın kendi betiği, uygulamadan önce bir kez.
+  account-center-migrate:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/account-center:${QS_TAG_ACCOUNT_CENTER:-production}
+    restart: "no"
+    command: ["node", "scripts/migrate.mjs"]
+    environment:
+      DATABASE_URL: postgres://account_center:${QS_ACCOUNT_CENTER_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}@postgres:5432/account_center?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  account-center:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/account-center:${QS_TAG_ACCOUNT_CENTER:-production}
+    environment:
+      <<: *node-ca
+      APP_URL: ${QS_MY_ORIGIN:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      DATABASE_URL: postgres://account_center:${QS_ACCOUNT_CENTER_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}@postgres:5432/account_center?sslmode=disable
+      SESSION_SECRET: ${QS_ACCOUNT_CENTER_SESSION_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      TOKEN_ENCRYPTION_KEY: ${QS_ACCOUNT_CENTER_TOKEN_ENCRYPTION_KEY:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      OIDC_ISSUER: ${QS_E_ORIGIN}/realms/e-skylab
+      OIDC_CLIENT_ID: account-center
+      OIDC_CLIENT_SECRET: ${QS_ACCOUNT_CENTER_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      # Realm'in SSO Session Max değeri (keycloak/e-skylab-realm.json).
+      OIDC_UPSTREAM_SESSION_MAX_SECONDS: "28800"
+      # Önde caddy var ve X-Forwarded-For'u o yazar.
+      AUTH_TRUSTED_PROXY: traefik
+      ACCOUNT_ACCESS_GATE_MODE: "off"
+      ACCOUNT_ERASURE_MODE: "off"
+      CORE_API_URL: ${QS_API_ORIGIN}
+      SKYNOTIFY_API_URL: ${QS_API_ORIGIN}/api/skynotify
+    depends_on:
+      account-center-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+      caddy:
+        condition: service_started
+    volumes:
+      - ./generated/ca:/quickstart-ca:ro
+
+  # --- SkyNotify (notify.) ------------------------------------------------------------------------
+  skynotify-backend:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/skynotify-backend:${QS_TAG_SKYNOTIFY_BACKEND:-production}
+    environment:
+      <<: *go-ca
+      DATABASE_URL: postgres://skynotify:${QS_SKYNOTIFY_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}@postgres:5432/skynotify?sslmode=disable
+      DATABASE_MIGRATIONS_MODE: apply
+      APP_PORT: "3000"
+      # Posta Mailpit'e gider (STARTTLS, yerel CA); gönderen şeritleri kapalı, Microsoft Graph yok.
+      # Demo adresleri demo.yildizskylab.com altındadır: SkyNotify RFC 2606/6761'in ayrılmış adlarına
+      # (.test, example.com, .localhost) hiç göndermez. Mailpit her postayı tutar; hiçbiri dışarı çıkmaz.
+      SMTP_FROM: no-reply@demo.yildizskylab.com
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USER: skynotify
+      SMTP_PASS: yerel-demo
+      SMTP_FQDN: demo.yildizskylab.com
+      SMTP_PLAIN: "true"
+      KEYCLOAK_REALM_URL: ${QS_E_ORIGIN}/realms/e-skylab
+      KEYCLOAK_CLIENT_ID: skynotify
+      KEYCLOAK_SERVICE_CLIENT_ID: skynotify-backend
+      KEYCLOAK_SERVICE_CLIENT_SECRET: ${QS_SKYNOTIFY_BACKEND_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      CORE_URL: http://core:8080
+      SKYNOTIFY_UI_URL: ${QS_NOTIFY_ORIGIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      caddy:
+        condition: service_started
+    volumes:
+      - ./generated/ca:/quickstart-ca:ro
+
+  skynotify-frontend:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/skynotify-frontend:${QS_TAG_SKYNOTIFY_FRONTEND:-production}
+    environment:
+      <<: *node-ca
+      AUTH_SECRET: ${QS_SKYNOTIFY_AUTH_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      AUTH_URL: ${QS_NOTIFY_ORIGIN}
+      KEYCLOAK_ISSUER: ${QS_E_ORIGIN}/realms/e-skylab
+      KEYCLOAK_CLIENT_ID: skynotify
+      # Tarayıcının çağırdığı API (CORS'u caddy ekler).
+      API_URL: ${QS_API_ORIGIN}/api/skynotify/v1
+      ADMIN_URL: ${QS_ADMIN_ORIGIN}
+      ACCOUNT_URL: ${QS_MY_ORIGIN}
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      skynotify-backend:
+        condition: service_started
+      caddy:
+        condition: service_started
+    volumes:
+      - ./generated/ca:/quickstart-ca:ro
+
+  # --- SkyMail (mail.) ----------------------------------------------------------------------------
+  skymail-backend:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/skymail-backend:${QS_TAG_SKYMAIL_BACKEND:-latest}
+    environment:
+      <<: *go-ca
+      DATABASE_URL: postgres://skymail:${QS_SKYMAIL_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}@postgres:5432/skymail?sslmode=disable
+      DATABASE_MIGRATIONS_MODE: apply
+      APP_PORT: "3000"
+      KEYCLOAK_REALM_URL: ${QS_E_ORIGIN}/realms/e-skylab
+      KEYCLOAK_CLIENT_ID: skymail
+      # Bellek içi sahte Microsoft Graph: info@ kutusu ve gönderim yereldir, hiçbir şey dışarı çıkmaz.
+      SKYMAIL_GRAPH: fake
+      SKYMAIL_READER: "on"
+      CORE_URL: http://core:8080
+      KEYCLOAK_SERVICE_CLIENT_ID: skymail-service
+      KEYCLOAK_SERVICE_CLIENT_SECRET: ${QS_SKYMAIL_SERVICE_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      SKYNOTIFY_URL: http://skynotify-backend:3000
+      SKYMAIL_APP_URL: ${QS_MAIL_ORIGIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      caddy:
+        condition: service_started
+    volumes:
+      - ./generated/ca:/quickstart-ca:ro
+
+  skymail-frontend:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/skymail-frontend:${QS_TAG_SKYMAIL_FRONTEND:-latest}
+    environment:
+      <<: *node-ca
+      AUTH_SECRET: ${QS_SKYMAIL_AUTH_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      AUTH_URL: ${QS_MAIL_ORIGIN}
+      KEYCLOAK_ISSUER: ${QS_E_ORIGIN}/realms/e-skylab
+      KEYCLOAK_CLIENT_ID: skymail
+      KEYCLOAK_CLIENT_SECRET: ${QS_SKYMAIL_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      # Yalnız bu sunucu çağırır (tarayıcı değil).
+      API_URL: http://skymail-backend:3000
+      ACCOUNT_URL: ${QS_MY_ORIGIN}
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      skymail-backend:
+        condition: service_started
+      caddy:
+        condition: service_started
+    volumes:
+      - ./generated/ca:/quickstart-ca:ro
+
+  # --- CMS (api./api/cms) -------------------------------------------------------------------------
+  inscribed:
+    image: ghcr.io/fatiihnaz/inscribed:${QS_TAG_INSCRIBED:-2}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=inscribed;Username=inscribed;Password=${QS_INSCRIBED_DB_PASSWORD:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      ConnectionStrings__Redis: redis:6379
+      # CORS'u production'daki gibi kenar (caddy) ekler.
+      Cors__AllowedOrigins: ""
+      Auth__Mode: External
+      # Keşif belgesi iç adresten okunur (iss yine dış adres); production modu localhost adını reddeder.
+      Auth__Authority: http://keycloak:8080/realms/e-skylab
+      Auth__RequireHttpsMetadata: "false"
+      Auth__Audience: skycms
+      Auth__TenantClaim: azp
+      Auth__RolesClaim: roles
+      Database__MigrateOnStartup: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5000/health/ready"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+
+  # --- İsteğe bağlı: yönetim paneli (admin.), profil "panel" ---------------------------------------
+  # Yayımlanan core-frontend imajı API adreslerini derleme anında gömer (production imajı
+  # api.yildizskylab.com'u çağırır), bu yüzden panel burada kaynaktan, yerel adreslerle derlenir.
+  core-frontend:
+    profiles: ["panel"]
+    platform: linux/amd64
+    restart: unless-stopped
+    build:
+      context: https://github.com/skylab-kulubu/core-frontend.git#${QS_PANEL_GIT_REF:-main}
+      args:
+        NEXT_PUBLIC_API_URL: ${QS_API_ORIGIN}
+        NEXT_PUBLIC_CMS_URL: ${QS_API_ORIGIN}/api
+        NEXT_PUBLIC_ADMIN_URL: ${QS_ADMIN_ORIGIN}
+        # Forms yerelde yok; bağlantı panelin kendisine döner.
+        NEXT_PUBLIC_FORMS_ADMIN_URL: ${QS_ADMIN_ORIGIN}
+        NEXT_PUBLIC_MAIL_URL: ${QS_NOTIFY_ORIGIN}
+        NEXT_PUBLIC_SHORT_ORIGIN: ${QS_API_ORIGIN}/v1/go
+        NEXT_PUBLIC_INCLUDE_PLAYGROUND: "false"
+    environment:
+      <<: *node-ca
+      APP_URL: ${QS_ADMIN_ORIGIN}
+      OAUTH2_ISSUER: ${QS_E_ORIGIN}/realms/e-skylab
+      OAUTH2_CLIENT_ID: admin
+      OAUTH2_CLIENT_SECRET: ${QS_ADMIN_CLIENT_SECRET:?.env yok - depo kökünde önce bash scripts/quickstart-secrets.sh}
+      OAUTH2_REDIRECT_URI: ${QS_ADMIN_ORIGIN}/api/auth/callback
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      core:
+        condition: service_started
+      caddy:
+        condition: service_started
+    volumes:
+      - ./generated/ca:/quickstart-ca:ro
+
+  # --- İsteğe bağlı: sertifika ve bilet PDF'leri, profil "belge" ----------------------------------
+  # core Gotenberg'i gotenberg:3000'de arar; pdf-tools için .env'de QS_PDF_TOOLS_URL=http://pdf-tools:8080.
+  gotenberg:
+    image: gotenberg/gotenberg:8.37.0
+    profiles: ["belge"]
+    restart: unless-stopped
+
+  pdf-tools:
+    <<: *sky-image
+    image: ghcr.io/skylab-kulubu/core-pdf-tools:${QS_TAG_PDF_TOOLS:-production}
+    profiles: ["belge"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 64
+    mem_limit: 512m
+
+volumes:
+  postgres:
+  rabbitmq:

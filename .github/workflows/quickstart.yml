@@ -1,0 +1,140 @@
+name: Hızlı kurulum
+
+# deploy/quickstart (yerel demo).
+#   denetim:   statik; sır betiği .env'i ve üretilen dosyaları üretir, compose dosyası her profille
+#              çözülür, JSON'lar ve betikler denetlenir. İmaj çekilmez.
+#   uctan-uca: kurulum GHCR imajlarıyla README'deki gibi ayağa kalkar (varsayılan profil) ve
+#              deploy/quickstart/sinama/uctan-uca.sh sınar: sağlık uçları, yerel CA ile HTTPS,
+#              konteyner ağında *.localhost, realm ve ${QS_*} değerleri, hesap merkezi girişi
+#              (tarayıcıyla iki demo kullanıcı), SkyNotify → Mailpit STARTTLS. Kalırsa compose
+#              günlükleri yüklenir.
+# PR'da yalnız bu dosyalar değişince koşar; ayrıca haftalık (yayımlanan imajlar değişir) ve elle.
+on:
+  pull_request:
+    paths:
+      - 'deploy/quickstart/**'
+      - 'scripts/quickstart-secrets.sh'
+      - '.github/workflows/quickstart.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/quickstart/**'
+      - 'scripts/quickstart-secrets.sh'
+      - '.github/workflows/quickstart.yml'
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quickstart-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  denetim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Betikler (bash -n, ShellCheck)
+        run: |
+          bash -n scripts/quickstart-secrets.sh
+          bash -n deploy/quickstart/postgres/01-veritabanlari.sh
+          bash -n deploy/quickstart/sinama/uctan-uca.sh
+          shellcheck scripts/quickstart-secrets.sh deploy/quickstart/postgres/01-veritabanlari.sh \
+            deploy/quickstart/sinama/uctan-uca.sh
+          node --check deploy/quickstart/sinama/giris.cjs
+
+      - name: Sırlar ve üretilen dosyalar
+        run: |
+          bash scripts/quickstart-secrets.sh
+          env_file=deploy/quickstart/.env
+          [ "$(stat -c %a "$env_file")" = 600 ] || { echo "::error::.env 600 değil"; exit 1; }
+          if grep -Eq '^[A-Z0-9_]+=__URET' "$env_file"; then
+            echo "::error::.env içinde doldurulmamış yer tutucu kaldı"; exit 1
+          fi
+          openssl verify -CAfile deploy/quickstart/generated/ca/ca.crt deploy/quickstart/generated/tls/tls.crt
+          if bash scripts/quickstart-secrets.sh; then
+            echo "::error::var olan .env --force olmadan yeniden üretildi"; exit 1
+          fi
+
+      - name: JSON dosyaları
+        run: |
+          for file in deploy/quickstart/keycloak/*.json deploy/quickstart/rabbitmq/*.json \
+            deploy/quickstart/generated/rabbitmq/definitions.json; do
+            jq empty "$file"
+          done
+
+      - name: Compose (her profil)
+        working-directory: deploy/quickstart
+        run: |
+          docker compose config -q
+          docker compose --profile panel --profile belge config -q
+
+      - name: Realm yer tutucuları Keycloak ortamında
+        working-directory: deploy/quickstart
+        run: |
+          docker compose config --format json > "$RUNNER_TEMP/compose.json"
+          missing=0
+          for name in $(grep -o '\${QS_[A-Z0-9_]*}' keycloak/e-skylab-realm.json | tr -d '${}' | sort -u); do
+            if ! jq -e --arg name "$name" '(.services.keycloak.environment[$name] // "") != ""' "$RUNNER_TEMP/compose.json" >/dev/null; then
+              echo "::error::keycloak ortamında yok: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+  uctan-uca:
+    name: Uçtan uca (GHCR imajlarıyla)
+    needs: denetim
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sırlar
+        run: |
+          bash scripts/quickstart-secrets.sh
+          # Üretilen sırlar günlükte görünmesin.
+          sed -n -E 's/^QS_[A-Z0-9_]*(PASSWORD|SECRET|KEY)=(.+)$/\2/p' deploy/quickstart/.env |
+            while IFS= read -r value; do echo "::add-mask::$value"; done
+
+      - name: Başlat (docker compose up -d --wait)
+        working-directory: deploy/quickstart
+        run: docker compose up -d --wait --wait-timeout 600 --quiet-pull
+
+      - name: Tarayıcı aracı (playwright-core; Chrome koşucuda hazır)
+        run: npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund playwright-core@1.65.2
+
+      - name: Sınamalar
+        env:
+          QS_SINAMA_TARAYICI: '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/sinama"
+          NODE_PATH="$RUNNER_TEMP/playwright/node_modules" QS_SINAMA_CIKTI="$RUNNER_TEMP/sinama" \
+            bash deploy/quickstart/sinama/uctan-uca.sh
+
+      - name: Compose günlükleri
+        if: failure()
+        working-directory: deploy/quickstart
+        run: |
+          mkdir -p "$RUNNER_TEMP/sinama"
+          docker compose ps -a > "$RUNNER_TEMP/sinama/compose-ps.txt" 2>&1 || true
+          docker compose logs --no-color --timestamps > "$RUNNER_TEMP/sinama/compose-logs.txt" 2>&1 || true
+
+      - name: Sınama çıktıları
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quickstart-uctan-uca
+          path: ${{ runner.temp }}/sinama
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Kapat
+        if: always()
+        working-directory: deploy/quickstart
+        run: docker compose down -v --remove-orphans || true

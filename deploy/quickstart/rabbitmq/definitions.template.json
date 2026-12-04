@@ -1,0 +1,656 @@
+{
+  "users": [
+    {
+      "name": "__RABBITMQ_USERNAME__",
+      "password_hash": "__RABBITMQ_PASSWORD_HASH__",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "administrator"
+      ],
+      "limits": {}
+    }
+  ],
+  "vhosts": [
+    {
+      "name": "skylab",
+      "metadata": {
+        "description": "SKY LAB servisler arasi olaylar (ADR 0071)",
+        "tags": [],
+        "default_queue_type": "quorum"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "user": "__RABBITMQ_USERNAME__",
+      "vhost": "skylab",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "topic_permissions": [],
+  "parameters": [],
+  "global_parameters": [],
+  "policies": [
+    {
+      "vhost": "skylab",
+      "name": "events",
+      "pattern": "^[a-z]+\\.events$",
+      "apply-to": "exchanges",
+      "priority": 0,
+      "definition": {
+        "alternate-exchange": "unrouted"
+      }
+    },
+    {
+      "vhost": "skylab",
+      "name": "consumers",
+      "pattern": "^(core|skymail)\\.[a-z]+$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "delivery-limit": 5,
+        "dead-letter-exchange": "dlx",
+        "dead-letter-strategy": "at-least-once",
+        "overflow": "reject-publish",
+        "max-length": 50000
+      }
+    },
+    {
+      "vhost": "skylab",
+      "name": "dlq",
+      "pattern": "\\.dlq$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "message-ttl": 1209600000,
+        "max-length": 10000
+      }
+    },
+    {
+      "vhost": "skylab",
+      "name": "unrouted",
+      "pattern": "^unrouted$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "message-ttl": 86400000,
+        "max-length": 10000
+      }
+    },
+    {
+      "vhost": "skylab",
+      "name": "retries",
+      "pattern": "^(core|skymail)\\.[a-z]+\\.retry\\.[0-9]+[smh]$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "max-length": 50000
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "unrouted",
+      "vhost": "skylab",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "dlx",
+      "vhost": "skylab",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "forms.events",
+      "vhost": "skylab",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "keycloak.events",
+      "vhost": "skylab",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "core.retry",
+      "vhost": "skylab",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "core.events",
+      "vhost": "skylab",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "skymail.retry",
+      "vhost": "skylab",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "unrouted",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "core.forms",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": 5,
+        "x-dead-letter-exchange": "dlx",
+        "x-dead-letter-routing-key": "core.forms",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.forms.dlq",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "core.keycloak",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": 5,
+        "x-dead-letter-exchange": "dlx",
+        "x-dead-letter-routing-key": "core.keycloak",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.keycloak.dlq",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "core.forms.retry.10s",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 10000,
+        "x-dead-letter-exchange": "core.retry",
+        "x-dead-letter-routing-key": "core.forms",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.forms.retry.1m",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 60000,
+        "x-dead-letter-exchange": "core.retry",
+        "x-dead-letter-routing-key": "core.forms",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.forms.retry.10m",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 600000,
+        "x-dead-letter-exchange": "core.retry",
+        "x-dead-letter-routing-key": "core.forms",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.forms.retry.1h",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 3600000,
+        "x-dead-letter-exchange": "core.retry",
+        "x-dead-letter-routing-key": "core.forms",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.keycloak.retry.10s",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 10000,
+        "x-dead-letter-exchange": "core.retry",
+        "x-dead-letter-routing-key": "core.keycloak",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.keycloak.retry.1m",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 60000,
+        "x-dead-letter-exchange": "core.retry",
+        "x-dead-letter-routing-key": "core.keycloak",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.keycloak.retry.10m",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 600000,
+        "x-dead-letter-exchange": "core.retry",
+        "x-dead-letter-routing-key": "core.keycloak",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "core.keycloak.retry.1h",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 3600000,
+        "x-dead-letter-exchange": "core.retry",
+        "x-dead-letter-routing-key": "core.keycloak",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "skymail.core",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": 5,
+        "x-dead-letter-exchange": "dlx",
+        "x-dead-letter-routing-key": "skymail.core",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "skymail.core.dlq",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "skymail.core.retry.10s",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 10000,
+        "x-dead-letter-exchange": "skymail.retry",
+        "x-dead-letter-routing-key": "skymail.core",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "skymail.core.retry.1m",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 60000,
+        "x-dead-letter-exchange": "skymail.retry",
+        "x-dead-letter-routing-key": "skymail.core",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "skymail.core.retry.10m",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 600000,
+        "x-dead-letter-exchange": "skymail.retry",
+        "x-dead-letter-routing-key": "skymail.core",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    },
+    {
+      "name": "skymail.core.retry.1h",
+      "vhost": "skylab",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 3600000,
+        "x-dead-letter-exchange": "skymail.retry",
+        "x-dead-letter-routing-key": "skymail.core",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "unrouted",
+      "vhost": "skylab",
+      "destination": "unrouted",
+      "destination_type": "queue",
+      "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "dlx",
+      "vhost": "skylab",
+      "destination": "core.forms.dlq",
+      "destination_type": "queue",
+      "routing_key": "core.forms",
+      "arguments": {}
+    },
+    {
+      "source": "dlx",
+      "vhost": "skylab",
+      "destination": "core.keycloak.dlq",
+      "destination_type": "queue",
+      "routing_key": "core.keycloak",
+      "arguments": {}
+    },
+    {
+      "source": "forms.events",
+      "vhost": "skylab",
+      "destination": "core.forms",
+      "destination_type": "queue",
+      "routing_key": "forms.response.*",
+      "arguments": {}
+    },
+    {
+      "source": "forms.events",
+      "vhost": "skylab",
+      "destination": "core.forms",
+      "destination_type": "queue",
+      "routing_key": "forms.form.*",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "KK.EVENT.CLIENT.e-skylab.SUCCESS.*.REGISTER",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "KK.EVENT.CLIENT.e-skylab.SUCCESS.*.UPDATE_EMAIL",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "KK.EVENT.CLIENT.e-skylab.SUCCESS.*.UPDATE_PROFILE",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "KK.EVENT.CLIENT.e-skylab.SUCCESS.*.DELETE_ACCOUNT",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "KK.EVENT.ADMIN.e-skylab.SUCCESS.USER.*",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "KK.EVENT.ADMIN.e-skylab.SUCCESS.GROUP.DELETE",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "KK.EVENT.ADMIN.e-skylab.SUCCESS.GROUP_MEMBERSHIP.*",
+      "arguments": {}
+    },
+    {
+      "source": "dlx",
+      "vhost": "skylab",
+      "destination": "skymail.core.dlq",
+      "destination_type": "queue",
+      "routing_key": "skymail.core",
+      "arguments": {}
+    },
+    {
+      "source": "core.events",
+      "vhost": "skylab",
+      "destination": "skymail.core",
+      "destination_type": "queue",
+      "routing_key": "core.member.*",
+      "arguments": {}
+    },
+    {
+      "source": "core.events",
+      "vhost": "skylab",
+      "destination": "skymail.core",
+      "destination_type": "queue",
+      "routing_key": "core.yk.*",
+      "arguments": {}
+    },
+    {
+      "source": "core.events",
+      "vhost": "skylab",
+      "destination": "skymail.core",
+      "destination_type": "queue",
+      "routing_key": "core.account.*",
+      "arguments": {}
+    },
+    {
+      "source": "skymail.retry",
+      "vhost": "skylab",
+      "destination": "skymail.core",
+      "destination_type": "queue",
+      "routing_key": "skymail.core",
+      "arguments": {}
+    },
+    {
+      "source": "skymail.retry",
+      "vhost": "skylab",
+      "destination": "skymail.core.retry.10s",
+      "destination_type": "queue",
+      "routing_key": "skymail.core.retry.10s",
+      "arguments": {}
+    },
+    {
+      "source": "skymail.retry",
+      "vhost": "skylab",
+      "destination": "skymail.core.retry.1m",
+      "destination_type": "queue",
+      "routing_key": "skymail.core.retry.1m",
+      "arguments": {}
+    },
+    {
+      "source": "skymail.retry",
+      "vhost": "skylab",
+      "destination": "skymail.core.retry.10m",
+      "destination_type": "queue",
+      "routing_key": "skymail.core.retry.10m",
+      "arguments": {}
+    },
+    {
+      "source": "skymail.retry",
+      "vhost": "skylab",
+      "destination": "skymail.core.retry.1h",
+      "destination_type": "queue",
+      "routing_key": "skymail.core.retry.1h",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.forms.retry.10s",
+      "destination_type": "queue",
+      "routing_key": "core.forms.retry.10s",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.forms.retry.1m",
+      "destination_type": "queue",
+      "routing_key": "core.forms.retry.1m",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.forms.retry.10m",
+      "destination_type": "queue",
+      "routing_key": "core.forms.retry.10m",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.forms.retry.1h",
+      "destination_type": "queue",
+      "routing_key": "core.forms.retry.1h",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.forms",
+      "destination_type": "queue",
+      "routing_key": "core.forms",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.keycloak.retry.10s",
+      "destination_type": "queue",
+      "routing_key": "core.keycloak.retry.10s",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.keycloak.retry.1m",
+      "destination_type": "queue",
+      "routing_key": "core.keycloak.retry.1m",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.keycloak.retry.10m",
+      "destination_type": "queue",
+      "routing_key": "core.keycloak.retry.10m",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.keycloak.retry.1h",
+      "destination_type": "queue",
+      "routing_key": "core.keycloak.retry.1h",
+      "arguments": {}
+    },
+    {
+      "source": "core.retry",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "core.keycloak",
+      "arguments": {}
+    }
+  ]
+}
