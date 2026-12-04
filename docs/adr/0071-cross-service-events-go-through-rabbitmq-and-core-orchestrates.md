@@ -10,7 +10,9 @@ _Güncelleme (2026-12-04): Olay kataloğu makinece okunur (AsyncAPI) ve CI'da de
 
 _Güncelleme (2026-12-04): Karar 6'daki "birkaç denemeden sonra DLQ" adımı değişti: geçici hata artık broker'daki bekleme kuyruklarıyla gecikmeli yeniden denenir, sapma 5 kapandı. Karar 7 tüketici için genişledi: tüketicinin kullanıcısı kendi yeniden deneme exchange'ine yazar. Ayrıntı aşağıdaki ekte._
 
-_Güncelleme (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar; Keycloak'ın `GROUP_MEMBERSHIP` olayı seçilen türlere girer. Ayrıntı en alttaki ekte._
+_Güncelleme (2026-12-04): core üyelik değişikliklerini `core.events`'te yayımlar; Keycloak'ın `GROUP_MEMBERSHIP` olayı seçilen türlere girer. Ayrıntı "core üyelik değişikliklerini `core.events`'te yayımlar" ekinde._
+
+_Güncelleme (2026-12-04): Broker bağlantıları TLS'tir (AMQP 5671, yönetim HTTPS 15671); sunucu sertifikası OpenBao'daki iç CA'dan, 30 günlük ve kendiliğinden yenilenir; istemci kimliği kullanıcı ve parola kalır. Karar 7'deki "İkinci sunucu gelirse iç ağda TLS açılır" maddesi değişti; CloudEvents'in gizlilik ve güvenlik bölümünün iki SHOULD'u kapandı. Ayrıntı "broker bağlantıları TLS'tir" ekinde._
 
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
 - geri bildirim formu, form kapanınca core'un haberdar olmasını istiyor (ADR-0069);
@@ -242,7 +244,7 @@ Karar (Yusuf, 2026-12-04: RabbitMQ sektörle tam uyumlu olur, zorunlu olmayan sa
   - Örneklerin CI'da şemaya karşı denetlenmesi; üreticinin örneği kendi koduyla üretmesi ve tüketicinin örneği kendi çözücüsünden geçirmesi (consumer-driven contract testi).
   - RFC 4151 tag URI: alan adı sahibinin kayıtsız, kalıcı tanımlayıcısı.
   - Azure Event Grid CloudEvents 1.0 şemasını doğrudan kullanır (ADR-0071 ana metnindeki gibi).
-- **Açık, karar bekliyor (Yusuf):** CloudEvents'in gizlilik ve güvenlik bölümünün iki SHOULD'u.
+- **Açık, karar bekliyor (Yusuf):** CloudEvents'in gizlilik ve güvenlik bölümünün iki SHOULD'u. _Kapandı (2026-12-04): "broker bağlantıları TLS'tir" eki (TLS; alan verisi ayrıca şifrelenmez, madde 6)._
   - Bağlama düzeyinde güvenlik ("Protocol level security SHOULD be employed"): broker bağlantısında TLS. Bugün iç ağda TLS yok, karar 7 onu ikinci sunucuya bağlıyor.
   - Alan verisinin şifrelenmesi ("Domain specific event data SHOULD be encrypted"): olay verisi yalnız kimlik taşır (karar 5), ama şifreli değil.
 - **Sapmalar:**
@@ -352,3 +354,65 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
 - Microsoft Entra, how provisioning works: https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works
 - Martin Fowler, What do you mean by "Event-Driven"?: https://martinfowler.com/articles/201701-event-driven.html
 - CloudEvents 1.0: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md
+
+## Ek (2026-12-04): broker bağlantıları TLS'tir
+
+Karar (Yusuf, 2026-12-04: RabbitMQ bağlantıları TLS ile şifrelenir; sektörle tam uyum, zorunlu olmayan sapma yok). Karar 1–16 ve önceki ekler, aşağıda değişenler dışında, aynen geçerlidir. Bu ek, olay kataloğu ekinin (aynı gün) "Açık, karar bekliyor" maddesindeki iki SHOULD'u kapatır.
+
+1. **Bağlantı TLS'tir (karar 7'nin son maddesi değişir).**
+   - Her ortamın broker'ı AMQP'yi TLS üzerinden 5671'de dinler; TLS 1.3 ve 1.2.
+   - İstemci sunucunun zincirini platformun iç kök CA'sına, adını broker'ın events ağındaki adına (Dokploy appName; istemcinin bağlandığı ad) karşı doğrular. Doğrulamayı atlayan ayar yoktur; doğrulanamayan broker kapalı broker gibi davranır: core'un giden kutusu bekler, tüketici yeniden dener. Keycloak sağlayıcısında giden kutusu yoktur: olay düşer, sayılır ve core'un 5 dakikalık kullanıcı eşitlemesi açığı kapatır (sapma 4).
+   - İstemci ayarları sır değildir, düz satırdır: `RABBITMQ_TLS`, `RABBITMQ_CA_CERT_FILE` (PEM; TLS açıkken port varsayılanı 5671); Keycloak sağlayıcısında `KK_TO_RMQ_USE_TLS`, `KK_TO_RMQ_CA_CERT_FILE`. CA her istemciye dosya olarak bağlanır.
+   - Bozuk ayar her açılışta aynı olan bir yapılandırma hatasıdır: okunamayan ya da sertifikasız CA dosyası, `true`/`false` dışında bir değer, TLS açıkken düz AMQP'nin portu 5672. Bu durumda core da Keycloak da açılmaz; yayın deploy anında yakalar ve geri alır. Broker'a ulaşılamaması ise (kapalı broker, ağ, doğrulanamayan sertifika) açılışı durdurmaz; Keycloak sağlayıcısı açılışta arka planda bağlanmayı dener, sonucu günlüğe ve metriğe yazar.
+2. **Sertifika OpenBao PKI'dan (ADR-0049'u genişletir).**
+   - İki katman: kök CA (`pki` mount'u, 10 yıl) yalnız ara CA'yı imzalar; ara CA (`pki_int`, 2 yıl) yaprak sertifikaları verir. Anahtarlar OpenBao'da üretilir ve dışa aktarılmaz; her düzenleme denetim günlüğüne düşer, gece snapshot'ı yedekler.
+   - Ortam başına bir rol: yalnız o ortamın broker adı, yalnız sunucu kullanımı, EC P-256, 30 gün; sertifika OpenBao'da saklanmaz (kısa ömür iptalin yerini tutar).
+   - Yenileme rotatordan ayrı, günlük bir zamanlayıcıdır, çünkü sertifika yenilemek deploy istemez (ADR-0050'nin yanına). Ömrün üçte ikisi kalınca (30 günlük sertifikanın son 20 günü; yaklaşık 10 günde bir) yeni sertifika alınır, dosya atomik değişir, broker'ın sertifika önbelleği temizlenir; açık bağlantılar kopmaz. Zamanlayıcının OpenBao kimliği yalnız iki rolde sertifika isteme izni olan periyodik bir token'dır.
+   - Başarısız yenileme ve ara CA'nın son 60 günü rotatorun uyarı yolundan gider; RabbitMQ bekçisi sertifikanın son 10 gününü ayrıca uyarır.
+3. **İstemci kimliği kullanıcı ve parola kalır; istemci sertifikası (mTLS) istenmez.**
+   - Karar 7'nin servis başına kullanıcısı, OpenBao'nun ürettiği ve düzenli dönen parolası (servislerinki her gece, Keycloak'ınki haftalık, pazar gecesi) ve en az yetkisi istemcinin kimliğidir; TLS onu yolda korur ve sunucu taklidini önler.
+   - mTLS her servise (Forms dahil) özel anahtar dağıtımı ve 30 günde bir her servisin yeniden başlatılması demekti; kazancı, çalınmış bir parolanın tek başına yetmemesi olurdu, parolalar zaten döner (servislerinki her gece, Keycloak'ınki haftalık).
+   - Gerekirse aynı PKI'yla eklenir: istemci rolü ve broker'da istemci sertifikası zorunluluğu.
+4. **Yönetim ve gözlem.** Yönetim HTTP API'si ağda yalnız HTTPS'tir (15671, aynı sertifika). Düz 15672 ve Prometheus 15692 yalnız konteynerin loopback'indedir: ops araçları (kurulum, rotator, bekçi, DLQ geri alma) konteynerin içinden çalışır, ağdan geçmez. Erlang dağıtımı zaten loopback'tedir.
+5. **Düz 5672 Forms TLS'e geçene kadar açık kalır.**
+   - RabbitMQ düz dinleyiciyi kullanıcıya göre kısamaz (izinler vhost ve kaynak düzeyindedir); ağa göre kısmak da olmaz (dinleyici arayüz adresine bağlanır, Swarm her görevde adresi değiştirir).
+   - Bu sürede öteki istemciler TLS'i kendi ayarlarıyla zorlar; bekçi Forms'un kullanıcısı dışından gelen her düz bağlantıyı hemen bildirir.
+   - Forms geçince düz dinleyici kapanır; broker yalnız 5671'i dinler.
+6. **Olay verisi ayrıca şifrelenmez** (CloudEvents: "Domain specific event data SHOULD be encrypted").
+   - Olayda yalnız kimlikler, sürüm ve karar alanları vardır (karar 5); başvurunun verisi olayda değil, kaynağın yetkili ucundadır (karar 11, claim check). Görünürlük güvenilen taraflarla şöyle sınırlanır: yolda TLS, broker'da kuyruk başına okuma izni, alan verisi kaynağında.
+   - Uçtan uca yük şifrelemesi bu tehdide bir şey katmaz: anahtar yayıncı ve tüketiciyle aynı sunucuda durur, broker'ı yöneten veritabanlarına ve OpenBao'ya da erişir. Bedeli anahtar dağıtımı ve döndürmesi ile DLQ'daki mesajın okunmaz olması olurdu.
+7. **Geçiş: ortam başına, kısa kesintiyle, uyumluluk penceresi yok.** Önce sandbox, sonra production:
+   1. İstemci kodu TLS'i destekler, varsayılan kapalıdır (core, Keycloak sağlayıcısı 3.5.0; SkyMail ortak Go modülüyle).
+   2. Broker 5671'i ve 15671'i açar, 5672 açık kalır (broker yeniden başlar, birkaç saniye).
+   3. core ve Keycloak aynı imajla, TLS ayarlarıyla yeniden açılır; broker'da bağlantılarının TLS'li olduğu denetlenir, olmazsa ayarlar geri alınır.
+   4. Forms'un geçişi Fatih'indir. Forms TLS'le bağlanınca 5672 kapanır.
+
+**Sonuçlar:**
+- ADR-0049: OpenBao'ya iki PKI mount'u, bir politika ve bir token rolü eklenir.
+- ADR-0050: rotasyon dışında, sertifika yenileyen ayrı bir zamanlayıcı.
+- Olay kataloğu ekindeki "Açık, karar bekliyor" maddesi kapanır. AsyncAPI belgelerinin sunucu protokolü (`amqps`) geçişten sonra, `contracts.json` özetleriyle birlikte güncellenir.
+- core, Keycloak sağlayıcısı (3.5.0), SkyMail (ortak Go modülü), ops (TLS wizard'ı, yenileyici, bekçinin iki denetimi). Forms'a not: TLS'i açan iki ayar ve CA dosyası.
+- Karar 4'teki "Dışarı port ve Traefik rotası yok; yönetim arayüzü yalnız SSH tüneliyle" aynen geçerlidir; tünelden yönetim arayüzü HTTPS'tir.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:**
+  - RabbitMQ TLS rehberi: broker'da TLS dinleyicisi, istemcide zincir ve sunucu adı doğrulaması, düz dinleyicinin kapatılması, sertifika dosyası değiştirilip önbellek temizlenerek kesintisiz döndürme; yönetim için HTTPS.
+  - TLS 1.2 ve üstü (NIST SP 800-52 Rev. 2; Microsoft Azure Well-Architected, veri şifreleme önerileri).
+  - Kısa ömürlü sertifika ve otomatik yenileme (Microsoft Well-Architected: uzun ömürlü sertifika tutma, yenilemeyi otomatikleştir).
+  - OpenBao PKI kılavuzu: CA hiyerarşisi, mount başına tek CA, kök yalnız ara CA imzalar, 30 günlük yaprak ve no_store.
+  - Azure Service Bus'ın kalıbı: AMQP TLS üzerinden, en düşük TLS sürümü zorlanır, istemcinin kimliği uygulamanın kimlik bilgisidir (istemci sertifikası yok); sonunda yalnız TLS portu.
+  - CloudEvents gizlilik ve güvenlik bölümü: bağlama düzeyinde güvenlik; bağlam özniteliklerinde ve veride hassas bilgi yok.
+- **Sapmalar:**
+  - Kök CA çevrimdışı değil, OpenBao'dadır. OpenBao kılavuzu dışarıda bir kök yoksa bunu kabul eder; kök ayrı mount'tadır, yalnız ara CA imzalar, yalnız yönetici kullanır.
+  - Geçiş süresince düz 5672 açık kalır (yalnız Forms için; bekçi uyarısı).
+  - İstemci sertifikası (mTLS) yoktur: servis ağlarının iş yükü kimliği modeli seçilmedi (madde 3). Microsoft Well-Architected mTLS'i iki sertifika yönetmenin maliyetiyle anılan ek bir denetim sayar; Azure Service Bus istemci sertifikası istemez.
+  - Olay verisi uçtan uca şifrelenmez (madde 6); broker diskinde kimlikler ve kısa kodlar şifresizdir (DLQ 14 gün, `unrouted` 1 gün).
+
+**Kaynaklar:**
+- RabbitMQ, TLS Support: https://www.rabbitmq.com/docs/ssl
+- RabbitMQ, Management Plugin (HTTPS): https://www.rabbitmq.com/docs/management
+- OpenBao, PKI secrets engine considerations: https://openbao.org/docs/secrets/pki/considerations/
+- Microsoft Azure Well-Architected Framework, data encryption: https://learn.microsoft.com/en-us/azure/well-architected/security/encryption
+- Azure Service Bus, en düşük TLS sürümü: https://learn.microsoft.com/en-us/azure/service-bus-messaging/transport-layer-security-enforce-minimum-version
+- NIST SP 800-52 Rev. 2: https://csrc.nist.gov/pubs/sp/800/52/r2/final
+- CloudEvents 1.0, Privacy and Security: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md#privacy-and-security
