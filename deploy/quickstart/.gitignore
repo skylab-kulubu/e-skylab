@@ -1,0 +1,3 @@
+# scripts/quickstart-secrets.sh'in ürettikleri: sırlar, sertifikalar, RabbitMQ tanımları.
+.env
+generated/

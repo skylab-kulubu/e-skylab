@@ -189,3 +189,7 @@ Kaynaklar: Yusuf (v5 tasarımı, program için en çok iki sütun, harita için 
 - **Gotenberg'de MapLibre.** WebGL ister. Gotenberg'in Chromium'unda GPU yok ve yazılım WebGL'ini açan bayrak verilmiyor. Bu yüzden core SVG çizer, Chromium yalnız fotoğrafını çeker. Panelin tarayıcıdaki haritası MapLibre'dir.
 - **OpenStreetMap'in kendi karo sunucusu.** Kullanım politikası sunucu tarafı ve toplu kullanıma uygun değil.
 - **Her bilette yeniden çizim.** Gereksiz iş; harita etkinlik başına bir kez çizilir.
+
+## Ek (2026-12-01): posta ekinin sınırı toplam 2 MB
+
+Karardaki "toplam 512 KB" sınırı SkyNotify'da toplam 2 MB'a (çözülmüş, en çok iki dosya) çıktı (skynotify-backend #155). Gerekçe: arka planlı sertifika PDF'leri 512 KB'ı aşıyordu ve core onları eksiz, yalnız doğrulama bağlantısıyla gönderiyordu. 2 MB, base64'lenmiş ek ve postanın HTML'i Microsoft Graph'ın 4 MB'lık istek sınırına sığacak biçimde seçildi; daha büyük ek Graph'ın yükleme oturumunu ister ve ayrı iştir. Öbür kurallar (yalnız tek alıcılı işlem postası, yalnız e-posta kanalı, PDF ya da PNG, en çok iki dosya, gönderimden sonra silinir) aynen kalır. CONTEXT.md'deki Mail attachment tanımı buna göre düzeldi.

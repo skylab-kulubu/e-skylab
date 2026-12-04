@@ -4,6 +4,12 @@ SKY LAB platformunun servisler arası kalıcı mimari kararları bu klasörde tu
 
 Yeni bir ADR bu klasöre PR ile eklenir ve numarası mevcut en büyük numaranın bir fazlasıdır; var olan numaralar değiştirilmez.
 
+- **Nasıl yazılır:** biçim, dil, numara ve ek kuralları [katkı rehberinde](../../CONTRIBUTING.md#adr-yazmak). Son ADR'lerden birini örnek al.
+- **Okurken:** kabul edilmiş bir ADR'nin sonradan değişen kısmı sonundaki `## Ek (tarih)` bölümlerindedir; kararın bugünkü hâli için ekleri de oku.
+- **Dil:** 0056'dan önceki ADR'ler İngilizce, sonrakiler Türkçedir.
+- **Boş numaralar:** 0086, 0088, 0097 ve 0098 numaralı ADR yoktur; boş numaralar sonradan doldurulmaz.
+- **Terimler:** ADR'lerdeki kavramların tek anlamı [`CONTEXT.md`](../../CONTEXT.md)'dedir.
+
 | No | Başlık | Dosya |
 | --- | --- | --- |
 | 0001 | Go for application services | [0001-go-for-application-services.md](0001-go-for-application-services.md) |
@@ -103,3 +109,5 @@ Yeni bir ADR bu klasöre PR ile eklenir ve numarası mevcut en büyük numaranı
 | 0099 | Haber ve duyuru core'da yazılır ve YK onaylar; yayımlanmış hâlinin tek deposu inscribed'dır ve ona yalnız core'un yayıncısı yazar | [0099-news-is-written-and-approved-in-core-and-core-alone-publishes-it-to-inscribed.md](0099-news-is-written-and-approved-in-core-and-core-alone-publishes-it-to-inscribed.md) |
 | 0100 | SkyMail ayrı bir üründür; YK üyesinin kulüp adresi info@'nun takma adıdır, kişi yalnız kendi adresinin postasını görür, info@ ve sahipsiz postayı bütün YK yönetir | [0100-skymail-gives-yk-members-a-club-address-as-an-alias-of-info-and-runs-as-its-own-product.md](0100-skymail-gives-yk-members-a-club-address-as-an-alias-of-info-and-runs-as-its-own-product.md) |
 | 0101 | Servisler arası uçlar `/internal` altında değil, normal `/v1` uçlarıdır; onları çağıran servis hesabının client rolü korur, kişinin token'ı rolü taşısa da reddedilir | [0101-service-to-service-endpoints-are-public-v1-routes-guarded-by-application-permissions.md](0101-service-to-service-endpoints-are-public-v1-routes-guarded-by-application-permissions.md) |
+| 0102 | API belgesi `api.yildizskylab.com`'un kökünde Scalar ile gösterilir; her servis kendi OpenAPI belgesini kendi ikilisinden sunar, sayfa kopya tutmaz | [0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md](0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md) |
+| 0103 | Ürünler SemVer sürümüyle yayımlanır; her yayın `vX.Y.Z` etiketi, GitHub Release ve değişiklik notu alır; sürüm etiketi main'de bir kez derlenmiş imaja eklenir, yeniden derlenmez; imajlar GHCR'de kalır | [0103-products-are-versioned-with-semver-and-a-release-tags-the-image-built-once-on-main.md](0103-products-are-versioned-with-semver-and-a-release-tags-the-image-built-once-on-main.md) |
