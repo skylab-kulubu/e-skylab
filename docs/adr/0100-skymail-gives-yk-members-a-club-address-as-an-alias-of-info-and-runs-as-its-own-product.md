@@ -8,6 +8,8 @@ _Güncelleme (2026-12-03): YK kulüp adresini herhangi bir üyeye verebilir; etk
 
 _Güncelleme (2026-12-04): Üyelikten ve YK'dan çıkış SkyMail'e core'un `core.events` olayıyla gelir; denetim güvenlik ağı olarak kalır. Ayrıntı en alttaki ekte._
 
+_Güncelleme (2026-12-04): Karar 2'deki "takma adı işletim sihirbazı ekler ve kaldırır" maddesi ADR-0104 ile değişti: takma adı SkyMail'in Exchange işçisi, RabbitMQ'dan gelen ve adres taşımayan komutla ekler ve kaldırır; işçinin Exchange yetkisi yalnız `info@`'nun adresleridir. Sihirbaz ve YK'nın elle onayı yedektir._
+
 YK üyeleri kulüp adına dışarıyla yazışıyor (sponsor, okul, etkinlik ortakları), ama kişisel bir `@yildizskylab.com` adresleri yok. Kulübün genel adresi `info@yildizskylab.com` kutusudur.
 
 Exchange bir kutuya birden çok adres (takma ad, `proxyAddresses`) tanımlamaya izin verir. Kiracı geneli `SendFromAliasEnabled` açıkken takma ada gelen postada takma ad korunur ve kutu takma addan gönderebilir. Microsoft Graph ile takma addan gönderme belgede yok. Kiracıda 2026-11-24'te yapılan deneme:
