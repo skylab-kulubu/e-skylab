@@ -4,7 +4,7 @@ status: accepted
 
 # Ürünler SemVer sürümüyle yayımlanır; her yayın bir `vX.Y.Z` etiketi, bir GitHub Release ve değişiklik notu alır; sürüm etiketi main'de bir kez derlenmiş imaja eklenir, yeniden derlenmez; imajlar GHCR'de kalır
 
-_Güncelleme (2026-12-04): imaj taraması kararda yoktu; bugünkü sapma ve öneri aşağıdaki ekte._
+_Güncelleme (2026-12-04): imaj taraması kararda yoktu; bugünkü sapma ve öneri aşağıdaki ekte. İkinci ek: uygulamanın ilk adımları, ilk sürümlerdeki sapmalar ve ortak iş akışlarının sürümü._
 
 ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder. Yayının bir adı yoktur. Bugün production'da ne koştuğu `:production` etiketinin o anki digest'iyle, geçmişte ne koştuğu da yayın sihirbazlarının makbuzlarıyla bilinir. Kulüp dışından biri platformu kurmak istediğinde seçebileceği kararlı bir sürüm yoktur; `:latest` main'i, yani sandbox'ı gösterir.
 
@@ -117,3 +117,22 @@ Bağlamdaki 2026-12-04 incelemesi "SBOM, imza ve imaj taraması hiçbir iş akı
 
 - **Sapma (bugün):** yayımlanan imajlar bilinen açıklara (CVE) karşı taranmıyor. Sektör uygulamasında imaj, derleme hattında ve yayımlandıktan sonra düzenli olarak taranır; yeni bir CVE eski bir imajda da çıkar.
 - **Öneri (karar bekliyor):** ortak derleme iş akışı (karar 12) main'deki derlemeden sonra imaj dizinini Trivy ile tarar (Grype eşdeğer seçenek; ikisi de açık kaynak ve karar 9'daki SBOM'u okuyabilir). Sonuç SARIF olarak GitHub code scanning'e yüklenir. Başlangıçta yalnız raporlar, derlemeyi kırmaz; düzeltmesi yayımlanmış CRITICAL bulguda kırma eşiği sonra açılır. Haftalık zamanlanmış bir koşu son `vX.Y.Z` ve `:production` imajlarını yeniden tarar. Tarama için ayrı derleme yapılmaz.
+
+## Ek (2026-12-04): uygulama ve ilk sürümlerdeki sapmalar
+
+Ortak iş akışları e-skylab `.github/workflows/` altında (karar 12): `ghcr-yayin.yml` (main'de iki platformlu tek derleme, production'da terfi), `surum-etiketi.yml` (Release'in commit'inin imajına sürüm etiketi), `pr-basligi.yml`, `imaj-tarama.yml`; not ayarı `.github/cliff.toml`. Uygulamada netleşen kurallar:
+
+- **Terfi derlemeye düşmez.** production'daki ağaç main'in geçmişindeyse test edilmiş imaj (yeşil denetim + `sha-<7>`, ya da `tree-<ağaç>`) aranır; bulunamazsa iş açık hatayla durur. Yalnız main'in hiç görmediği ağaç (gerçek hotfix) derlenir. Kayıt defterindeki geçici bir hata "imaj yok" sayılmaz.
+- **Değişmez etiketler korunur.** Var olan `sha-<7>` ya da `vX.Y.Z` yeniden yazılmaz; iş durur.
+- **`sandbox` yalnız ileri gider.** Arka arkaya iki main push'unda eski koşu yenisinin etiketini geri almaz.
+- **Etiket bayt bayt kopyadır.** Tek kaynaklı `imagetools create` dizini olduğu gibi kopyalar; `--prefer-index=false` eski tek manifestli bir imajın yeni bir dizine sarılıp başka özet almasını önler.
+- **Eski etiket akışları kapatılır.** Ortak akışa geçmeden önceki commit'lerde etiketle yeniden derleyen iş akışı durur; ilk sürüm böyle bir commit'e konacaksa yayın sihirbazı o eski iş akışını kapatır ve sürüm etiketini main'den `workflow_dispatch` ile çağırır.
+
+**Sapmalar (karar 9 ve 14):**
+1. **skynotify-backend `v1.3.0`:** ilk sürüm, ortak iş akışından önce derlenmiş ve production'da koşan imaja konur (karar 4: yeniden derlenmez). Bu sürüm yalnız linux/amd64'tür, SBOM ve provenance'ı yoktur. Sonraki sürümden itibaren iki platform ve SBOM.
+2. **core-pdf-tools:** linux/arm64 bir süre yok. Bağımlılıklarından birinin (opentype-sanitizer) Linux aarch64 için hazır paketi yayımlanmıyor; kaynaktan derlemek derleme aracı ve hash'le sabitlenmemiş derleme bağımlılıkları ister. Bu imaj linux/amd64 kalır; öbür core imajları iki platformludur ve aynı sürümü taşır.
+3. **account-center ve e-skylab-keycloak `v1.0.0`:** test edilen bayt tek platformlu bir aday arşivdir; testlerin ve donanım anahtarı kanıtının makbuzları bu arşive bağlıdır. İlk sürüm linux/amd64, SBOM'suz yayımlanır. İki platformlu aday (her platformun kendi koşucusunda test edilip özetle birleşmesi) sonraki adımdır.
+4. **Keycloak'ın production imaj alanı da özete geçer** (karar 6, istisna yok): ürünün ilk sürümlü yayınında, öbür ürünler gibi yayın sihirbazı yazar.
+
+**Ortak iş akışlarının sürümü (öneri, karar bekliyor):** ürün depoları ortak iş akışlarını tam commit SHA'sıyla çağırır (karar 12). Dependabot böyle bir sabitlemeyi yalnız çağrılan deponun sürüm etiketine ilerletir; etiketsiz bir SHA'yı güncellemez. Öneri: e-skylab ortak iş akışları değiştiğinde `vX.Y.Z` etiketi ve Release alır (SemVer: bir girdinin kalkması ya da davranışın kırılması MAJOR); çağıranlar `@<SHA> # vX.Y.Z` biçiminde sabitler, Dependabot (github-actions) yükseltme PR'ını açar.
+
