@@ -1,8 +1,9 @@
 name: API belge sayfası
 
-# apps/api-docs (ADR-0102 karar 10): sayfa sahte iki belgeyle tarayıcıda sınanır, imaj iki
-# platform için derlenip konteyner olarak sınanır. main'de imaj bir kez derlenir ve sha-<7> ile
-# sandbox etiketlerini alır (ADR-0103 karar 4, 5, 14); production terfisi api-docs-terfi.yml.
+# apps/api-docs (ADR-0102 karar 10): sayfa sahte iki belgeyle tarayıcıda, imaj konteyner olarak
+# sınanır. main'de imaj ortak yayın iş akışıyla (ghcr-yayin.yml, ADR-0103) iki platform için bir
+# kez derlenir: sha-<7> ve sandbox. Bu depoda production dalı yok; production terfisi
+# api-docs-terfi.yml (yeniden derlemez).
 on:
   pull_request:
     paths:
@@ -20,8 +21,9 @@ on:
 permissions:
   contents: read
 
-env:
-  IMAGE: ghcr.io/skylab-kulubu/e-skylab-api-docs
+concurrency:
+  group: api-docs-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   sayfa:
@@ -57,34 +59,23 @@ jobs:
           path: apps/api-docs/test-sonuc
           if-no-files-found: ignore
 
-  imaj:
-    strategy:
-      matrix:
-        include:
-          - platform: linux/amd64
-            runner: ubuntu-24.04
-          - platform: linux/arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
+  konteyner:
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v7
 
       - uses: docker/setup-buildx-action@v4
 
-      - name: Derle (yerel)
+      - name: Derle (yerel, linux/amd64)
         uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/api-docs/Dockerfile
-          platforms: ${{ matrix.platform }}
           load: true
           tags: api-docs:test
-          cache-from: type=gha,scope=api-docs-${{ matrix.runner }}
-          cache-to: type=gha,mode=max,scope=api-docs-${{ matrix.runner }}
+          cache-from: type=gha,scope=api-docs
+          cache-to: type=gha,mode=max,scope=api-docs
 
       - name: Konteyner (salt okur kök, 32 MiB)
         run: |
@@ -110,74 +101,17 @@ jobs:
           docker stats --no-stream --format '{{.MemUsage}}' api-docs
           docker rm -fv api-docs
 
-      - uses: docker/login-action@v4
-        if: github.event_name == 'push'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Bas (yalnız özetle)
-        id: bas
-        if: github.event_name == 'push'
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/api-docs/Dockerfile
-          platforms: ${{ matrix.platform }}
-          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
-          sbom: true
-          provenance: mode=max
-          labels: |
-            org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha,scope=api-docs-${{ matrix.runner }}
-
-      - name: Özet
-        if: github.event_name == 'push'
-        env:
-          DIGEST: ${{ steps.bas.outputs.digest }}
-        run: |
-          mkdir -p /tmp/ozet
-          touch "/tmp/ozet/${DIGEST#sha256:}"
-
-      - uses: actions/upload-artifact@v7
-        if: github.event_name == 'push'
-        with:
-          name: ozet-${{ matrix.runner }}
-          path: /tmp/ozet/*
-          retention-days: 1
-
-  yayinla:
-    if: github.event_name == 'push'
-    needs: [sayfa, imaj]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  yayin:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [sayfa, konteyner]
     permissions:
       contents: read
       packages: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: /tmp/ozet
-          pattern: ozet-*
-          merge-multiple: true
-
-      - uses: docker/setup-buildx-action@v4
-
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: sha-<7> ve sandbox (tek dizin, iki platform)
-        run: |
-          short=${GITHUB_SHA:0:7}
-          refs=()
-          for f in /tmp/ozet/*; do refs+=("${IMAGE}@sha256:$(basename "$f")"); done
-          [[ ${#refs[@]} -eq 2 ]] || { echo "iki platform özeti bekleniyordu: ${#refs[@]}"; exit 1; }
-          docker buildx imagetools create -t "${IMAGE}:sha-${short}" -t "${IMAGE}:sandbox" "${refs[@]}"
-          a=$(docker buildx imagetools inspect "${IMAGE}:sha-${short}" --format '{{json .Manifest.Digest}}')
-          b=$(docker buildx imagetools inspect "${IMAGE}:sandbox" --format '{{json .Manifest.Digest}}')
-          [[ "$a" == "$b" ]] || { echo "sandbox ile sha-${short} farklı: $a $b"; exit 1; }
-          echo "### ${IMAGE}:sha-${short} = :sandbox ($a)" >> "$GITHUB_STEP_SUMMARY"
+      actions: read
+      security-events: write
+    uses: ./.github/workflows/ghcr-yayin.yml
+    with:
+      imaj: ghcr.io/skylab-kulubu/e-skylab-api-docs
+      dockerfile: apps/api-docs/Dockerfile
+    secrets:
+      sandbox_kancasi: ${{ secrets.DOKPLOY_SANDBOX_DEPLOY_HOOK }}
