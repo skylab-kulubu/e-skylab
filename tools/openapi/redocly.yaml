@@ -10,7 +10,9 @@ rules:
   no-path-trailing-slash: error
   path-parameters-defined: error
   no-identical-paths: error
-  no-ambiguous-paths: error
+  # Kapalı: /templates/by-key/{key} ile /templates/{id}/drafts gibi gerçek rotalar
+  # (somut parça önce eşleşir) bu kurala takılır.
+  no-ambiguous-paths: off
   operation-parameters-unique: error
   no-enum-type-mismatch: error
   # operationId zorunlu ve tekil
