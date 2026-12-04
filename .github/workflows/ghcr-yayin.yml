@@ -1,0 +1,489 @@
+name: GHCR yayını (ortak)
+
+# ADR-0103 ve ADR-0089: bir ürün imajının tek derlemesi (main) ve terfisi (production). Ürün
+# deposu bu iş akışını tam commit SHA'sıyla çağırır (ADR-0103 karar 12):
+#
+#   on:
+#     push:
+#       branches: [main, production]
+#   permissions: {}
+#   concurrency:
+#     group: ghcr-${{ github.ref == 'refs/heads/production' && 'production' || github.run_id }}
+#     cancel-in-progress: false
+#   jobs:
+#     imaj:
+#       permissions:
+#         contents: read
+#         packages: write
+#         actions: read
+#         security-events: write
+#       uses: skylab-kulubu/e-skylab/.github/workflows/ghcr-yayin.yml@<tam SHA>
+#       with:
+#         imaj: ghcr.io/skylab-kulubu/<ürün>
+#       secrets:
+#         sandbox_kancasi: ${{ secrets.DOKPLOY_SANDBOX_DEPLOY_HOOK }}
+#
+# main: her platform kendi koşucusunda derlenir (linux/amd64 ubuntu-24.04'te, linux/arm64
+#   ubuntu-24.04-arm'da; emülasyon yok), özetle basılır (push-by-digest) ve tek OCI dizininde
+#   birleşir (karar 14). Etiketler: sandbox, sha-<7> ve ek_etiketler. SBOM ve kaynak kanıtı
+#   (provenance mode=max) dizine girer (karar 9). latest main'de basılmaz; yalnız sürüm etiketiyle
+#   ilerler (surum-etiketi.yml, karar 5).
+# production: ağacı main'de test edilmiş imaj yeniden derlenmez, olduğu gibi terfi eder (dizin
+#   aynı özetle kalır): production ve sha-<7>. Yalnız main'in hiç görmediği ağaç (hotfix) derlenir.
+#   Test edilmiş imajı bulma yolu kaynak_bulma girdisidir:
+#     gate-kosusu   main push'unda gate_is_akisi'nin gate_isi işi aynı ağaçta yeşil ve o commit'in
+#                   sha-<7> imajı var (skynotify, skymail).
+#     agac-etiketi  tree-<ağaç> imajı var (core-backend; testi çağıranın kendi işi bekler).
+#   Aday imajlı ürünler (account-center, core-frontend) kendi derlemelerini korur; bu iş akışını
+#   değil, yalnız surum-etiketi.yml'yi çağırır.
+# Tarama: derlenen dizin Trivy ile taranır, SARIF code scanning'e yüklenir; iş kırmaz (ek
+#   2026-12-04). Haftalık tarama imaj-tarama.yml'dedir.
+# Dokploy kancası isteğe bağlıdır: imaj alanı özete sabitlenmiş ortamda (production, karar 6)
+#   dağıtımı yayın sihirbazı yapar; o ortamın kancası verilmez.
+# deneme: true yalnız bu deponun kendi denetimi içindir (yayin-akislari.yml): iki platform derlenir,
+#   hiçbir yere basılmaz.
+
+on:
+  workflow_call:
+    inputs:
+      imaj:
+        description: "İmaj adı, etiketsiz: ghcr.io/<kuruluş>/<ad>"
+        type: string
+        required: true
+      baglam:
+        description: Derleme bağlamı (depo köküne göre)
+        type: string
+        default: .
+      dockerfile:
+        description: Dockerfile yolu (depo köküne göre)
+        type: string
+        default: Dockerfile
+      platformlar:
+        description: "Virgülle: linux/amd64, linux/arm64"
+        type: string
+        default: linux/amd64,linux/arm64
+      kaynak_bulma:
+        description: "production'da test edilmiş imajı bulma yolu: gate-kosusu | agac-etiketi"
+        type: string
+        default: gate-kosusu
+      gate_is_akisi:
+        description: gate-kosusu için main push'unda koşan denetim iş akışının dosya adı
+        type: string
+        default: checks.yml
+      gate_isi:
+        description: gate-kosusu için o iş akışında yeşil olması gereken işin adı
+        type: string
+        default: gate
+      ek_etiketler:
+        description: "Boşlukla: tam-sha (:<40 haneli SHA>), agac (:tree-<ağaç>); yayın sihirbazlarının tam SHA kapısı için"
+        type: string
+        default: ""
+      derleme_argumanlari:
+        description: docker/build-push-action build-args (satır başına AD=DEĞER; sır değil)
+        type: string
+        default: ""
+      tarama:
+        description: Derlenen dizini Trivy ile tara (kırmaz)
+        type: boolean
+        default: true
+      deneme:
+        description: Yalnız derle, basma (bu deponun kendi denetimi)
+        type: boolean
+        default: false
+    secrets:
+      sandbox_kancasi:
+        description: main push'undan sonra çağrılan Dokploy kancası (yoksa atlanır)
+        required: false
+      production_kancasi:
+        description: production push'undan sonra çağrılan Dokploy kancası (imaj alanı özete sabitse verilmez)
+        required: false
+    outputs:
+      digest:
+        description: Dizin özeti (sha256:…); deneme kipinde boş
+        value: ${{ jobs.birlestir.outputs.digest || jobs.terfi.outputs.digest }}
+      kip:
+        description: derle | terfi
+        value: ${{ jobs.hazirlik.outputs.kip }}
+
+permissions:
+  contents: read
+
+jobs:
+  hazirlik:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    outputs:
+      kip: ${{ steps.karar.outputs.kip }}
+      ortam: ${{ steps.karar.outputs.ortam }}
+      kaynak: ${{ steps.karar.outputs.kaynak }}
+      etiketler: ${{ steps.karar.outputs.etiketler }}
+      matris: ${{ steps.karar.outputs.matris }}
+      platform_sayisi: ${{ steps.karar.outputs.platform_sayisi }}
+      kisa_ad: ${{ steps.karar.outputs.kisa_ad }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: ${{ !inputs.deneme }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Kip, etiketler ve platformlar
+        id: karar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAJ: ${{ inputs.imaj }}
+          PLATFORMLAR: ${{ inputs.platformlar }}
+          KAYNAK_BULMA: ${{ inputs.kaynak_bulma }}
+          GATE_IS_AKISI: ${{ inputs.gate_is_akisi }}
+          GATE_ISI: ${{ inputs.gate_isi }}
+          EK_ETIKETLER: ${{ inputs.ek_etiketler }}
+          DENEME: ${{ inputs.deneme }}
+        run: |
+          set -euo pipefail
+          [[ $IMAJ =~ ^ghcr\.io/[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$ ]] || { echo "imaj ghcr.io/<kuruluş>/<ad> biçiminde olmalı: $IMAJ" >&2; exit 1; }
+          kisa_ad=${IMAJ##*/}
+
+          # Platform → koşucu. arm64 GitHub'ın arm64 koşucusunda derlenir, QEMU yok (karar 14).
+          matris='[]'; n=0; goruldu=' '
+          IFS=, read -ra pl <<<"$PLATFORMLAR"
+          for p in "${pl[@]}"; do
+            p=${p// /}
+            case $p in
+              linux/amd64) kosucu=ubuntu-24.04 ;;
+              linux/arm64) kosucu=ubuntu-24.04-arm ;;
+              *) echo "desteklenmeyen platform: $p (linux/amd64, linux/arm64)" >&2; exit 1 ;;
+            esac
+            [[ $goruldu != *" $p "* ]] || { echo "platform iki kez: $p" >&2; exit 1; }
+            goruldu="$goruldu$p "
+            matris=$(jq -c --arg p "$p" --arg k "$kosucu" --arg a "${p//\//-}" '. + [{platform: $p, kosucu: $k, ad: $a}]' <<<"$matris")
+            n=$((n + 1))
+          done
+          (( n > 0 )) || { echo "platform yok" >&2; exit 1; }
+
+          tree=$(git rev-parse 'HEAD^{tree}')
+          etiketler=()
+          ek() {
+            local t
+            for t in $EK_ETIKETLER; do
+              case $t in
+                tam-sha) etiketler+=("$IMAJ:$GITHUB_SHA") ;;
+                agac) etiketler+=("$IMAJ:tree-$tree") ;;
+                *) echo "bilinmeyen ek etiket: $t (tam-sha, agac)" >&2; exit 1 ;;
+              esac
+            done
+          }
+          kip=derle; kaynak=''
+          if [[ $DENEME == true ]]; then
+            ortam=deneme
+          elif [[ $GITHUB_REF == refs/heads/main && $GITHUB_EVENT_NAME == push ]]; then
+            ortam=sandbox
+            etiketler=("$IMAJ:sandbox" "$IMAJ:sha-${GITHUB_SHA::7}")
+            ek
+          elif [[ $GITHUB_REF == refs/heads/production && $GITHUB_EVENT_NAME == push ]]; then
+            ortam=production
+            etiketler=("$IMAJ:production" "$IMAJ:sha-${GITHUB_SHA::7}")
+            ek
+            case $KAYNAK_BULMA in
+              gate-kosusu)
+                # API hatası hotfix derlemesine düşmesin: okunamayan liste ya da commit işi durdurur.
+                kosular=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/$GATE_IS_AKISI/runs" \
+                  -f branch=main -f event=push -f status=success -f per_page=50 \
+                  --jq '.workflow_runs[] | "\(.id) \(.head_sha)"')
+                while read -r run_id head_sha; do
+                  [[ $run_id =~ ^[0-9]+$ && $head_sha =~ ^[0-9a-f]{40}$ ]] || continue
+                  t=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$head_sha" --jq .tree.sha)
+                  [[ $t == "$tree" ]] || continue
+                  isler=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"')
+                  grep -qxF "success $GATE_ISI" <<<"$isler" || continue
+                  aday="$IMAJ:sha-${head_sha::7}"
+                  if docker buildx imagetools inspect "$aday" >/dev/null 2>&1; then
+                    echo "$GATE_IS_AKISI koşusu $run_id bu ağacı main $head_sha üstünde test etti; terfi: $aday"
+                    kip=terfi; kaynak=$aday
+                    break
+                  fi
+                done <<<"$kosular"
+                ;;
+              agac-etiketi)
+                aday="$IMAJ:tree-$tree"
+                if docker buildx imagetools inspect "$aday" >/dev/null 2>&1; then
+                  kip=terfi; kaynak=$aday
+                fi
+                ;;
+              *) echo "bilinmeyen kaynak_bulma: $KAYNAK_BULMA (gate-kosusu, agac-etiketi)" >&2; exit 1 ;;
+            esac
+            [[ $kip == terfi ]] || echo "Bu ağacın test edilmiş main imajı yok (hotfix): derleniyor."
+          else
+            echo "Yalnız main ve production push'unda koşar (olay $GITHUB_EVENT_NAME, ref $GITHUB_REF)." >&2
+            exit 1
+          fi
+
+          {
+            echo "kip=$kip"
+            echo "ortam=$ortam"
+            echo "kaynak=$kaynak"
+            echo "matris=$matris"
+            echo "platform_sayisi=$n"
+            echo "kisa_ad=$kisa_ad"
+            echo "etiketler<<ETIKETLER_SONU"
+            for e in ${etiketler[@]+"${etiketler[@]}"}; do
+              if [[ $e != "$kaynak" ]]; then echo "$e"; fi
+            done
+            echo "ETIKETLER_SONU"
+          } >>"$GITHUB_OUTPUT"
+          echo "kip $kip, ortam $ortam${kaynak:+, kaynak $kaynak}, platformlar $PLATFORMLAR" >>"$GITHUB_STEP_SUMMARY"
+
+  derle:
+    name: derle (${{ matrix.platform }})
+    needs: hazirlik
+    if: needs.hazirlik.outputs.kip == 'derle'
+    runs-on: ${{ matrix.kosucu }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include: ${{ fromJSON(needs.hazirlik.outputs.matris) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - if: ${{ !inputs.deneme }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Çıktı
+        id: cikti
+        env:
+          IMAJ: ${{ inputs.imaj }}
+          DENEME: ${{ inputs.deneme }}
+          AD: ${{ matrix.ad }}
+        run: |
+          set -euo pipefail
+          if [[ $DENEME == true ]]; then
+            echo "cikti=type=oci,dest=$RUNNER_TEMP/deneme-$AD.tar" >>"$GITHUB_OUTPUT"
+          else
+            echo "cikti=type=image,name=$IMAJ,push-by-digest=true,name-canonical=true,push=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Derle
+        id: derleme
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ inputs.baglam }}
+          file: ${{ inputs.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          outputs: ${{ steps.cikti.outputs.cikti }}
+          build-args: ${{ inputs.derleme_argumanlari }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=${{ needs.hazirlik.outputs.kisa_ad }}-${{ matrix.ad }}
+          cache-to: ${{ !inputs.deneme && format('type=gha,mode=max,scope={0}-{1}', needs.hazirlik.outputs.kisa_ad, matrix.ad) || '' }}
+
+      - name: Özeti sakla
+        if: ${{ !inputs.deneme }}
+        env:
+          OZET: ${{ steps.derleme.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ $OZET =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "derleme özeti yok: $OZET" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ozetler"
+          touch "$RUNNER_TEMP/ozetler/${OZET#sha256:}"
+
+      - if: ${{ !inputs.deneme }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ghcr-ozet-${{ needs.hazirlik.outputs.kisa_ad }}-${{ matrix.ad }}
+          path: ${{ runner.temp }}/ozetler/*
+          if-no-files-found: error
+          retention-days: 1
+
+  birlestir:
+    needs: [hazirlik, derle]
+    if: ${{ needs.hazirlik.outputs.kip == 'derle' && !inputs.deneme }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.dizin.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ghcr-ozet-${{ needs.hazirlik.outputs.kisa_ad }}-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/ozetler
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tek dizinde birleştir, etiketle, doğrula
+        id: dizin
+        env:
+          IMAJ: ${{ inputs.imaj }}
+          ETIKETLER: ${{ needs.hazirlik.outputs.etiketler }}
+          PLATFORMLAR: ${{ inputs.platformlar }}
+          SAYI: ${{ needs.hazirlik.outputs.platform_sayisi }}
+          KAYNAK_ADRESI: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          kaynaklar=()
+          for f in "$RUNNER_TEMP"/ozetler/*; do
+            o=${f##*/}
+            [[ $o =~ ^[0-9a-f]{64}$ ]] || { echo "beklenmeyen özet dosyası: $o" >&2; exit 1; }
+            kaynaklar+=("$IMAJ@sha256:$o")
+          done
+          [[ ${#kaynaklar[@]} == "$SAYI" ]] || { echo "platform özeti ${#kaynaklar[@]}, beklenen $SAYI" >&2; exit 1; }
+          args=()
+          while IFS= read -r e; do [[ -z $e ]] || args+=(--tag "$e"); done <<<"$ETIKETLER"
+          (( ${#args[@]} > 0 )) || { echo "etiket yok" >&2; exit 1; }
+          docker buildx imagetools create "${args[@]}" \
+            --annotation "index:org.opencontainers.image.source=$KAYNAK_ADRESI" \
+            --annotation "index:org.opencontainers.image.revision=$GITHUB_SHA" \
+            "${kaynaklar[@]}"
+
+          # Bütün karşılaştırmalar dizin özetiyle (ham dizinin sha256'sı = kayıt defterinin özeti).
+          ozet() { docker buildx imagetools inspect --raw "$1" | sha256sum | cut -d' ' -f1; }
+          ilk=$(sed -n '1p' <<<"$ETIKETLER")
+          digest=$(ozet "$ilk")
+          ham=$(docker buildx imagetools inspect --raw "$ilk")
+          [[ $(jq -r '.mediaType' <<<"$ham") == application/vnd.oci.image.index.v1+json ]] || { echo "$ilk bir OCI dizini değil" >&2; exit 1; }
+          var=$(jq -r '[.manifests[] | select(.platform.os != "unknown") | "\(.platform.os)/\(.platform.architecture)"] | sort | join(",")' <<<"$ham")
+          bek=$(tr -d ' ' <<<"$PLATFORMLAR" | tr ',' '\n' | sort | paste -sd, -)
+          [[ $var == "$bek" ]] || { echo "dizindeki platformlar $var, beklenen $bek" >&2; exit 1; }
+          while IFS= read -r e; do
+            [[ -z $e ]] || [[ $(ozet "$e") == "$digest" ]] || { echo "$e özeti dizinle aynı değil" >&2; exit 1; }
+          done <<<"$ETIKETLER"
+          echo "digest=sha256:$digest" >>"$GITHUB_OUTPUT"
+          {
+            echo "Derlendi ve basıldı: \`$IMAJ@sha256:$digest\` ($var; SBOM, provenance)"
+            sed 's/^/- `/; s/$/`/' <<<"$ETIKETLER"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+  terfi:
+    needs: hazirlik
+    if: needs.hazirlik.outputs.kip == 'terfi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.terfi.outputs.digest }}
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Test edilmiş imajı terfi ettir (yeniden derleme yok)
+        id: terfi
+        env:
+          IMAJ: ${{ inputs.imaj }}
+          KAYNAK: ${{ needs.hazirlik.outputs.kaynak }}
+          ETIKETLER: ${{ needs.hazirlik.outputs.etiketler }}
+          PLATFORMLAR: ${{ inputs.platformlar }}
+        run: |
+          set -euo pipefail
+          ozet() { docker buildx imagetools inspect --raw "$1" | sha256sum | cut -d' ' -f1; }
+          digest=$(ozet "$KAYNAK")
+          args=()
+          while IFS= read -r e; do [[ -z $e ]] || args+=(--tag "$e"); done <<<"$ETIKETLER"
+          (( ${#args[@]} > 0 )) || { echo "etiket yok" >&2; exit 1; }
+          # Tek kaynak bayt bayt kopyalanır: dizin dizin kalır; --prefer-index=false eski tek
+          # platformlu bir imajın da yeni bir dizine sarılıp başka özet almasını önler.
+          docker buildx imagetools create --prefer-index=false "${args[@]}" "$KAYNAK"
+          while IFS= read -r e; do
+            [[ -z $e ]] || [[ $(ozet "$e") == "$digest" ]] || { echo "$e özeti kaynakla aynı değil" >&2; exit 1; }
+          done <<<"$ETIKETLER"
+          ham=$(docker buildx imagetools inspect --raw "$KAYNAK")
+          var=$(jq -r 'if .manifests then [.manifests[] | select(.platform.os != "unknown") | "\(.platform.os)/\(.platform.architecture)"] | sort | join(",") else "tek manifest" end' <<<"$ham")
+          bek=$(tr -d ' ' <<<"$PLATFORMLAR" | tr ',' '\n' | sort | paste -sd, -)
+          [[ $var == "$bek" ]] || echo "::warning::Terfi edilen imajın platformları $var (beklenen $bek); test edilen bayt olduğu gibi taşındı."
+          echo "digest=sha256:$digest" >>"$GITHUB_OUTPUT"
+          {
+            echo "Terfi etti, yeniden derlenmedi: \`$KAYNAK\` (sha256:$digest; $var)"
+            sed 's/^/- `/; s/$/`/' <<<"$ETIKETLER"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+  tara:
+    needs: [hazirlik, birlestir]
+    if: ${{ inputs.tarama && !inputs.deneme && needs.birlestir.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Tarama yalnız raporlar (ADR-0103 eki): bir tarama hatası yayını kırmaz.
+    continue-on-error: true
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_PLATFORM: linux/amd64
+        with:
+          image-ref: ${{ inputs.imaj }}@${{ needs.birlestir.outputs.digest }}
+          format: sarif
+          output: trivy.sarif
+          severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
+          exit-code: "0"
+
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-${{ needs.hazirlik.outputs.kisa_ad }}
+
+  kanca:
+    needs: [hazirlik, birlestir, terfi]
+    if: ${{ always() && !inputs.deneme && (needs.birlestir.result == 'success' || needs.terfi.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Dokploy kancası
+        env:
+          ORTAM: ${{ needs.hazirlik.outputs.ortam }}
+          SANDBOX_KANCASI: ${{ secrets.sandbox_kancasi }}
+          PRODUCTION_KANCASI: ${{ secrets.production_kancasi }}
+        run: |
+          set -euo pipefail
+          case $ORTAM in
+            sandbox) kanca=$SANDBOX_KANCASI ;;
+            production) kanca=$PRODUCTION_KANCASI ;;
+            *) kanca='' ;;
+          esac
+          if [[ -z $kanca ]]; then
+            echo "$ORTAM için Dokploy kancası verilmedi; atlandı."
+            exit 0
+          fi
+          curl -fsS -X POST "$kanca"

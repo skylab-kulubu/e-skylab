@@ -1,0 +1,19 @@
+name: PR başlığı
+
+# ADR-0103 karar 8: bu deponun PR başlıkları da Conventional Commits biçimindedir (ortak iş akışı
+# burada yerel yoldan çağrılır; ürün depoları tam SHA'yla çağırır).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-basligi-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  baslik:
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/pr-basligi.yml

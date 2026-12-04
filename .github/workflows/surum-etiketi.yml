@@ -1,0 +1,153 @@
+name: Sürüm etiketi (ortak)
+
+# ADR-0103 karar 4 ve 5: bir GitHub Release'in vX.Y.Z etiketi, o commit'te bir kez derlenmiş imaja
+# eklenir. Bu iş akışı ASLA derlemez: kaynak imaj yoksa başarısız olur. Ürün deposu tam SHA'yla çağırır:
+#
+#   on:
+#     release:
+#       types: [published]
+#     workflow_dispatch:
+#       inputs:
+#         etiket:
+#           description: vX.Y.Z (yayımlanmış Release)
+#           type: string
+#           required: true
+#   permissions: {}
+#   concurrency:
+#     group: surum
+#     cancel-in-progress: false
+#   jobs:
+#     etiket:
+#       permissions:
+#         contents: read
+#         packages: write
+#       uses: skylab-kulubu/e-skylab/.github/workflows/surum-etiketi.yml@<tam SHA>
+#       with:
+#         imajlar: ghcr.io/skylab-kulubu/<ürün>
+#         etiket: ${{ github.event.release.tag_name || inputs.etiket }}
+#
+# Kaynak: Release'in gösterdiği commit C'nin sha-<7> imajı; agac_yedegi açıksa o yoksa
+# tree-<C'nin ağacı>. Birden çok imaj (core-backend: üç imaj aynı sürümü taşır) önce hepsinin
+# kaynağı bulunur, biri eksikse hiçbirine etiket konmaz.
+# Etiketler: vX.Y.Z (değişmez: zaten varsa özeti kaynakla aynı olmalı), ve yalnız kararlı sürümde
+# ve kendi dizisinin en yükseğiyse vX.Y, vX (X ≥ 1) ve latest. Ön sürüm (vX.Y.Z-rc.N) yalnız
+# kendi etiketini alır. Her etiketin dizin özeti kaynağınkiyle karşılaştırılır.
+# Bir Release Actions içinden (GITHUB_TOKEN ile) açılırsa release olayı bu iş akışını tetiklemez;
+# Release yayın sihirbazında kişinin kendi kimliğiyle açılır ya da workflow_dispatch ile çağrılır.
+
+on:
+  workflow_call:
+    inputs:
+      imajlar:
+        description: "Boşlukla ayrılmış imaj adları, etiketsiz: ghcr.io/<kuruluş>/<ad> …"
+        type: string
+        required: true
+      etiket:
+        description: Yayımlanmış Release'in etiketi (vX.Y.Z ya da vX.Y.Z-ön.sürüm)
+        type: string
+        required: true
+      agac_yedegi:
+        description: sha-<7> yoksa tree-<ağaç> imajını kaynak say (core-backend)
+        type: boolean
+        default: false
+    outputs:
+      digest:
+        description: İlk imajın dizin özeti (sha256:…)
+        value: ${{ jobs.etiketle.outputs.digest }}
+
+permissions:
+  contents: read
+
+jobs:
+  etiketle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.etiket.outputs.digest }}
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Kaynağı bul, etiketle, özetleri karşılaştır
+        id: etiket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAJLAR: ${{ inputs.imajlar }}
+          ETIKET: ${{ inputs.etiket }}
+          AGAC_YEDEGI: ${{ inputs.agac_yedegi }}
+        run: |
+          set -euo pipefail
+          re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+          [[ $ETIKET =~ $re ]] || { echo "etiket SemVer değil: $ETIKET (vX.Y.Z)" >&2; exit 1; }
+          X=${BASH_REMATCH[1]}; Y=${BASH_REMATCH[2]}; on=${BASH_REMATCH[4]}
+
+          # Yayımlanmış (taslak olmayan) bir Release olmalı; commit'i ve ağacı API'den (iş akışı
+          # main'den çağrılmış olabilir: github.sha Release'in commit'i olmayabilir).
+          rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$ETIKET") || { echo "$ETIKET için Release yok" >&2; exit 1; }
+          [[ $(jq -r '.draft' <<<"$rel") == false ]] || { echo "$ETIKET Release'i taslak" >&2; exit 1; }
+          [[ $(jq -r '.prerelease' <<<"$rel") == false ]] || on=${on:--on-surum}
+          c=$(gh api "repos/$GITHUB_REPOSITORY/commits/$ETIKET")
+          sha=$(jq -r '.sha' <<<"$c"); agac=$(jq -r '.commit.tree.sha' <<<"$c")
+          [[ $sha =~ ^[0-9a-f]{40}$ && $agac =~ ^[0-9a-f]{40}$ ]] || { echo "$ETIKET commit'i okunamadı" >&2; exit 1; }
+
+          ozet() { docker buildx imagetools inspect --raw "$1" | sha256sum | cut -d' ' -f1; }
+          var() { docker buildx imagetools inspect "$1" >/dev/null 2>&1; }
+
+          # Kayan etiketler yalnız kararlı sürümde ve kendi dizisinin en yükseğiyse ilerler.
+          kayan=()
+          if [[ -z $on ]]; then
+            kararli=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '.[] | select(.draft | not) | select(.prerelease | not) | .tag_name' \
+              | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | sort -V || true)
+            en_yuksek() { grep -E "^$1" <<<"$kararli" | tail -n 1; }
+            [[ $(en_yuksek "v$X\.$Y\.") != "$ETIKET" ]] || kayan+=("v$X.$Y")
+            if (( X >= 1 )) && [[ $(en_yuksek "v$X\.") == "$ETIKET" ]]; then kayan+=("v$X"); fi
+            [[ $(en_yuksek 'v') != "$ETIKET" ]] || kayan+=(latest)
+          fi
+
+          # Önce bütün imajların kaynağı; biri eksikse hiçbirine dokunulmaz.
+          read -ra imajlar <<<"$IMAJLAR"
+          (( ${#imajlar[@]} > 0 )) || { echo "imaj yok" >&2; exit 1; }
+          kaynaklar=()
+          for imaj in "${imajlar[@]}"; do
+            [[ $imaj =~ ^ghcr\.io/[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$ ]] || { echo "imaj adı beklenmedik: $imaj" >&2; exit 1; }
+            k="$imaj:sha-${sha::7}"
+            if ! var "$k"; then
+              if [[ $AGAC_YEDEGI == true ]] && var "$imaj:tree-$agac"; then
+                k="$imaj:tree-$agac"
+              else
+                echo "$imaj: $ETIKET commit'inin ($sha) imajı yok (sha-${sha::7}); derlenmez, durdu." >&2
+                exit 1
+              fi
+            fi
+            d=$(ozet "$k")
+            if var "$imaj:$ETIKET"; then
+              [[ $(ozet "$imaj:$ETIKET") == "$d" ]] || { echo "$imaj:$ETIKET zaten başka bir imajı gösteriyor; değişmez etiket yeniden yazılmaz." >&2; exit 1; }
+            fi
+            kaynaklar+=("$k")
+          done
+
+          ilk=''
+          for i in "${!imajlar[@]}"; do
+            imaj=${imajlar[$i]}; k=${kaynaklar[$i]}
+            d=$(ozet "$k")
+            [[ -n $ilk ]] || ilk=$d
+            args=(--tag "$imaj:$ETIKET")
+            for t in ${kayan[@]+"${kayan[@]}"}; do args+=(--tag "$imaj:$t"); done
+            # Tek kaynak bayt bayt kopyalanır (dizin dizin kalır, özet değişmez).
+            docker buildx imagetools create --prefer-index=false "${args[@]}" "$k"
+            for t in "$ETIKET" ${kayan[@]+"${kayan[@]}"}; do
+              [[ $(ozet "$imaj:$t") == "$d" ]] || { echo "$imaj:$t özeti kaynakla aynı değil" >&2; exit 1; }
+            done
+            printf -- '- %s: %s (sha256:%s) → %s %s\n' "$imaj" "$k" "$d" "$ETIKET" "${kayan[*]:-}" >>"$GITHUB_STEP_SUMMARY"
+          done
+          echo "digest=sha256:$ilk" >>"$GITHUB_OUTPUT"
+          echo "$ETIKET: commit $sha (ağaç $agac); yeniden derleme yok." >>"$GITHUB_STEP_SUMMARY"

@@ -1,3 +1,5 @@
+# github-actions: the shared release workflows (ADR-0103) pin every action by full SHA; one grouped
+# monthly PR keeps them current. PR titles follow Conventional Commits (pr.yml).
 # The AsyncAPI checker (tools/asyncapi) is canonical here: its pinned packages, monthly, in one
 # grouped PR. The products' copies (e-skylab-keycloak tests/asyncapi, core-backend scripts/asyncapi)
 # are updated with it, byte for byte; events.yml's nightly run checks that.
@@ -11,3 +13,16 @@ updates:
       asyncapi-check:
         patterns:
           - "*"
+    commit-message:
+      prefix: "build"
+      include: "scope"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"

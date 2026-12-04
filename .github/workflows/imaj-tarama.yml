@@ -1,0 +1,99 @@
+name: İmaj taraması (ortak)
+
+# ADR-0103 eki (2026-12-04): yayımlanmış imajlar haftalık yeniden taranır; yeni bir CVE eski bir
+# imajda da çıkar. Trivy SARIF'i GitHub code scanning'e yükler; iş kırmaz. Tarama için derleme
+# yapılmaz. Ürün deposu tam SHA'yla çağırır:
+#
+#   on:
+#     schedule:
+#       - cron: '23 5 * * 1'
+#     workflow_dispatch:
+#   permissions: {}
+#   jobs:
+#     tara:
+#       permissions:
+#         contents: read
+#         security-events: write
+#         actions: read
+#       uses: skylab-kulubu/e-skylab/.github/workflows/imaj-tarama.yml@<tam SHA>
+#       with:
+#         imaj: ghcr.io/skylab-kulubu/<ürün>
+#
+# Varsayılan etiketler production (platformda koşan) ve latest (son kararlı sürüm). Olmayan etiket
+# atlanır. Taranan platform linux/amd64 (production sunucusunun platformu).
+
+on:
+  workflow_call:
+    inputs:
+      imaj:
+        description: "İmaj adı, etiketsiz: ghcr.io/<kuruluş>/<ad>"
+        type: string
+        required: true
+      etiketler:
+        description: Boşlukla ayrılmış etiketler
+        type: string
+        default: production latest
+
+permissions:
+  contents: read
+
+jobs:
+  hazirlik:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      matris: ${{ steps.m.outputs.matris }}
+      kisa_ad: ${{ steps.m.outputs.kisa_ad }}
+    steps:
+      - id: m
+        env:
+          IMAJ: ${{ inputs.imaj }}
+          ETIKETLER: ${{ inputs.etiketler }}
+        run: |
+          set -euo pipefail
+          [[ $IMAJ =~ ^ghcr\.io/[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$ ]] || { echo "imaj adı beklenmedik: $IMAJ" >&2; exit 1; }
+          var='[]'
+          for e in $ETIKETLER; do
+            [[ $e =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "etiket beklenmedik: $e" >&2; exit 1; }
+            if docker buildx imagetools inspect "$IMAJ:$e" >/dev/null 2>&1; then
+              var=$(jq -c --arg e "$e" '. + [$e]' <<<"$var")
+            else
+              echo "::notice::$IMAJ:$e yok; atlandı."
+            fi
+          done
+          echo "matris=$var" >>"$GITHUB_OUTPUT"
+          echo "kisa_ad=${IMAJ##*/}" >>"$GITHUB_OUTPUT"
+
+  tara:
+    needs: hazirlik
+    if: needs.hazirlik.outputs.matris != '[]'
+    name: tara (${{ matrix.etiket }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        etiket: ${{ fromJSON(needs.hazirlik.outputs.matris) }}
+    steps:
+      - name: Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_PLATFORM: linux/amd64
+        with:
+          image-ref: ${{ inputs.imaj }}:${{ matrix.etiket }}
+          format: sarif
+          output: trivy.sarif
+          severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
+          exit-code: "0"
+
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-${{ needs.hazirlik.outputs.kisa_ad }}-${{ matrix.etiket }}
