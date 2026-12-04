@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-11-24): Karar 3'te SkyMail alan servisi değil, ortak teslim hizmetidir; ilke aşağıdaki ekte. Karar 6'daki saklama satırları ADR-0062'ye eklendi._
 
+_Güncelleme (2026-12-04): Karar 6'daki "birkaç denemeden sonra DLQ" adımı değişti: geçici hata artık broker'daki bekleme kuyruklarıyla gecikmeli yeniden denenir, sapma 5 kapandı. Ayrıntı aşağıdaki ekte._
+
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
 - geri bildirim formu, form kapanınca core'un haberdar olmasını istiyor (ADR-0069);
 - e-postayla kayıt core'a haber vermiyor, core 5 dakikalık eşitlemeyle yakalıyor (core-backend #270);
@@ -115,7 +117,7 @@ Karar (Yusuf, 2026-10-20: RabbitMQ kurulur; Fatih'in ilkesiyle core orkestratör
 2. **CloudEvents'in AMQP bağlaması AMQP 1.0 içindir.** İstemcilerimiz AMQP 0-9-1, yalnız yapılı mod kullanılır.
 3. **Tür adlarında ters DNS öneki yok.** Platform içi.
 4. **Keycloak olayları CloudEvents değil, giden kutusuz ve confirms'süz.** Kayıp periyodik eşitlemeyle kapanır.
-5. **Gecikmeli yeniden deneme kuyruğu yok.** Süreç içinde birkaç deneme, sonra DLQ ve elle geri alma.
+5. ~~**Gecikmeli yeniden deneme kuyruğu yok.** Süreç içinde birkaç deneme, sonra DLQ ve elle geri alma.~~ *Kapandı (Yusuf, 2026-12-04); bkz. aşağıdaki ek.*
 6. **Broker tarafında tekrar eleme yok** (Service Bus'ta var). Tekrar eleme tüketicide.
 7. **Topolojiyi ops kurar, kütüphaneler kurmaz.** Servis kullanıcılarına configure izni verilmez.
 8. **Giden kutusu 7 gün sonra vazgeçer** (Forms'un bugünkü davranışı). Kalıpta aktarıcı başarıya kadar dener. Arayı günlük çekme kapatır.
@@ -191,3 +193,22 @@ Sonuçlar:
 **Endüstri uygulamasıyla karşılaştırma.** Uyan: bildirim platformu kalıbında olayı üreten ürün platformu doğrudan tetikler; platform kanalı, şablonu, yeniden denemeyi ve aboneliği yönetir (LinkedIn Air Traffic Controller, Knock, Microsoft Teams etkinlik akışı). Üretici ile teslim platformu arasına üçüncü bir iş servisi giren örnek yok. Sapma: tercih ve rıza kaydı platformda değil core'dadır; SkyMail onu gönderim anında sorar (karar 14).
 
 Kaynaklar: LinkedIn https://engineering.linkedin.com/blog/2018/03/air-traffic-controller--member-first-notifications-at-linkedin · Knock https://knock.app/manuals/notification-infrastructure/how-to-choose-a-notification-infrastructure-platform · Microsoft Teams etkinlik akışı https://learn.microsoft.com/en-us/graph/teams-send-activityfeednotifications
+
+## Ek (2026-12-04): Geçici hata gecikmeli yeniden denenir; sapma 5 kapanır
+
+Karar (Yusuf, 2026-12-04: RabbitMQ işleri sektörle tam uyumlu olur). Karar 1–16 aynen geçerlidir. Bu ek karar 6'daki "birkaç denemeden sonra mesaj DLQ'ya gider" adımını değiştirir.
+
+- **İki kademe.** Tüketici geçici hatayı (veritabanı, karşı servisin 5xx'i ya da 429'u) önce süreç içinde kısa aralıkla dener (core: 1 ve 5 saniye). Geçmezse mesaj broker'da bekler: kopyası kuyruğun sıradaki bekleme kuyruğuna gider, aslı ancak broker kopyayı onaylayınca ack'lenir. Kalıcı hata (okunamayan zarf, tanınmayan şema sürümü, doğrulamadan geçmeyen veri) eskisi gibi hemen DLQ'ya gider.
+- **Bekleme kuyrukları.** Her tüketici kuyruğunun tüketicisiz quorum bekleme kuyrukları vardır: `<kuyruk>.retry.<süre>` (core: 10 saniye, 1, 10 ve 60 dakika). Süre kuyruğun kendi TTL'idir ve adında yazar; süre değişirse yeni kuyruk açılır. Süresi dolan mesaj at-least-once dead-letter ile ana kuyruğa döner. Dördü de geçerse sonraki geçici hata DLQ'ya gider: ilk hatadan yaklaşık bir saat on bir dakika sonra.
+- **Yol.** Kopya servisin kendi yeniden deneme exchange'inden geçer (core: `core.retry`, direct). Bekleme kuyruğu mesajı ana kuyruğa aynı exchange'den, kuyruğun adıyla döndürür. Tüketicinin kullanıcısı yalnız bu exchange'e yazar; karar 7'deki "yalnız kendi kuyruğunu okur" kuralı tüketici için bu kadar genişler. Topolojiyi yine ops kurar (sapma 7).
+- **Sayım başlıkta.** Kopya kaçıncı gecikmeli deneme olduğunu kendi başlığında taşır (`skylab-retry-count`), ilk yayımlandığı routing key'i de (`skylab-retry-routing-key`; Keycloak olaylarında realm oradadır). Tüketici sayıyı yalnız yeniden deneme exchange'inden dönen teslimde okur: yayıncının koyduğu başlık sayılmaz, ops'un DLQ'dan geri aldığı mesaj baştan başlar.
+- **Tekrar.** Kopya aynı olaydır (aynı `id`). Onayla ack arasında bir çökme iki kopya bırakır; tüketicinin olay kimliği kaydı (karar 6) ikincisini eler.
+- **Kopya bir yere gidemezse** (bekleme kuyruğu yok, dolu, izin yok, broker cevap vermiyor) mesaj kaybolmaz, DLQ'ya gider ve neden loga yazılır. DLQ'nun izlenmesi ve elle geri alınması değişmez.
+- **Sıra.** Bekleyen bir olayı aynı kaydın sonraki olayı geçebilir. Karar 5'te sıra zaten garanti değildir; tüketici `version`'a bakar.
+- **Saklama.** Mesaj bekleme kuyruğunda en çok bir saat kalır ve yalnız kimlik taşır (karar 5). Karar 6'daki saklama satırları değişmez.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyan:** NServiceBus'ın recoverability'si ve MassTransit'in delayed redelivery'si: önce anında yeniden deneme, sonra gecikmeli yeniden deneme, en son hata kuyruğu. Gecikme RabbitMQ'nun kendi TTL ve dead-letter özellikleriyle, süre başına bir kuyrukla kurulur (NServiceBus'ın RabbitMQ taşıyıcısı da gecikmeyi TTL'li kuyruklarla kurar); kuyruk başına tek TTL olduğu için öndeki mesaj arkadakini bekletmez. delayed-message eklentisi kullanılmaz. Kopya onaylanmadan aslı ack'lenmez (RabbitMQ güvenilirlik rehberi: publisher confirms ve elle ack). Kopyalar tüketicinin bağlantısından ayrı bir bağlantıdan yayımlanır: RabbitMQ kaynak alarmında yayımlayan bağlantıyı durdurur, tüketen bağlantı ack vermeye devam etmeli.
+- **Sapma 5 kapanır.** Yeni sapma yok.
+
+Kaynaklar: RabbitMQ dead lettering https://www.rabbitmq.com/docs/dlx · RabbitMQ TTL https://www.rabbitmq.com/docs/ttl · RabbitMQ reliability https://www.rabbitmq.com/docs/reliability · RabbitMQ alarms https://www.rabbitmq.com/docs/alarms · NServiceBus recoverability https://docs.particular.net/nservicebus/recoverability/ · MassTransit exceptions and redelivery https://masstransit.io/documentation/concepts/exceptions
