@@ -1,0 +1,89 @@
+name: OpenAPI kapısı
+
+# Servislerin OpenAPI belgelerini denetleyen ortak eylem (.github/actions/openapi-gate)
+# ve kural seti (tools/openapi) için kendi testleri (ADR-0102 karar 8): iyi belge
+# yeşil, her kötü örnek beklenen kuralla kırmızı, kırılan değişiklik yalnız uyarı.
+# Servisler eylemi bu deponun main'indeki bir commit'in tam SHA'sına sabitler.
+on:
+  pull_request:
+    paths:
+      - 'tools/openapi/**'
+      - '.github/actions/openapi-gate/**'
+      - '.github/workflows/openapi.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/openapi/**'
+      - '.github/actions/openapi-gate/**'
+      - '.github/workflows/openapi.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kurallar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.22.1
+
+      - name: Kural seti örnekleri
+        run: |
+          npm ci --prefix tools/openapi --ignore-scripts --no-audit --no-fund --loglevel=error
+          node tools/openapi/test/calistir.cjs
+
+      - name: kirilma.sh sözdizimi
+        run: bash -n tools/openapi/kirilma.sh
+
+  eylem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: İyi belge, kırılan değişiklik yalnız uyarı
+        uses: ./.github/actions/openapi-gate
+        with:
+          document: tools/openapi/test/kirilan.json
+          base-document: tools/openapi/test/iyi.json
+          generate: 'true'
+          comment: 'false'
+
+      - name: Kötü belge hazırlanır (security ve operationId yok, /metrics yolu)
+        run: |
+          node -e '
+            const d = require("./tools/openapi/test/iyi.json");
+            delete d.paths["/health"].get.operationId;
+            delete d.paths["/members/{id}"].get.security;
+            d.paths["/metrics"] = { get: { operationId: "getMetrics", tags: ["Durum"], security: [], responses: { 200: { description: "x" } } } };
+            require("fs").writeFileSync("kotu.json", JSON.stringify(d));'
+
+      - name: Kötü belge kırmızı olmalı
+        id: kotu
+        continue-on-error: true
+        uses: ./.github/actions/openapi-gate
+        with:
+          document: kotu.json
+          comment: 'false'
+
+      - name: Güncel olmayan belge kırmızı olmalı
+        id: eski
+        continue-on-error: true
+        uses: ./.github/actions/openapi-gate
+        with:
+          document: tools/openapi/test/iyi.json
+          generate: 'echo "{}" > tools/openapi/test/iyi.json'
+          comment: 'false'
+
+      - name: Beklenen sonuçlar
+        env:
+          KOTU: ${{ steps.kotu.outcome }}
+          ESKI: ${{ steps.eski.outcome }}
+        run: |
+          echo "kötü belge: $KOTU, güncel olmayan belge: $ESKI"
+          [[ "$KOTU" == "failure" && "$ESKI" == "failure" ]]

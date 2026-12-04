@@ -8,7 +8,7 @@
 name: skylab-quickstart
 
 x-sky-image: &sky-image
-  # SKY LAB imajları yalnız linux/amd64 yayımlanır; Apple Silicon'da emülasyonla çalışır.
+  # SKY LAB imajları bugün yalnız linux/amd64 yayımlanır (ADR 0103 ile arm64 de gelecek); Apple Silicon'da emülasyonla çalışır.
   platform: linux/amd64
   restart: unless-stopped
 

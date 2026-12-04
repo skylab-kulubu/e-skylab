@@ -8,7 +8,7 @@ depolarını değil, ortak kulüp platformunu oluşturan ürünleri kapsar. Diğ
 
 | Depo | Sorumluluk | Ana yüzey |
 | --- | --- | --- |
-| [`e-skylab`](https://github.com/skylab-kulubu/e-skylab) | Platform mimarisi, depo kataloğu, ortak alan dili ve ADR'ler | Bu hub |
+| [`e-skylab`](https://github.com/skylab-kulubu/e-skylab) | Platform mimarisi, depo kataloğu, ortak alan dili, ADR'ler ve geliştirici portalı (API ve olay katalogları) | Bu hub; API belge sayfası `api.yildizskylab.com/` (ADR-0102) |
 | [`e-skylab-keycloak`](https://github.com/skylab-kulubu/e-skylab-keycloak) | Keycloak imajı, login teması, SPI'lar ve realm uzlaştırması | `e.yildizskylab.com` |
 | [`account-center`](https://github.com/skylab-kulubu/account-center) | Hesap, güvenlik, oturum ve self-servis BFF/UI | `my.yildizskylab.com` |
 | [`core-backend`](https://github.com/skylab-kulubu/core-backend) | Kulüp, etkinlik, bilet, katılım, sertifika, SkyPass ve kısa link alanı | `api.yildizskylab.com` |

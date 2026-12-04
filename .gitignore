@@ -1,2 +1,3 @@
 .DS_Store
 .idea/
+tools/asyncapi/node_modules/

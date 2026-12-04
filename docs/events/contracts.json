@@ -1,0 +1,20 @@
+{
+  "_aciklama": [
+    "Consumer-driven sözleşme (ADR-0071 eki 2026-12-04): her tüketicinin receive mesajları onun sözleşmesidir; tools/asyncapi/contracts.cjs iki yönü denetler (yayıncı örnekleri tüketici şemasına, tüketici örnekleri yayıncı şemasına).",
+    "Belge depo + yol + sha256 ile sabitlenir: denetim dosyayı deposunun main'inden okur, özet farklıysa kırmızıdır (sabitleme ve tüketicinin kopyası güncellenir); main'de henüz yoksa uyarıdır (ilk kurulum). local: bu deponun dosyası.",
+    "copies: tüketicinin tuttuğu yayıncı kopyalarının manifesti; toolCopies: denetleyicinin ürün kopyaları. Gece işi ikisini de denetler (kopya özeti yayıncının main'iyle, araç kopyası bu depoyla bayt bayt).",
+    "Yolda: core.events (yayıncı core, core-backend/asyncapi.json'daki send işlemleri) → skymail (tüketici, belgesi geldiğinde)."
+  ],
+  "repository": "skylab-kulubu/e-skylab",
+  "producers": [
+    { "name": "keycloak", "repo": "skylab-kulubu/e-skylab-keycloak", "path": "rabbitmq-provider/asyncapi.json", "sha256": "67c09bbfa5bb1b882f1c61a7c1680597e0cfadd378711d40e7d1a793d6d68c40" },
+    { "name": "forms", "local": true, "path": "docs/events/forms.asyncapi.json" }
+  ],
+  "consumers": [
+    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "c0f614054c5bccf2035c944723d3e7422338a20411e52ae222818d47903831b7", "copies": "contracts/producers.json", "receives": ["keycloak", "forms"] }
+  ],
+  "toolCopies": [
+    { "repo": "skylab-kulubu/e-skylab-keycloak", "path": "tests/asyncapi" },
+    { "repo": "skylab-kulubu/core-backend", "path": "scripts/asyncapi" }
+  ]
+}

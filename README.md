@@ -260,12 +260,15 @@ realm'i yerine kendi realm ayarına geçilir.
 - Ürün ve depo sahipliği, yaşam döngüsü bilgisi.
 - Ortak alan dili ve servisler arası HTTP, kimlik ve olay sözleşmelerinin
   dizini.
-- Platformun yerel kurulumu (`deploy/quickstart`) ve bu depodaki belgelerin
-  denetimleri.
+- Platformun yerel kurulumu (`deploy/quickstart`) ve bu depodaki belgelerin,
+  olay ve OpenAPI sözleşmelerinin denetimleri.
+- `api.yildizskylab.com` kökündeki API belge sayfası (`apps/api-docs`,
+  [ADR 0102](docs/adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)).
 - Platform çapında geçiş planları ve inceleme raporları.
 
 Uygulama kodu, gizli bilgi, ortama özel ayar ve tek bir servise ait çalıştırma
-kılavuzu bu depoya girmez; o servisin deposuna girer.
+kılavuzu bu depoya girmez; o servisin deposuna girer. Tek istisna API belge
+sayfasının statik imajıdır (ADR 0102).
 
 ## Kullanılmayan imajlar
 
@@ -289,8 +292,8 @@ durur ([ADR 0054](docs/adr/0054-split-keycloak-and-convert-e-skylab-to-platform-
 - **Güvenlik:** açıkları herkese açık issue'da değil, kuruluşun
   [güvenlik politikasındaki](https://github.com/skylab-kulubu/.github/blob/main/SECURITY.md) yoldan bildir: deponun Security
   sekmesinde "Report a vulnerability", yedek olarak `info@yildizskylab.com`.
-- **Lisans:** bu depoda bir lisans dosyası yoktur. Ürün depolarının lisansı
-  kendi depolarında yazar.
+- **Lisans:** MIT, bkz. [LICENSE](LICENSE). Ürün depolarının lisansı kendi
+  depolarında yazar.
 
 ## Katkıda bulunanlar
 

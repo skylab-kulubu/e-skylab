@@ -30,7 +30,7 @@ realm'i kurmasıyla birkaç dakika sürer.
 | `bash`, `openssl`, `sed` | macOS'taki hazır `/bin/bash` 3.2 ve LibreSSL yeterli. Windows'ta WSL2 içinden çalıştır. |
 | Boş 443 portu (yalnız `127.0.0.1`) | Doluysa [sorun giderme](#sorun-giderme). |
 | Yaklaşık 6 GB disk | İmajlar ve veritabanları. |
-| Apple Silicon'da amd64 emülasyonu | SKY LAB imajları yalnız `linux/amd64` yayımlanır. Docker Desktop → Settings → General → "Use Rosetta for x86_64/amd64 emulation" açık olsun; açılış yine de yavaştır. |
+| Apple Silicon'da amd64 emülasyonu | SKY LAB imajları bugün yalnız `linux/amd64` yayımlanır (ADR 0103 ile arm64 de gelecek). Docker Desktop → Settings → General → "Use Rosetta for x86_64/amd64 emulation" açık olsun; açılış yine de yavaştır. |
 
 ## Adım adım
 
