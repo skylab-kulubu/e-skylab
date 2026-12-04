@@ -13,7 +13,7 @@
   ],
   "consumers": [
     { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "0b2c88bf63ed5074d91b3177b062147a283d9997b1808c98026cfa12fc5543fd", "copies": "contracts/producers.json", "receives": ["keycloak", "forms"] },
-    { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "596ed0ad0008885cc5a846b0a163819193d961831d73eceb022c81c5a183d840", "copies": "contracts/producers.json", "receives": ["core"] }
+    { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "1bf42c43b6a2ab481e5924237d1ce0f81e8eb5171ba6fcb7978e084e59681bc5", "copies": "contracts/producers.json", "receives": ["core"] }
   ],
   "toolCopies": [
     { "repo": "skylab-kulubu/e-skylab-keycloak", "path": "tests/asyncapi" },
