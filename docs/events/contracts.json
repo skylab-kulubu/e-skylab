@@ -7,7 +7,7 @@
   ],
   "repository": "skylab-kulubu/e-skylab",
   "producers": [
-    { "name": "keycloak", "repo": "skylab-kulubu/e-skylab-keycloak", "path": "rabbitmq-provider/asyncapi.json", "sha256": "67c09bbfa5bb1b882f1c61a7c1680597e0cfadd378711d40e7d1a793d6d68c40" },
+    { "name": "keycloak", "repo": "skylab-kulubu/e-skylab-keycloak", "path": "rabbitmq-provider/asyncapi.json", "sha256": "9e17af31ff0bd07510834dd536a7f7a0dd9f8777fdf1305f2d2d92a6425b25e3" },
     { "name": "forms", "local": true, "path": "docs/events/forms.asyncapi.json" },
     { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "78534ed69bfd1ae8a1437d4d1cd29491afddcf3dc2e86740d34a7cf766e20bc8" }
   ],
