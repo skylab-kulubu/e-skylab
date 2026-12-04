@@ -166,7 +166,7 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3; ADR-0071 eki 2026-12-04). E
 
 1. **Değişiklik olayla gelir.** SkyMail `skymail.core` kuyruğundan core'un `core.member.*`, `core.yk.*` ve `core.account.*` olaylarını okur. Olayın kişisinin etkin adresi yoksa olayla SkyMail'in işi yoktur. Varsa SkyMail o kişiyi core'a sorar (`POST /v1/members/resolve`) ve k.8'in kuralını yalnız ona uygular. Bu, denetimin bir kişi için yaptığının aynısıdır; olayın türüne değil core'un o anki cevabına bakılır.
 2. **Denetim güvenlik ağıdır.** Saatlik denetim kalır: kaybolan ya da geciken olayı ve ilk açılıştan önceki farkları o kapatır. Denetimin kendi toplu bırakma freni değişmez.
-3. **Olayla gelen bırakmalar da frenlenir.** Olay yolu da Entra'nın "accidental deletions" eşiğine uyar. Bir saatte olayla yapılan bırakma, denetimin sınırını (en az 5, etkin adres sahiplerinin %10'u) geçerse fazlası yapılmaz ve uyarı verilir. O kişiler bir sonraki denetime kalır, denetim de kendi freniyle karar verir.
+3. **Olayla gelen bırakmalar da frenlenir.** Olay yolu da Entra'nın "accidental deletions" eşiğine uyar ve denetimin freniyle aynı pencereyi kullanır: SkyMail'in son 24 saatte kendi yaptığı bırakmalar (denetimin ve olayların) denetimin sınırını (en az 5, etkin adres sahiplerinin %10'u) geçecekse olayla bırakma yapılmaz ve uyarı verilir. O kişiler bir sonraki denetime kalır, denetim de kendi freniyle karar verir.
 4. **Kuyruk ve kullanıcı.** SkyMail yalnız kendi kuyruğunu okur. Olay yayımlamaz ve kuyruk kuramaz. Tüketici elle ack verir, olay kimliğini yan etkiyle aynı işlemde kaydeder ve geçici hatada gecikmeli yeniden dener (ADR-0071 karar 6 ve sapma 5'i kapatan ek).
 
 **Sonuçlar:**
