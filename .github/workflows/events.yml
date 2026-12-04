@@ -7,8 +7,8 @@ name: Olay kataloğu
 # örnekleri tüketicinin receive şemasına, tüketici örnekleri yayıncının send
 # şemasına. Gece koşusu ayrıca tüketicinin yayıncı kopyalarının özetini ve
 # ürünlerdeki denetleyici kopyalarının bu depoyla aynılığını denetler.
-# Yayıncının PR'ı aynı denetimi .github/actions/event-contract adımıyla ya da
-# bu iş akışını workflow_call ile çağırarak koşar.
+# Yayıncının PR'ı aynı denetimi .github/actions/event-contract adımıyla koşar
+# (eylem commit SHA'sına sabitlenir; docs/events/README.md).
 on:
   pull_request:
     paths:
@@ -27,23 +27,12 @@ on:
     # Her gece 03:41 UTC: ürün depolarının main'i değişmiş olabilir.
     - cron: '41 3 * * *'
   workflow_dispatch:
-  workflow_call:
-    inputs:
-      producer:
-        description: docs/events/contracts.json'daki yayıncı adı.
-        type: string
-        required: true
-      document:
-        description: Çağıran deponun çalışma alanında aday AsyncAPI belgesinin yolu.
-        type: string
-        required: true
 
 permissions:
   contents: read
 
 jobs:
   asyncapi:
-    if: inputs.producer == ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -63,14 +52,3 @@ jobs:
           NIGHTLY: ${{ github.event_name == 'schedule' && '--nightly' || '' }}
         run: node tools/asyncapi/contracts.cjs docs/events/contracts.json $NIGHTLY
 
-  producer-contract:
-    if: inputs.producer != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: skylab-kulubu/e-skylab/.github/actions/event-contract@main
-        with:
-          producer: ${{ inputs.producer }}
-          document: ${{ inputs.document }}

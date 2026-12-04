@@ -94,10 +94,14 @@ SHOULD, broker bağlantısında TLS ve alan verisinin şifrelenmesi (ADR-0071 ek
   (`.github/workflows/events.yml`); gece koşusu ayrıca tüketicinin yayıncı
   kopyalarının özetini yayıncının main'iyle ve ürünlerdeki denetleyici
   kopyalarını bu depoyla karşılaştırır.
-- **Yayıncının PR'ı** (can-i-deploy): `uses: skylab-kulubu/e-skylab/.github/actions/event-contract@<sha>`
-  (`producer`, `document`) ya da `events.yml`'i `workflow_call` ile; aday
-  belge tüketicilerin main'deki şemalarına karşı iki yönde. Keycloak'ın
-  `static` işi bunu yapar.
+- **Yayıncının PR'ı** (can-i-deploy): yayıncının CI'ında bir adım,
+  `uses: skylab-kulubu/e-skylab/.github/actions/event-contract@<commit SHA>`
+  (`producer`, `document`); aday belge tüketicilerin main'deki şemalarına
+  karşı iki yönde. Eylem e-skylab main'indeki bir commit'in tam SHA'sına
+  sabitlenir (dal ya da `@main` değil). Keycloak'ın `static` işi bunu yapar.
+- **Yeni tüketici ya da tüketici değişikliği** `contracts.json`'a girince
+  yayıncıların eylem sabiti o commit'e güncellenir: eylem manifesti çağrıldığı
+  commit'ten okur, eski sabit yeni tüketiciyi görmez.
 - Tüketicinin çözücü testi yayıncı belgelerinin kopyasıyla koşar (core:
   `contracts/`, `TestProducerExamplesAreReadByCore`); core'un CI'ı kopyanın
   özetini manifestteki SHA-256 ile çevrimdışı karşılaştırır.
