@@ -92,3 +92,12 @@ Karşılaştırılan: Microsoft Graph API reference ve Graph Explorer, Azure RES
 - ASP.NET Core OpenAPI belgeleri: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/overview
 - Microsoft Graph Explorer: https://learn.microsoft.com/en-us/graph/graph-explorer/graph-explorer-overview
 - ADR-0016 (iç trafik Docker DNS), ADR-0057 (etkinlik uygulamaları), ADR-0058 ve ADR-0059 (yönetici token'ı, Microsoft yetki modeli), ADR-0071 (olay sözleşmesi eylemi), ADR-0101 (servisler arası uçlar `/v1`'de).
+
+## Ek (2026-12-05): core'un gizli listesinde `GET /`
+
+Karar 3 görünmeyen tek ucun `/v1/metrics` olduğunu söyler. core'un gizli listesinde (karar 7.7) ikinci bir rota vardır: `GET /`.
+
+- `api.yildizskylab.com/` kenarda belge sayfasına gider (karar 10); core'a ulaşmaz.
+- `skyl.app`'in çıplak kökü kısa bağlantı vekilinden core'a `/` olarak gelir; core tarayıcıyı kulüp sitesine yönlendirir, başka istemciye 404 problemi döner.
+
+Bu rota bir API ucu değil, kısa bağlantı alanının girişidir; belgede görünmesi okuyanı yanıltır. Gizli liste iki rotadır: `/v1/metrics` ve `/`. Karar 7.7'deki kural (yolda `/metrics` ya da `/internal` yok, gizli rotalar kodda tek listede) değişmez.
