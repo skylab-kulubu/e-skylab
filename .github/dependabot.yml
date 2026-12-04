@@ -26,3 +26,13 @@ updates:
           - "*"
     commit-message:
       prefix: "ci"
+  # API belge sayfası (apps/api-docs): Scalar, yazı tipleri ve test araçları; aylık, tek PR.
+  # Scalar güncellemesi temayı bozabilir: PR'ın ekran görüntüleri api-docs-ekran yapıtındadır.
+  - package-ecosystem: "npm"
+    directory: "/apps/api-docs"
+    schedule:
+      interval: "monthly"
+    groups:
+      api-docs:
+        patterns:
+          - "*"

@@ -1,0 +1,20 @@
+{
+  "$comment": "API belge sayfasının kaynak listesi (ADR-0102 karar 4 ve 10). Sayfa her belgeyi kendi kökeninden, çalışma anında okur. Sıra sayfadaki sekme sırasıdır; default olan açılışta gösterilir.",
+  "sources": [
+    {
+      "slug": "core",
+      "label": "core",
+      "title": "core",
+      "url": "/v1/openapi.json",
+      "owner": "core-backend",
+      "default": true
+    },
+    {
+      "slug": "skynotify",
+      "label": "SkyNotify",
+      "title": "SkyNotify",
+      "url": "/api/skynotify/docs/openapi.json",
+      "owner": "skynotify-backend"
+    }
+  ]
+}

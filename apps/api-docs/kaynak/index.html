@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="tr" data-variant="yogunmarka" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKY LAB API</title>
+<meta name="description" content="SKY LAB API belgesi">
+<link rel="icon" href="{{favicon.svg}}" type="image/svg+xml">
+<script src="{{on.js}}"></script>
+<link rel="stylesheet" href="{{yazi-tipleri.css}}">
+<link rel="stylesheet" href="{{skylab-scalar.css}}">
+</head>
+<body>
+<a class="sl-skip" href="#sl-main">İçeriğe geç</a>
+<header class="sl-bar">
+  <a class="sl-brand" href="/" aria-label="SKY LAB API, ana sayfa">
+    <span class="sl-mark" aria-hidden="true"></span>
+    <img class="sl-wordmark sl-wordmark--acik" src="{{skylab-logo-tam-acik.svg}}" alt="" width="116" height="20">
+    <img class="sl-wordmark sl-wordmark--koyu" src="{{skylab-logo-tam-koyu.svg}}" alt="" width="116" height="20">
+    <span class="sl-brand__name">SKY LAB</span>
+    <span class="sl-brand__product">API</span>
+  </a>
+  <span class="sl-base" title="Temel adres"></span>
+  <nav class="sl-tabs" aria-label="Servisler"></nav>
+  <div class="sl-bar__end">
+    <label class="sl-select">
+      <span class="sl-select__label">Servis</span>
+      <select id="sl-service"></select>
+    </label>
+    <button class="sl-theme" type="button" id="sl-theme"></button>
+  </div>
+</header>
+<nav class="sl-tabs sl-tabs--row" aria-label="Servisler"></nav>
+<main id="sl-main" tabindex="-1"><div id="app"></div></main>
+<script src="{{scalar.js}}"></script>
+<script src="{{tr.js}}"></script>
+<script src="{{belge.js}}"></script>
+</body>
+</html>
