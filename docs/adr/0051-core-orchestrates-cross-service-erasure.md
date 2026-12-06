@@ -77,3 +77,12 @@ Erasure is enabled without waiting for inscribed's endpoint (Yusuf, 2026-10-27).
 ## Addendum: the erasure path depends on the service (2026-12-03)
 
 - SkyNotify's endpoint moves to `PUT …/v1/account-erasures/{request_id}` (ADR-0101); Forms and inscribed keep `PUT …/internal/v1/account-erasures/{request_id}`. Body, token, role, the block gate and the result are unchanged.
+
+## Addendum: the command goes over RabbitMQ (2026-12-07)
+
+Yusuf decided on 2026-12-07 that RabbitMQ is used in full alignment with industry practice, so the Erasure command leaves HTTP (ADR-0106; the 2026-10-20 addendum's "stays an idempotent HTTP call" no longer holds):
+
+- **Decision 1 changes in transport only.** Core's deletion worker still orchestrates and still waits for every service's confirmation before `anonymize_core` and `delete_identity`. When the request reaches the service steps, core writes one `core.account.erasure_requested` event to its outbox (`core_event_outbox`) and publishes it on `core.events`. Each service consumes it from its own queue, erases its own data idempotently by `request_id`, and confirms with its own `<service>.account.erasure_completed` event, which core checkpoints with the counts. A reply that does not come within 48 hours sends the request to manual intervention.
+- **Decision 2 changes in where the addresses come from.** The event carries only `request_id` and `sub`. A service that keys data by address (SkyNotify, Forms) reads the addresses from core's `GET /v1/account-erasures/{request_id}` (claim check, application permission `account-erasures:read`), which answers only while that service's step is open and reads the addresses fresh each time. The addresses are still never written to the outbox, a queue, a log or a store; the replay after a restore keeps them for at most 24 hours in a table the nightly backup leaves out (ADR-0106 decision 7).
+- **The per-service erase token and role go** once every service is on the event path: the `core-erasure` client, the `account-erase-<service>` scopes and the `<service>:account:erase` roles. Only core can publish the event, and only a service's own broker user can publish its reply.
+- **A service without a consumer** (today inscribed) is marked `manual` in core's registry: its step goes to manual intervention under `erase_<service>_manual`, and the operator records the hand-made change with `erasure-manual-step`, as the 2026-10-27 addendum describes for a missing endpoint.
