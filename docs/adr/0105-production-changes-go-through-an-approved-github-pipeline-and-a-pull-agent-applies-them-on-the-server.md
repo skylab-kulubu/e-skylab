@@ -48,8 +48,10 @@ Karar (Yusuf, 2026-12-07: "bu sapmaların hepsini düzeltelim sektöre tam uyuml
    - Kaynak koşunun başında tam SHA'ya sabitlenir. Onay o kaynağa ve o plana verilir. Test edilen özet, terfi eden özet ve koşan özet aynıdır.
    - Ürünler arası bağımlılık, sağlayan değişiklik production'da koşmaya başladıysa karşılanmış sayılır: sağlayanı içeren yayının kaydı başarılıdır ya da sağlayanı içeren `vX.Y.Z` Release'i vardır (Release yalnız koşan özet doğrulandıktan sonra açılır). Yalnız production dalına girmiş olması yetmez.
    - Her yeni göç PR'da lint'ten geçer, kilit ve geri dönüş açısından incelenir (inceleme PR'da etiketle görünür) ve birleştikten sonra değişmez. Ajan göçten önce kilit ve uzun işlem kapısına bakar, veritabanının şifreli dökümünü alır, göçten sonra şema sürümünü doğrular. Bu yayında gitmemesi gereken göç DUR'dur.
+   - Göç, uygulama açılırken değil, ajanın dağıtım öncesi göç işinde koşar: yeni imajın göç komutu veritabanının sahip rolüyle çalışır, uygulama yalnız okuyup yazan kendi rolüyle açılır (sahip ve uygulama rolünün ayrımı ADR-0050'ye ek olarak yazılır). Ürünler bu düzene geçene dek göç bugünkü gibi açılışta koşar.
+   - Terfiden önce test edilmiş imajın kaynak kanıtı (GitHub artifact attestation) doğrulanır; tutmazsa terfi durur.
    - Başkasının birleştirdiği ya da yazdığı PR, sahibi "yayına hazır" etiketini koymadan trene girmez; etiketi kimin koyduğu da denetlenir. "Yayın engeli" etiketli PR aralıktaysa tren DUR der.
-   - Gece rotasyonu ya da gece yedeği koşarken ajan bekler. Saat penceresi yoktur.
+   - Gece rotasyonu, gece yedeği ya da aylık bakım işi koşarken ajan bekler. Yayın için saat penceresi yoktur; aylık bakım penceresi yayın penceresi değildir.
    - Aynı anda tek yayın vardır: GitHub'da ortam başına tek koşu, sunucuda sihirbazlarla ortak tek kilit. Ortak kilit, hat ilk kez yazmadan önce sihirbaz tarafına da eklenir.
    - Saatler sonra koşması gereken doğrulamalar (ör. ilk gerçek olaydan sonra) ajanın zamanladığı salt okur adımlardır ve aynı kayda yazılır.
    - Planlı adımda soru yoktur. Sapmada hat sormadan durur, nedeni ve geri alma yolunu yazar.
@@ -91,8 +93,9 @@ Karar (Yusuf, 2026-12-07: "bu sapmaların hepsini düzeltelim sektöre tam uyuml
 ## Consequences
 
 - **ADR-0089:** karar 6'nın "yayını insan Mac'ten tek komutla başlatır" yolu acil durum yedeğine iner. Karar 7'nin yerini bu ADR'nin karar 2'si alır. Sapma 5 (değişiklik kaydı yok) kapanır. Sapma 3 (GitOps yok) platform ayarlarında kapanır; ürün yayınında kalan kısmı bu ADR'nin sapma 5'idir. Sapma 2 (canary yok) aynen kalır.
-- **ADR-0103:** karar 3'teki "etiketi ve Release'i yayın sihirbazı açar" kuralını, sihirbazın yerine tren uygular. Karar 6'daki imaj alanının özete yazılmasını ajan yapar. Ortak `surum-etiketi.yml` aynen kullanılır.
-- **ADR-0049:** production kancaları kalkar; özetli ürünlerde dağıtımı ajan yapar. Sandbox kancaları şimdilik kalır; sandbox dağıtımı da ajana geçerse kancalar kalkar. GitHub tarafında kalan sırlar şunlardır: trenin App anahtarı (ortam sırrı) ve sandbox kancaları.
+- **ADR-0103:** karar 3'teki "etiketi ve Release'i yayın sihirbazı açar" kuralını, sihirbazın yerine tren uygular. Karar 6'daki imaj alanının özete yazılmasını ajan yapar. Ortak `surum-etiketi.yml` aynen kullanılır. Bütün ürün imajları artifact attestation alır ve terfide doğrulanır; ADR-0103 sapma 4 bununla kapanır (ADR-0103 eki).
+- **ADR-0050:** veritabanında sahip rolü ile uygulama rolü ayrılır; göçü sahip rolüyle ajanın göç işi koşar (ADR-0050 eki).
+- **ADR-0049:** production kancaları kalkar: CI çağrıları silinir, bir yayın kancasız sorunsuz geçince kanca sırları GitHub'dan silinir ve kancalar Dokploy'da kapatılır; production geçişi Dokploy API'siyle yapılır (hat geldiğinde ajan, öncesinde sihirbaz). Sandbox kancaları kalır; sandbox dağıtımı da ajana geçerse onlar da kalkar. GitHub tarafında kalan sırlar şunlardır: trenin App anahtarı (ortam sırrı) ve sandbox kancaları.
 - **GitHub:** yeni public `skylab-platform` deposu ve onun üç ortamı açılır. Kuruluşa iki GitHub App kurulur. Ürün depolarına iki etiket eklenir (`yayina-hazir`, `yayin-engeli`). PR gövdesinin "Bağımlılık", "Keycloak rolü" ve "Ayar" satırları belli bir biçimde yazılır ve CI'da denetlenir.
 - **Ürün depoları:** göç dosyaları için lint ve değişmezlik denetimi ortak iş akışına girer. golang-migrate kullanan ürünlerde eski imajın daha yeni bir şema sürümünde açılabilmesi ayrı bir iştir; o iş bitene dek göçlü yayın kendiliğinden geri dönmez (karar 9).
 - **Keycloak:** core-roles adımı ve realm uzlaştırması master yöneticisinin girişi yerine realm başına bir uzlaştırıcı kimliğiyle koşar; her kimlik yalnız kendi realm'ini yönetir ve master'a yazamaz. Realm'e dokunan her PR, beklenen uzlaştırma satırlarını bir dosyada taşır. Ajan eski imajla kuru koşar; çıktı PR'ların beklenen satırlarının birleşimi olmalıdır.
@@ -125,7 +128,7 @@ Karşılaştırılan: Continuous Delivery (onaylı production kapısı), GitHub 
 7. **Tek onaylayıcı var.** Dört göz ilkesi ve "prevent self-review" tek bakımcıyla uygulanamaz. Onay telefondan da verilebilir. Sihirbaz acil durum yedeğidir.
 8. **Platform deposu public'tir.** Sektörde altyapı deposu çoğunlukla özeldir. Free planda onay kapısı yalnız public depoda olduğu için bu depo public'tir. Sır, IP, kişisel veri ve hukuki gerekçe depoya girmez; CI tarar.
 9. **Keycloak realm'i Terraform Keycloak sağlayıcısıyla ya da keycloak-config-cli ile değil, var olan uzlaştırıcılarla yönetilir.** O uzlaştırıcılarda kuru koşu ve izin listesi zaten vardır; sözleşme (plan, onay, uygula, boş plan) aynıdır.
-10. **Değişmeyen eski sapmalar:** canary yoktur (ADR-0089 sapma 2). Göçler uygulama açılırken koşar, ayrı bir dağıtım öncesi işte değil; hat göçün çevresine kapı koyar. İmaj imzası ve doğrulaması yoktur (ADR-0103 sapma 4); doğrulamanın doğal yeri bu ajandır.
+10. **Değişmeyen eski sapma:** canary yoktur (ADR-0089 sapma 2). Göçün uygulama açılışında koşması ve imaj kanıtının doğrulanmaması bu ADR'yle kapanır (karar 6); ürünler geçene dek geçiş sapmasıdır.
 
 ## Considered Options
 
