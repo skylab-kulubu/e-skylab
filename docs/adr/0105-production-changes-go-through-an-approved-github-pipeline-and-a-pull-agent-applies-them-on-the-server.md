@@ -71,7 +71,7 @@ Karar (Yusuf, 2026-12-07: "bu sapmaların hepsini düzeltelim sektöre tam uyuml
 
 9. **Doğrulama düşerse geri dönüş önceki özettir.**
    - Göçsüz yayında ajan sorunlu ürünü yayın öncesi özete kendisi döndürür, doğrular ve yayını başarısız diye kaydeder.
-   - Göçlü yayında ajan durur, geri alma planını yazar ve Yusuf'a haber verir. Ürünün göç motoru eski imajın yeni şema sürümünde açılmasını garanti edince göçlü yayında da kendiliğinden döner.
+   - Göçlü yayında ajan durur, geri alma planını yazar ve Yusuf'a haber verir. Ürün dağıtım öncesi göç işine geçince (uygulama göç kipi kapalı açılır) ya da göç motoru eski imajın yeni şema sürümünde açılmasını garanti edince, genişletme göçü olan yayında da kendiliğinden döner.
    - production dalının ağaç eşitliği onaylı bir "geri alma treni"yle geri gelir (ADR-0089 karar 5, ADR-0103 karar 7).
    - Yedekten dönüş planlı değildir; insanın kararıdır.
 
@@ -96,8 +96,8 @@ Karar (Yusuf, 2026-12-07: "bu sapmaların hepsini düzeltelim sektöre tam uyuml
 - **ADR-0103:** karar 3'teki "etiketi ve Release'i yayın sihirbazı açar" kuralını, sihirbazın yerine tren uygular. Karar 6'daki imaj alanının özete yazılmasını ajan yapar. Ortak `surum-etiketi.yml` aynen kullanılır. Bütün ürün imajları artifact attestation alır ve terfide doğrulanır; ADR-0103 sapma 4 bununla kapanır (ADR-0103 eki).
 - **ADR-0050:** veritabanında sahip rolü ile uygulama rolü ayrılır; göçü sahip rolüyle ajanın göç işi koşar (ADR-0050 eki).
 - **ADR-0049:** production kancaları kalkar: CI çağrıları silinir, bir yayın kancasız sorunsuz geçince kanca sırları GitHub'dan silinir ve kancalar Dokploy'da kapatılır; production geçişi Dokploy API'siyle yapılır (hat geldiğinde ajan, öncesinde sihirbaz). Sandbox kancaları kalır; sandbox dağıtımı da ajana geçerse onlar da kalkar. GitHub tarafında kalan sırlar şunlardır: trenin App anahtarı (ortam sırrı) ve sandbox kancaları.
-- **GitHub:** yeni public `skylab-platform` deposu ve onun üç ortamı açılır. Kuruluşa iki GitHub App kurulur. Ürün depolarına iki etiket eklenir (`yayina-hazir`, `yayin-engeli`). PR gövdesinin "Bağımlılık", "Keycloak rolü" ve "Ayar" satırları belli bir biçimde yazılır ve CI'da denetlenir.
-- **Ürün depoları:** göç dosyaları için lint ve değişmezlik denetimi ortak iş akışına girer. golang-migrate kullanan ürünlerde eski imajın daha yeni bir şema sürümünde açılabilmesi ayrı bir iştir; o iş bitene dek göçlü yayın kendiliğinden geri dönmez (karar 9).
+- **GitHub:** yeni public `skylab-platform` deposu ve onun üç ortamı açılır. Kuruluşa iki GitHub App kurulur. Ürün depolarına üç etiket eklenir (`yayina-hazir`, `yayin-engeli`, `goc-incelendi`). PR gövdesinin "Bağımlılık", "Keycloak rolü" ve "Ayar" satırları belli bir biçimde yazılır ve CI'da denetlenir.
+- **Ürün depoları:** göç dosyaları için lint ve değişmezlik denetimi ortak iş akışına girer. Her ürüne yalnız göç koşan bir giriş noktası eklenir (dağıtım öncesi göç işi için). Ürün bu düzene geçene ya da golang-migrate kullanan üründe eski imaj daha yeni bir şema sürümünde açılabilene dek göçlü yayın kendiliğinden geri dönmez (karar 9).
 - **Keycloak:** core-roles adımı ve realm uzlaştırması master yöneticisinin girişi yerine realm başına bir uzlaştırıcı kimliğiyle koşar; her kimlik yalnız kendi realm'ini yönetir ve master'a yazamaz. Realm'e dokunan her PR, beklenen uzlaştırma satırlarını bir dosyada taşır. Ajan eski imajla kuru koşar; çıktı PR'ların beklenen satırlarının birleşimi olmalıdır.
 - **CONTEXT.md:** Release tanımı onaylı hattı anar; yeni terim Deploy agent.
 - Uygulama sırası, biletler ve bugünkü her kapının hattaki karşılığı ayrı bir uygulama planında yazılıdır; bu ADR sırayı bağlamaz.
