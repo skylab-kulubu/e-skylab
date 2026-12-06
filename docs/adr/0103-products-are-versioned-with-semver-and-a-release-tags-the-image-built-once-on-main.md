@@ -166,7 +166,7 @@ Ortak iş akışları (`v2.0.0`) ürün depolarına `uses: …@<tam SHA> # v2.0.
 | core-backend (üç imaj) | `ghcr-yayin`, `agac-etiketi` kaynağıyla; ağacın test edildiğini bekleyen iş aynı kalır |
 | e-skylab-keycloak | `release.yml` yalnız production push'unda koşar, `latest` ve sürüm etiketi basmaz; production commit'inin ve main geçmişindeki test edilmiş commit'in `sha-<7>`'sini basar |
 
-İlk sürümler: skymail-backend, skymail-frontend, account-center, core-backend, e-skylab-keycloak ve yildizplace-backend `v1.0.0`; skynotify-frontend `v1.2.0`. Bir ürün, yeni akışla derlenmiş bir commit'in production yayınında ilk sürümünü alır. Geçiş birleşmeden önce koşan bir yayının sürüm adımı eski akışın etiketleriyle çalışır; bu yüzden geçiş, o ürünün süren yayınının sürüm adımı bittikten sonra birleşir. İlk sürüme dek `latest` geçişten önceki son main imajında durur.
+İlk sürümler: skymail-backend, skymail-frontend, account-center, core-backend, e-skylab-keycloak ve yildizplace-backend `v1.0.0` (yildizplace-backend 2026-12-06'da aldı); skynotify-frontend `v1.2.0`. Bir ürün, yeni akışla derlenmiş bir commit'in production yayınında ilk sürümünü alır. Geçiş birleşmeden önce koşan bir yayının sürüm adımı eski akışın etiketleriyle çalışır; bu yüzden geçiş, o ürünün süren yayınının sürüm adımı bittikten sonra birleşir. İlk sürüme dek `latest` geçişten önceki son main imajında durur.
 
 **Sapmalar (karar 9, 6 ve 14'e ek).** Sahibi platform ekibi; kapanınca bu ekte "kapandı" diye işaretlenir.
 4. **skymail-exchange-worker yalnız linux/amd64.**
@@ -175,6 +175,7 @@ Ortak iş akışları (`v2.0.0`) ürün depolarına `uses: …@<tam SHA> # v2.0.
 5. **yildizplace-backend'in production imaj alanı `:production` etiketinde, dağıtım kancayla (karar 6).**
    - Gerekçe: ürünün yayın sihirbazı henüz özeti yazmıyor. Ürünün sandbox ortamı yok; `sandbox` etiketi yalnız main'i izler.
    - Kapanış: ilk sürümlü yayında sihirbaz özeti yazar, production kancası kalkar.
+   - Durum (2026-12-06): `v1.0.0` yayını production imaj alanını özete yazdı; `ghcr.yml` production kancasını hâlâ çağırıyor. Kanca kalkınca kapanır.
 6. **account-center'da `sandbox` etiketi yok.**
    - Gerekçe: ürünün sandbox ortamı yok; main imajı `main` ve `main-<7>` adlarıyla kalır, yayın sihirbazı bunları okur.
    - Kapanış: ürüne sandbox ortamı açılınca.
