@@ -40,7 +40,7 @@ Karar (Yusuf, 2026-12-07: "bu sapmaların hepsini düzeltelim sektöre tam uyuml
 
 5. **Kimlikler kısa ömürlüdür ve en az yetkilidir.**
    - Tren ve ajan ayrı GitHub App'leridir. Trenin App'i ürün depolarına yazar ve production ruleset'lerini atlar; ajanın App'i yalnız Deployment durumu, check run ve drift issue'su yazar, ürün depolarına yazamaz. İkisi de bir saatlik kurulum token'ı kullanır; kalıcı kişisel token yoktur.
-   - Ajan OpenBao'ya kendi AppRole'üyle, kısa ömürlü token'la girer. Okuyabildiği şeyler şunlardır: Dokploy anahtarı, Cloudflare anahtarı, Keycloak uzlaştırıcı kimliklerinin sırları ve OpenTofu state'ini şifreleyen transit anahtarı. Politika yazamaz.
+   - Ajan OpenBao'ya kendi AppRole'üyle, kısa ömürlü token'la girer. Okuyabildiği şeyler şunlardır: Dokploy anahtarı, Cloudflare anahtarı, Keycloak uzlaştırıcı kimliklerinin sırları, göç işi için ürünlerin veritabanı sahip rolü kimlikleri (yalnız göç işinin kabına verilir, uygulamaya verilmez) ve OpenTofu state'ini şifreleyen transit anahtarı. Politika yazamaz.
    - Ajan root olarak koşar (docker ve Postgres erişimi bunu gerektirir). Güvenlik sınırı ajanın sabit kodu ve onay doğrulamasıdır.
    - GHCR anonim çekilir; Dokploy GHCR'ye giriş yapmaz.
 
