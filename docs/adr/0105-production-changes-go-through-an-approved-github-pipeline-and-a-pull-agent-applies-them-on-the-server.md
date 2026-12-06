@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Production'a giden her değişiklik onaylı bir GitHub hattından geçer: onay GitHub ortamında insanın düğmesidir, sunucu işini dışarıya kapı açmadan çeken bir yayın ajanı yapar; Dokploy, Cloudflare ve sunucu ayarları depoda koddur, uygulamadan önce planı görülür ve her gece drift denetlenir

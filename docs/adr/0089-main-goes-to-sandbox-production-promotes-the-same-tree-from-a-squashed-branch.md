@@ -4,7 +4,7 @@ status: accepted
 
 # Yayın modeli: main kendiliğinden sandbox'a gider; production'a aynı ağacın imajı, squash'lı production dalıyla terfi eder; yayını insan Mac'ten tek komutla başlatır
 
-_Güncelleme (2026-12-07): ADR-0105 (önerildi) yayını onaylı bir GitHub hattına ve sunucuda çeken bir yayın ajanına taşır. Kabul edilince karar 6'daki Mac'ten tek komut acil durum yedeğine iner, karar 7'nin yerini ADR-0105 karar 2 alır, sapma 5 kapanır, sapma 3 platform ayarlarında kapanır._
+_Güncelleme (2026-12-07): ADR-0105 yayını onaylı bir GitHub hattına ve sunucuda çeken bir yayın ajanına taşır. Karar 6'daki Mac'ten tek komut, ürün hatta geçtikçe acil durum yedeğine iner; karar 7'nin yerini ADR-0105 karar 2 alır, sapma 5 kapanır, sapma 3 platform ayarlarında kapanır._
 
 ADR-0028 sunucuda derleme yapılmayacağını ve Dokploy'un GHCR'dan çekeceğini yazdı, ama yayının nasıl yapıldığını yazmadı. "Production pins `:latest`" cümlesi de bayatladı. Bugünkü model kodda ve sihirbazlarda duruyor, hiçbir ADR'de yok (sektör denetimi 05, 2026-11-24). Bu ADR onu yazıya geçirir.
 
