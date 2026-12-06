@@ -151,3 +151,36 @@ Ortak iş akışları e-skylab `.github/workflows/` altında (karar 12): `ghcr-y
 - **Yapıldı (2026-12-04):** `v2.0.0` etiketi ve Release'i `8ba111c` commit'ine verildi, Release "en son" işaretli. Not aralığı ortak iş akışlarının ilk girişinden (#123) bu yanadır. Ürün depolarının `uses:` satırlarının `@<tam SHA> # v2.0.0` biçimine geçmesi her ürün deposunda ayrı iştir; o zamana dek etiketsiz tam SHA ile çağırırlar.
 
 Kaynak: GitHub, Dependabot ile GitHub Actions sürümleri (SHA sabitlemesi ve sürüm yorumu) — <https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories#github-actions>
+
+## Ek (2026-12-05): ürünlere yayılım
+
+Ortak iş akışları (`v2.0.0`) ürün depolarına `uses: …@<tam SHA> # v2.0.0` biçiminde girer. Her depoda `surum.yml`, `pr.yml`, `tarama.yml` ve Dependabot `github-actions` grubu vardır.
+
+| Ürün | Derleme |
+|---|---|
+| skynotify-backend | `ghcr-yayin` (pilot, 2026-12-04) |
+| yildizplace-backend | `ghcr-yayin`; testler ve imaj yoklaması `checks.yml`'de, `gate` işi eklendi |
+| skymail-backend (+ Exchange işçisi) | `ghcr-yayin`; iki imaj aynı sürümü taşır |
+| skymail-frontend, skynotify-frontend | `ghcr-yayin`; derleme kimliği argümanı commit SHA'sı |
+| account-center | kendi aday derlemesi kalır; `publish` ve `promote` `sha-<7>` de basar, var olan `sha-<7>` taşınmaz, yayınlanan imaj taranır |
+| core-backend (üç imaj) | `ghcr-yayin`, `agac-etiketi` kaynağıyla; ağacın test edildiğini bekleyen iş aynı kalır |
+| e-skylab-keycloak | `release.yml` yalnız production push'unda koşar, `latest` ve sürüm etiketi basmaz; production commit'inin ve main geçmişindeki test edilmiş commit'in `sha-<7>`'sini basar |
+
+İlk sürümler: skymail-backend, skymail-frontend, account-center, core-backend, e-skylab-keycloak ve yildizplace-backend `v1.0.0` (yildizplace-backend 2026-12-06'da aldı); skynotify-frontend `v1.2.0`. Bir ürün, yeni akışla derlenmiş bir commit'in production yayınında ilk sürümünü alır. Geçiş birleşmeden önce koşan bir yayının sürüm adımı eski akışın etiketleriyle çalışır; bu yüzden geçiş, o ürünün süren yayınının sürüm adımı bittikten sonra birleşir. İlk sürüme dek `latest` geçişten önceki son main imajında durur.
+
+**Sapmalar (karar 9, 6 ve 14'e ek).** Sahibi platform ekibi; kapanınca bu ekte "kapandı" diye işaretlenir.
+4. **skymail-exchange-worker yalnız linux/amd64.**
+   - Gerekçe: Dockerfile PowerShell'in Linux x64 paketini tek SHA-256 ile indiriyor.
+   - Kapanış: arm64 paketi de özetiyle sabitlenip hedef platforma göre seçilince.
+5. **yildizplace-backend'in production imaj alanı `:production` etiketinde, dağıtım kancayla (karar 6).**
+   - Gerekçe: ürünün yayın sihirbazı henüz özeti yazmıyor. Ürünün sandbox ortamı yok; `sandbox` etiketi yalnız main'i izler.
+   - Kapanış: ilk sürümlü yayında sihirbaz özeti yazar, production kancası kalkar.
+   - Durum (2026-12-06): `v1.0.0` yayını production imaj alanını özete yazdı; `ghcr.yml` production kancasını hâlâ çağırıyor. Kanca kalkınca kapanır.
+6. **account-center'da `sandbox` etiketi yok.**
+   - Gerekçe: ürünün sandbox ortamı yok; main imajı `main` ve `main-<7>` adlarıyla kalır, yayın sihirbazı bunları okur.
+   - Kapanış: ürüne sandbox ortamı açılınca.
+7. **e-skylab-keycloak'ta Keycloak'ın kendi sürümü imaj etiketinde (label) değil.**
+   - Gerekçe: yalnız aday kaydında (sürüm dosyası) durur; aday derlemesi bu geçişte değişmedi.
+   - Kapanış: aday derlemesine ayrı label girince (`org.opencontainers.image.version` ürünün sürümüne kalır).
+
+yildizplace-frontend'in imaj hattı yoktur; bu ek onu kapsamaz. core-frontend için kalıp isteğe bağlıdır.
