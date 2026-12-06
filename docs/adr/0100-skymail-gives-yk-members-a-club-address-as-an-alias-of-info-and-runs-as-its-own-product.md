@@ -185,22 +185,29 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3; ADR-0071 eki 2026-12-04). E
 
 ADMIN platformun yöneticisidir, YK üyesi olmayabilir. Bir adres vermek için kendine YK rolü vermesi gerekmesin diye adres yönetimi posta okumadan ayrıldı (Yusuf, 2026-12-06).
 
-1. **Yeni rol `skymail:addresses`.** Yalnız kulüp adreslerini yönetir: Adres ver (üye araması ve adresi olmayan YK listesi dahil), atamayı geri al, bırak, YK'dan çıkış sorusunu yanıtla, Exchange adımlarını onayla ya da yeniden gönder, ayrılanın postasını halefe ver ve geri al. Posta okumaz: "info@ / Sahipsiz", kimsenin "Benim postalarım"ı, ekip imzası ve DK'nın okuma kaydı bu rolle açılmaz.
+1. **Yeni rol `skymail:addresses`.** Yalnız kulüp adreslerini yönetir: Adres ver (üye araması ve adresi olmayan YK listesi dahil), atamayı geri al, bırak, YK'dan çıkış sorusunu yanıtla, Exchange adımlarını onayla ya da yeniden gönder, ayrılanın postasını halefe ver ve geri al. Posta okumaz: "info@ / Sahipsiz", kimsenin "Benim postalarım"ı, ekip imzası ve DK'nın okuma kaydı bu rolle açılmaz. Yalnız bu rolle ayrılanın postası çağıranın kendisine verilemez (kendine vermek okumak olurdu); YK'nın devri `skymail:manage` ile eskisi gibidir.
 2. **Kime.** ADMIN ve YK köklerine (ADR-0076) bir kez tohumlanır. YK'nın `skymail:use` ve `skymail:manage`'i değişmez; ADMIN'e posta okuyan rol verilmez. DK `skymail:read` ile Adresler'i yine salt okur görür; `config/dk-read-only.sh` yeni rolü yazma rolü sayar, DK almaz.
 3. **Arka uç.** Adres uçları `skymail:manage` ya da `skymail:addresses` ister; okumaları ayrıca `skymail:read`. Geçiş penceresi yoktur: YK iki role de sahiptir.
-4. **Denetim kaydı değişmez.** Adres ve devir işlemleri işlemi yapanın kimliğiyle yazılır; ADMIN'inki de YK'nınki gibi kaydedilir.
+4. **Pilot kapısı adres yönetimini kesmez.** Okuyucu açılırken `/v1` yalnız pilot listesine açıkken (bilet 26) listede olmayan `skymail:addresses` sahibi yalnız Adresler'i kullanır: ürün ona yalnız bu rolü söyler, kendi postasını açmaz, posta uçlarının hepsi kapalıdır. Adres yönetimi kutu kullanımı değil, yönetim işidir; servis hesaplarının uçları gibi kapının dışındadır.
+5. **Denetim kaydı değişmez.** Adres ve devir işlemleri işlemi yapanın kimliğiyle yazılır; ADMIN'inki de YK'nınki gibi kaydedilir.
 
 **Sonuçlar:**
 - Adres vermek için ADMIN'e YK rolü vermek gerekmez.
-- Ayrılanın postasını halefe verme ADMIN'e de açıktır. ADMIN'in kendi etkin kulüp adresi varsa postayı kendine de verebilir; bu bir okuma yolu açar ve işlem denetim kaydına (`mail.reassigned`) düşer.
+- ADMIN ayrılanın postasını halefe verir, kendine veremez; posta okuma yalnız YK (`skymail:manage`) ve DK'da (`skymail:read`) kalır.
 
-**Endüstri uygulamasıyla karşılaştırma.** Karşılaştırılan: Exchange Online.
+### Endüstri uygulamasıyla karşılaştırma
 
-- **Uyan:** Exchange Online'da alıcıları Exchange Recipient Administrator (Recipient Management rol grubu; Mail Recipients, Mail Recipient Creation rolleri) yönetir. Kutunun içeriği ayrı yetkilerle açılır: kutuya erişim kişiye verilen Full Access iznidir, kutularda içerik araması Discovery Management'ın Mailbox Search rolüdür; ikisi de Recipient Management'ta yoktur. `skymail:addresses` alıcı yönetimine, `skymail:manage` paylaşılan kutudaki Full Access'e karşılık gelir.
-- **Uyan:** Exchange'te yönetici bir kutuya başka bir kişiye Full Access verebilir (Mailbox Delegation, `Add-MailboxPermission`); kişi kutuyu açar, yönetici açmaz. Burada da ayrılanın postasını halefe vermek yönetim işidir; ADMIN postayı vermiş olur, kendisi okumaz, işlem denetim kaydına yazılır.
-- **Sapma yok.**
+Karşılaştırılan: Exchange Online.
+
+**Uyanlar:**
+- Alıcıları Exchange Recipient Administrator (Recipient Management rol grubu; Mail Recipients, Mail Recipient Creation rolleri) yönetir. Kutunun içeriği ayrı yetkilerle açılır: kutuya erişim kişiye verilen Full Access iznidir, kutularda içerik araması Discovery Management'ın Mailbox Search rolüdür. `skymail:addresses` alıcı yönetimine, `skymail:manage` paylaşılan kutudaki Full Access'e karşılık gelir.
+- Exchange'te alıcı yöneticisi bir kişiye başka bir kutuya Full Access verebilir (Mailbox Delegation, `Add-MailboxPermission`); burada da ayrılanın postasını halefe vermek yönetim işidir ve denetim kaydına yazılır.
+
+**Sapmalar:**
+1. **Kendine devir yok.** Exchange Recipient Administrator Full Access'i kendisine de verebilir. Burada yalnız `skymail:addresses` ile postayı kendine vermek reddedilir. Gerekçe: ADMIN'in rolü posta okumamaktır; kendine devir onu okuma rolüne çevirirdi.
 
 **Kaynaklar:**
 - Microsoft Learn, Permissions in Exchange Online: https://learn.microsoft.com/en-us/exchange/permissions-exo/permissions-exo
+- Microsoft Learn, Feature permissions in Exchange Online: https://learn.microsoft.com/en-us/exchange/permissions-exo/feature-permissions
 - Microsoft Learn, Manage permissions for recipients in Exchange Online: https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/manage-permissions-for-recipients
 - ADR-0076 (rol grupları), ADR-0077 (DK).
