@@ -10,6 +10,8 @@ _Güncelleme (2026-12-04): Üyelikten ve YK'dan çıkış SkyMail'e core'un `cor
 
 _Güncelleme (2026-12-04): Karar 2'deki "takma adı işletim sihirbazı ekler ve kaldırır" maddesi ADR-0104 ile değişti: takma adı SkyMail'in Exchange işçisi, RabbitMQ'dan gelen ve adres taşımayan komutla ekler ve kaldırır; işçinin Exchange yetkisi yalnız `info@`'nun adresleridir. Sihirbaz ve YK'nın elle onayı yedektir._
 
+_Güncelleme (2026-12-06): Kulüp adreslerini ADMIN de yönetir, posta okumadan. Adres yönetimi `skymail:manage`'den ayrı bir role (`skymail:addresses`, ADMIN ve YK) geçti; `skymail:manage` ekip kutusu için yalnız YK'da kalır. Değişenler: karar 6'daki "Roller YK ve DK köklerine eşlenir" (artık ADMIN kökü de yalnız `skymail:addresses`'i alır) ve 2026-12-03 ekinin 1. maddesindeki "Atama, Adresler ekranı … yalnız YK'nındır (`skymail:manage`)" (Adresler artık YK'nın ve ADMIN'indir; "info@ / Sahipsiz" yalnız YK'nın). Ayrıntı en alttaki ekte._
+
 YK üyeleri kulüp adına dışarıyla yazışıyor (sponsor, okul, etkinlik ortakları), ama kişisel bir `@yildizskylab.com` adresleri yok. Kulübün genel adresi `info@yildizskylab.com` kutusudur.
 
 Exchange bir kutuya birden çok adres (takma ad, `proxyAddresses`) tanımlamaya izin verir. Kiracı geneli `SendFromAliasEnabled` açıkken takma ada gelen postada takma ad korunur ve kutu takma addan gönderebilir. Microsoft Graph ile takma addan gönderme belgede yok. Kiracıda 2026-11-24'te yapılan deneme:
@@ -178,3 +180,34 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3; ADR-0071 eki 2026-12-04). E
 **Endüstri uygulamasıyla karşılaştırma.** Uyan: Microsoft Entra provisioning değişikliği artımlı döngüyle ve periyodik tam turla birlikte uygular, toplu silmeyi bir eşikle durdurur. Microsoft Graph'ın grup üyeliği bildirimi yalnız kimlik taşır, uygulama kaynağı okur. Sapma yok.
 
 **Kaynaklar:** Microsoft Entra, how provisioning works: https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works · Microsoft Entra, accidental deletions: https://learn.microsoft.com/en-us/entra/identity/app-provisioning/accidental-deletions · Microsoft Graph, change notifications: https://learn.microsoft.com/en-us/graph/change-notifications-overview
+
+## Ek (2026-12-06): kulüp adreslerini ADMIN de yönetir; posta okuma YK ve DK'da kalır
+
+ADMIN platformun yöneticisidir, YK üyesi olmayabilir. Bir adres vermek için kendine YK rolü vermesi gerekmesin diye adres yönetimi posta okumadan ayrıldı (Yusuf, 2026-12-06).
+
+1. **Yeni rol `skymail:addresses`.** Yalnız kulüp adreslerini yönetir: Adres ver (üye araması ve adresi olmayan YK listesi dahil), atamayı geri al, bırak, YK'dan çıkış sorusunu yanıtla, Exchange adımlarını onayla ya da yeniden gönder, ayrılanın postasını halefe ver ve geri al. Posta okumaz: "info@ / Sahipsiz", kimsenin "Benim postalarım"ı, ekip imzası ve DK'nın okuma kaydı bu rolle açılmaz. Yalnız bu rolle ayrılanın postası çağıranın kendisine verilemez (kendine vermek okumak olurdu); YK'nın devri `skymail:manage` ile eskisi gibidir.
+2. **Kime.** ADMIN ve YK köklerine (ADR-0076) bir kez tohumlanır. YK'nın `skymail:use` ve `skymail:manage`'i değişmez; ADMIN'e posta okuyan rol verilmez. DK `skymail:read` ile Adresler'i yine salt okur görür; `config/dk-read-only.sh` yeni rolü yazma rolü sayar, DK almaz.
+3. **Arka uç.** Adres uçları `skymail:manage` ya da `skymail:addresses` ister; okumaları ayrıca `skymail:read`. Geçiş penceresi yoktur: YK iki role de sahiptir.
+4. **Pilot kapısı adres yönetimini kesmez.** Okuyucu açılırken `/v1` yalnız pilot listesine açıkken (bilet 26) listede olmayan `skymail:addresses` sahibi yalnız Adresler'i kullanır: ürün ona yalnız bu rolü söyler, kendi postasını açmaz, posta uçlarının hepsi kapalıdır. Adres yönetimi kutu kullanımı değil, yönetim işidir; servis hesaplarının uçları gibi kapının dışındadır.
+5. **Denetim kaydı değişmez.** Adres ve devir işlemleri işlemi yapanın kimliğiyle yazılır; ADMIN'inki de YK'nınki gibi kaydedilir.
+
+**Sonuçlar:**
+- Adres vermek için ADMIN'e YK rolü vermek gerekmez.
+- ADMIN ayrılanın postasını halefe verir, kendine veremez; posta okuma yalnız YK (`skymail:manage`) ve DK'da (`skymail:read`) kalır.
+
+### Endüstri uygulamasıyla karşılaştırma
+
+Karşılaştırılan: Exchange Online.
+
+**Uyanlar:**
+- Alıcıları Exchange Recipient Administrator (Recipient Management rol grubu; Mail Recipients, Mail Recipient Creation rolleri) yönetir. Kutunun içeriği ayrı yetkilerle açılır: kutuya erişim kişiye verilen Full Access iznidir, kutularda içerik araması Discovery Management'ın Mailbox Search rolüdür. `skymail:addresses` alıcı yönetimine, `skymail:manage` paylaşılan kutudaki Full Access'e karşılık gelir.
+- Exchange'te alıcı yöneticisi bir kişiye başka bir kutuya Full Access verebilir (Mailbox Delegation, `Add-MailboxPermission`); burada da ayrılanın postasını halefe vermek yönetim işidir ve denetim kaydına yazılır.
+
+**Sapmalar:**
+1. **Kendine devir yok.** Exchange Recipient Administrator Full Access'i kendisine de verebilir. Burada yalnız `skymail:addresses` ile postayı kendine vermek reddedilir. Gerekçe: ADMIN'in rolü posta okumamaktır; kendine devir onu okuma rolüne çevirirdi.
+
+**Kaynaklar:**
+- Microsoft Learn, Permissions in Exchange Online: https://learn.microsoft.com/en-us/exchange/permissions-exo/permissions-exo
+- Microsoft Learn, Feature permissions in Exchange Online: https://learn.microsoft.com/en-us/exchange/permissions-exo/feature-permissions
+- Microsoft Learn, Manage permissions for recipients in Exchange Online: https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/manage-permissions-for-recipients
+- ADR-0076 (rol grupları), ADR-0077 (DK).
