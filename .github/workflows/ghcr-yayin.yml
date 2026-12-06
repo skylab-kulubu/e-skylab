@@ -17,6 +17,8 @@ name: GHCR yayını (ortak)
 #         packages: write
 #         actions: read
 #         security-events: write
+#         id-token: write
+#         attestations: write
 #       uses: skylab-kulubu/e-skylab/.github/workflows/ghcr-yayin.yml@<tam SHA>
 #       with:
 #         imaj: ghcr.io/skylab-kulubu/<ürün>
@@ -29,10 +31,16 @@ name: GHCR yayını (ortak)
 #   Var olan sha-<7> yeniden yazılmaz (iş durur). SBOM ve kaynak kanıtı
 #   (provenance mode=max) dizine girer (karar 9). latest main'de basılmaz; yalnız sürüm etiketiyle
 #   ilerler (surum-etiketi.yml, karar 5).
+#   Dizin özeti ayrıca GitHub artifact attestation alır (SLSA provenance, Sigstore imzalı; kayıt
+#   defterine de basılır). İmzalayan bu iş akışıdır, kaynak deposu çağıran üründür (ADR-0105 G24,
+#   ADR-0103 eki: sapma 4 kapandı). Bu yüzden çağıran id-token: write ve attestations: write verir.
 # production: ağacı main'de test edilmiş imaj yeniden derlenmez, olduğu gibi terfi eder (dizin
 #   aynı özetle kalır): production ve sha-<7>. Ağaç main'in geçmişindeyse (git) test edilmiş imaj aranır; yeşil gate ya da
 #   imaj yoksa iş açık hatayla DURUR (en çok 30 dk süren main koşusunu bekler), derlemez. Yalnız main'in hiç görmediği ağaç
 #   (gerçek hotfix) derlenir.
+#   Terfiden önce test edilmiş dizin özetinin attestation'ı `gh attestation verify` ile doğrulanır:
+#   kaynak deposu çağıran ürün, imzalayan bu iş akışı, GitHub'ın koşucusu. Tutmazsa iş durur,
+#   terfi olmaz, derlemeye de düşmez. Terfi doğrulanan özetten yapılır.
 #   Test edilmiş imajı bulma yolu kaynak_bulma girdisidir:
 #     gate-kosusu   main push'unda gate_is_akisi'nin gate_isi işi aynı ağaçta yeşil ve o commit'in
 #                   sha-<7> imajı var (skynotify, skymail).
@@ -378,6 +386,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # GitHub artifact attestation: Sigstore sertifikası için OIDC, kanıtı saklamak için attestations.
+      id-token: write
+      attestations: write
     outputs:
       digest: ${{ steps.dizin.outputs.digest }}
     steps:
@@ -439,6 +450,16 @@ jobs:
             while IFS= read -r e; do echo "- $e"; done <<<"$ETIKETLER"
           } >>"$GITHUB_STEP_SUMMARY"
 
+      # Dizin özetine (bütün platformlar tek öznede) SLSA provenance; terfi bunu doğrular (ADR-0105 G24).
+      # Başarısız olursa yalnız bu işi yeniden koşturmak yeter: aynı kaynaklardan aynı dizin özeti çıkar.
+      - name: İmaj kanıtı (GitHub artifact attestation)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ inputs.imaj }}
+          subject-digest: ${{ steps.dizin.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
   terfi:
     needs: hazirlik
     if: needs.hazirlik.outputs.kip == 'terfi'
@@ -447,6 +468,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # Test edilmiş özetin attestation'ını okumak için.
+      attestations: read
     outputs:
       digest: ${{ steps.terfi.outputs.digest }}
     steps:
@@ -458,27 +481,60 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # ADR-0105 G24: terfiden önce test edilmiş özetin kanıtı. Kaynak deposu bu ürün, imzalayan bu ortak iş
+      # akışı (reusable workflow imzalar; --repo tek başına yetmez), GitHub'ın koşucusu. Tutmazsa iş burada
+      # düşer: terfi adımı koşmaz, derlemeye de düşülmez.
+      - name: Test edilmiş imajın kanıtını doğrula (attestation)
+        id: kanit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAJ: ${{ inputs.imaj }}
+          KAYNAK: ${{ needs.hazirlik.outputs.kaynak }}
+          IMZALAYAN: skylab-kulubu/e-skylab/.github/workflows/ghcr-yayin.yml
+        run: |
+          set -euo pipefail
+          digest=$(docker buildx imagetools inspect --raw "$KAYNAK" | sha256sum | cut -d' ' -f1)
+          [[ $digest =~ ^[0-9a-f]{64}$ ]] || { echo "$KAYNAK özeti okunamadı" >&2; exit 1; }
+          # Ağ hatasına üç deneme; doğrulama hatası da üç denemeden sonra işi düşürür.
+          for i in 1 2 3; do
+            if gh attestation verify "oci://$IMAJ@sha256:$digest" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$IMZALAYAN" \
+              --deny-self-hosted-runners; then
+              echo "digest=sha256:$digest" >>"$GITHUB_OUTPUT"
+              echo "Kanıt doğrulandı: $IMAJ@sha256:$digest (kaynak $GITHUB_REPOSITORY, imzalayan $IMZALAYAN)" >>"$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if (( i < 3 )); then sleep 10; fi
+          done
+          echo "$KAYNAK (sha256:$digest) için kaynağı $GITHUB_REPOSITORY, imzalayanı $IMZALAYAN olan geçerli bir attestation yok: terfi durdu, derlenmez." >&2
+          exit 1
+
       - name: Test edilmiş imajı terfi ettir (yeniden derleme yok)
         id: terfi
         env:
           IMAJ: ${{ inputs.imaj }}
           KAYNAK: ${{ needs.hazirlik.outputs.kaynak }}
+          DOGRULANAN: ${{ steps.kanit.outputs.digest }}
           ETIKETLER: ${{ needs.hazirlik.outputs.etiketler }}
           PLATFORMLAR: ${{ inputs.platformlar }}
         run: |
           set -euo pipefail
           ozet() { docker buildx imagetools inspect --raw "$1" | sha256sum | cut -d' ' -f1; }
-          digest=$(ozet "$KAYNAK")
+          # Kanıtı doğrulanan özet terfi eder (etiket arada başka bayta dönmüş olsa bile).
+          [[ $DOGRULANAN =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "doğrulanmış özet yok" >&2; exit 1; }
+          digest=${DOGRULANAN#sha256:}
+          kaynak="$IMAJ@$DOGRULANAN"
           args=()
           while IFS= read -r e; do [[ -z $e ]] || args+=(--tag "$e"); done <<<"$ETIKETLER"
           (( ${#args[@]} > 0 )) || { echo "etiket yok" >&2; exit 1; }
           # Tek kaynak bayt bayt kopyalanır: dizin dizin kalır; --prefer-index=false eski tek
           # platformlu bir imajın da yeni bir dizine sarılıp başka özet almasını önler.
-          docker buildx imagetools create --prefer-index=false "${args[@]}" "$KAYNAK"
+          docker buildx imagetools create --prefer-index=false "${args[@]}" "$kaynak"
           while IFS= read -r e; do
             [[ -z $e ]] || [[ $(ozet "$e") == "$digest" ]] || { echo "$e özeti kaynakla aynı değil" >&2; exit 1; }
           done <<<"$ETIKETLER"
-          ham=$(docker buildx imagetools inspect --raw "$KAYNAK")
+          ham=$(docker buildx imagetools inspect --raw "$kaynak")
           var=$(jq -r 'if .manifests then [.manifests[] | select(.platform.os != "unknown") | "\(.platform.os)/\(.platform.architecture)"] | sort | join(",") else "tek manifest" end' <<<"$ham")
           bek=$(tr -d ' ' <<<"$PLATFORMLAR" | tr ',' '\n' | sort | paste -sd, -)
           [[ $var == "$bek" ]] || echo "::warning::Terfi edilen imajın platformları $var (beklenen $bek); test edilen bayt olduğu gibi taşındı."

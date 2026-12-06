@@ -80,11 +80,15 @@ jobs:
           grep -q '^- ' "$NOT"
 
   deneme:
+    # Çağırana verilen izinler ürünlerinkiyle aynı: deneme kipinde basılmasa da iç içe işlerin
+    # (birlestir: attestation) istediği izinler koşu açılırken denetlenir.
     permissions:
       contents: read
       actions: read
       packages: write
       security-events: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/ghcr-yayin.yml
     with:
       imaj: ghcr.io/skylab-kulubu/e-skylab-deneme
