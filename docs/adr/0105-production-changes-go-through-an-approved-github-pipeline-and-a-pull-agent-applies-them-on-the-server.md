@@ -76,7 +76,7 @@ Karar (Yusuf, 2026-12-07: "bu sapmaların hepsini düzeltelim sektöre tam uyuml
 10. **Değişiklik kaydı GitHub'dadır.** Her yayın ve her ayar uygulaması bir GitHub Deployment kaydıdır; durumu ve özeti oradadır. Ürün sürümü GitHub Release'tir (ADR-0103). DORA'nın dört ölçütü bu kayıtlardan hesaplanır.
 
 11. **Sihirbaz yavaş yavaş biter.**
-    - Her aşamada o ürünün son sihirbazı bir süre yedek kalır. İmaj alanı özet modeli aynı olduğu için sihirbaz hattın bıraktığı yerden yayın yapabilir.
+    - Her aşamada o ürünün son sihirbazı bir süre yedek kalır. İmaj alanı özet modeli aynı olduğu için, yarım iş yoksa (yayın hiç başlamadı ya da tam bitti) sihirbaz normal yayın yapabilir.
     - Hat yarıda kalırsa (terfi oldu, sunucuda uygulanmadı) bir kurtarma sihirbazı ajanın kaydını okuyup işi ya tamamlar ya da yayın öncesi özete döner.
     - Hat bir ürünü birkaç kez başarıyla yayınlayınca o ürün için yeni kopya sihirbaz yazılmaz.
     - İnsanın yapması gereken işler sihirbazda kalır, ama aynı plan ve uygula sözleşmesiyle: OpenBao politika uygulaması, PKI kurulumu, yeni sağlayıcı token'ı, App anahtarı yenileme, etkileşimli tek seferlik geçişler.
@@ -90,7 +90,7 @@ Karar (Yusuf, 2026-12-07: "bu sapmaların hepsini düzeltelim sektöre tam uyuml
 
 ## Consequences
 
-- **ADR-0089:** karar 6'nın "yayını insan Mac'ten tek komutla başlatır" yolu acil durum yedeğine iner. Karar 7'nin yerini bu ADR'nin karar 2'si alır. Sapma 3 (GitOps yok) ve sapma 5 (değişiklik kaydı yok) kapanır. Sapma 2 (canary yok) aynen kalır.
+- **ADR-0089:** karar 6'nın "yayını insan Mac'ten tek komutla başlatır" yolu acil durum yedeğine iner. Karar 7'nin yerini bu ADR'nin karar 2'si alır. Sapma 5 (değişiklik kaydı yok) kapanır. Sapma 3 (GitOps yok) platform ayarlarında kapanır; ürün yayınında kalan kısmı bu ADR'nin sapma 5'idir. Sapma 2 (canary yok) aynen kalır.
 - **ADR-0103:** karar 3'teki "etiketi ve Release'i yayın sihirbazı açar" kuralını, sihirbazın yerine tren uygular. Karar 6'daki imaj alanının özete yazılmasını ajan yapar. Ortak `surum-etiketi.yml` aynen kullanılır.
 - **ADR-0049:** production kancaları kalkar; özetli ürünlerde dağıtımı ajan yapar. Sandbox kancaları şimdilik kalır; sandbox dağıtımı da ajana geçerse kancalar kalkar. GitHub tarafında kalan sırlar şunlardır: trenin App anahtarı (ortam sırrı) ve sandbox kancaları.
 - **GitHub:** yeni public `skylab-platform` deposu ve onun üç ortamı açılır. Kuruluşa iki GitHub App kurulur. Ürün depolarına iki etiket eklenir (`yayina-hazir`, `yayin-engeli`). PR gövdesinin "Bağımlılık", "Keycloak rolü" ve "Ayar" satırları belli bir biçimde yazılır ve CI'da denetlenir.
