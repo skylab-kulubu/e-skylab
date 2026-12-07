@@ -32,7 +32,7 @@ Karar (Yusuf, 2026-10-20: RabbitMQ kurulur; Fatih'in ilkesiyle core orkestratör
 3. **core orkestratördür; alan servisleri core'u bilmez.**
    - Kural alan servisleri içindir: Forms, SkyMail, inscribed. Bunlar core'un alan uçlarını, rollerini ve yanıt kodlarını bilmez.
    - core'un istemcileri kuralın dışındadır: ön yüzler ve BFF'ler (Account center, admin paneli, sky-app, siteler) ile etkinlik uygulamaları (Place, Guessr).
-   - Ortak platform hizmetleri istisnadır: kullanıcı okuma, media, kısa link, hesap erişim kapısı.
+   - Ortak platform hizmetleri istisnadır: kullanıcı okuma, media, kısa link, hesap erişim kapısı. *(2026-12-07'den beri silme olayının claim check'i de: `GET /v1/account-erasures/{request_id}`, ADR-0106.)*
    - core'un sahip olduğu iki ortak kayda alan servisleri eşzamanlı çağrıyla gelir (karar 13 ve 14; gerekçe 2026-12-07 ekinde): Davet onayı yazımı (ADR-0062) ve kitle okuma (ADR-0067, ADR-0070).
 4. **Kurulum.**
    - Her ortamda (production, sandbox) ayrı, tek düğüm RabbitMQ 4.x (karar 10).
@@ -336,7 +336,7 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
    - Anahtar `EVENTS_PUBLISH_ENABLED` varsayılanla kapalıdır; açılması exchange ve izin kurulduktan sonradır.
 8. **SkyMail tüketicisi** (ADR-0100 eki 2026-12-04).
    - `skymail.core` quorum kuyruğu `core.member.*`, `core.yk.*` ve `core.account.*`'a bağlıdır. Kendi DLQ'su ve core'un tüketicileriyle aynı gecikmeli yeniden deneme kalıbı vardır (sapma 5'i kapatan ek).
-   - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
+   - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7). *(ADR-0106 ile `skymail.events`'e yalnız `skymail.account.erasure_completed` yazar.)*
    - Elle ack verilir; olayın kaydı ve adres değişikliği tek veritabanı işlemindedir, tekrarlar elenir (karar 6). SkyMail olayın kişisi için core'a sorar ve saatlik denetimin kuralını yalnız o kişiye uygular. Saatlik denetim güvenlik ağı olarak kalır.
 8a. **SkyNotify tüketicisi** (2026-12-04, sonradan eklendi; skynotify-backend#180).
    - `skynotify.core` quorum kuyruğu yalnız `core.account.*`'a bağlıdır; kendi DLQ'su, bekleme kuyrukları ve bekleme exchange'i (`skynotify.retry`) SkyMail'inkiyle aynı kalıptadır. Kullanıcısı (`skynotify` çifti) yalnız kendi kuyruğunu okur, yalnız `skynotify.retry`'a yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7). *(ADR-0106 ile `skynotify.events`'e yalnız `skynotify.account.erasure_completed` yazar.)*
