@@ -4,6 +4,8 @@ status: accepted
 
 # Admin paneli token'larını kendi sunucusunda tutar; token'ı yalnız çağırdığı API'lere açıktır
 
+_Güncelleme (2026-12-07): Olağan oturum 30 dakika boşta kalınca ya da en geç 12 saatte biter; panel girişi en geç 12 saatte yeniden ister. Geçiş planındaki 8 saat ve 28800 yerine aşağıdaki ek geçerlidir._
+
 Admin paneli (`admin.yildizskylab.com`, `core-frontend`) Keycloak access token'ını tarayıcı cookie'lerinde tutuyor ve tarayıcı JS'ine veriyordu; tarayıcı core, Forms ve CMS'e doğrudan `Bearer` ile gidiyordu. Token `admin` client'ının tam kapsamıyla kesildiği için 11 audience ve bütün client rollerini taşıyordu. 3,3 KB'a ulaştı, core'un 4 KiB başlık sınırını aştı (2026-09-28, core-backend#152) ve tarayıcıların cookie başına 4096 baytlık sınırına yaklaşık 0,8 KB kaldı. O sınır aşılınca tarayıcı cookie'yi sessizce düşürür, adminler giriş döngüsüne girer. Karar: admin paneli `my.` gibi bir BFF olur (ADR-0041'in admin paneline genişletilmesi) ve `admin` client'ının token'ı yalnız panelin çağırdığı API'lere açılır. Bu, RFC 10017'nin (BCP 212) kişisel veri işleyen uygulamalar için önerdiği desen ve RFC 9700'ün audience kısıtlama önerisidir (araştırma 2026-09-28).
 
 - **Token tarayıcıya çıkmaz.** Tarayıcıda yalnız opak bir Sign-in session tutamacı durur. Access ve refresh token'lar panelin sunucusunda şifreli tutulur; oturumlar ortak Postgres'te panelin kendi veritabanındadır (ADR-0002, `my.` ile aynı desen). Panelin core, Forms ve CMS çağrıları panelin sunucusundan geçer; sunucu yalnız bu üç API'ye ve bilinen yollara iletir. Token'ı tarayıcıya veren `/api/auth/token` kalkar. `my.`'nin auth kodu `core-frontend`'e kopyalanır.
@@ -48,3 +50,48 @@ Değerlendirilen ve seçilmeyenler:
 - **Çıkışta Keycloak SSO oturumunu da kapatmak (RP-initiated logout):** kişiyi bütün SKY LAB uygulamalarından çıkarır; `my.` de kapatmıyor.
 
 Standartlarla karşılaştırma. Uyanlar: refresh token iptali (RFC 7009), OpenID Connect Back-Channel Logout 1.0, OWASP'ın Fetch Metadata, `Origin` denetimi ve özel başlık önerisi. Farklar: bayrak ilk metnin "birlikte çalıştırılmaz" kuralından sapar. Ara dönemde token cookie'de durduğu için RFC 10017'nin BFF şartı production'da ancak sunucu kipiyle tam karşılanır. Oturum cookie'si, ASP.NET Core'un kimlik cookie'sindeki varsayılan `Lax`'tan sıkıdır; bedeli dış bağlantıda bir Keycloak turu ve callback'te bir ara sayfadır. Çıkış Keycloak oturumunu kapatmaz; Microsoft'ta MSAL'ın çıkışı Entra oturumunu da kapatır.
+
+## Ek (2026-12-07): oturum 30 dakika boşta, en geç 12 saat (KM5)
+
+Geçiş planı "30 dakika boşta, en geç 8 saat" ve "realm'de `ssoSessionIdleTimeout` 1800" diyordu; realm'de ise 7200 ve 28800 vardı. Sektör uyum denetimi (2026-12, KM5) bu çelişkiyi sapma saydı. Karar (Yusuf, 2026-12-07):
+
+1. **Olağan oturum 30 dakika boşta kalınca ya da en geç 12 saatte biter.**
+   - `e-skylab-keycloak` realm yapılandırmasında `ssoSessionIdleTimeout` 1800 sn, `ssoSessionMaxLifespan` 43200 sn.
+   - Bunlar NIST SP 800-63B-3'ün AAL2 süreleridir (30 dakika hareketsizlik, 12 saatte yeniden kimlik doğrulama). OWASP ASVS 4.0.3'ün 3.3.2 maddesi L2'de aynı süreleri ister.
+   - Güncel sürüm 800-63B-4 (2025) AAL2 için en çok 24 saat ve 1 saat hareketsizlik önerir; değerlerimiz bundan sıkıdır. ASVS 5.0 (V7.3) sayı vermez, süreyi risk analizine bırakır.
+2. **Beni hatırla aynen kalır:** 7 gün boşta, en çok 30 gün. Bu oturum AAL2 süresinde değildir (aşağıda sapma 3).
+3. **Panel en geç 12 saatte yeniden giriş ister.**
+   - Panelin girişi `max_age=43200` ister ve ID token'ın `auth_time`'ını denetler.
+   - `admin` istemcisinin oturumu (`client.session.max.lifespan`) 43200 sn'dir. Beni hatırla oturumunda bile panelin refresh token'ı, panelin istemci oturumu başladıktan 12 saat sonra ölür.
+   - Keycloak istemci sınırının realm'in SSO sınırını aşmasını reddeder; beni hatırla açıkken sınır beni hatırla süresidir (30 gün). İstemci sınırını realm'in SSO sınırına eşit tutmak bizim tercihimizdir; ikisi aynı değişiklikte değişir.
+4. **Yürürlük.**
+   - Geçiş planındaki "en geç 8 saatte biter" ve "`ssoSessionMaxLifespan` 28800" bu ekle 12 saat ve 43200 olur.
+   - Panel tarafı (`max_age` 43200) main'dedir. Keycloak tarafı sonraki Keycloak yayınıyla canlıya çıkar.
+   - İki yayın arasında panel 8. saatte kendiliğinden girişe gider; döngü olmaz.
+
+**Sapmalar.**
+1. **Arka plan istekleri boşta süreyi yeniler.**
+   - Bazı ekranlar kullanıcı bir şey yapmadan token yeniler:
+     - Panel görünür sekmede 5 dakikada bir okur.
+     - Kapı ekranı, toplantının canlı görünümü ve harita bölgeleri 5 saniyede bir sorgular.
+     - SkyNotify'ın rol eşitlemesi görünür sekmede 5 dakikada bir yeniler.
+   - Keycloak her yenilemede SSO oturumunun boşta sayacını sıfırlar. Sayaç ortak SSO oturumundadır. Görünür bir panel sekmesi, kimse kullanmasa da, o tarayıcıdaki bütün SKY LAB uygulamalarının oturumunu 12 saate kadar parolasız açık tutar.
+   - Sektörde boşta süre kullanıcının etkinliğiyle ölçülür, otomatik isteklerle değil (OWASP Session Management Cheat Sheet). Microsoft 365'in boşta oturum çıkışı da tarayıcıdaki kullanıcı etkinliğine bakar.
+   - Kapanış: panelin sunucu oturumu (geçiş planının son adımı) son kullanıcı etkinliğini tutar. 30 dakika etkinlik yoksa arka plan isteği için token yenilemez ve oturumu bitirir. SkyNotify'ın arayüzü aynı kuralı uygular. Etkinlik boyunca açık kalan Kapı ekranının bu kurala nasıl gireceği o adımda kararlaştırılır.
+   - Sahipleri: panel ekibi ve SkyNotify.
+2. **Boşta süre dolunca yeniden giriş sessiz olabilir.**
+   - Panel kendi oturumunu bitirip `/login`'e gitse de Keycloak SSO oturumu yaşıyorsa `max_age=43200` ile parola sormadan giriş yapar. SSO oturumu beni hatırla oturumu olabilir ya da başka bir sekme onu canlı tutuyor olabilir.
+   - Kapanış: boşta süre dolduktan sonraki giriş `prompt=login` gönderir (ya da `max_age`'i son etkinlikten beri geçen saniyeyle). Sahibi panel ekibi.
+3. **Beni hatırla oturumu AAL2 süresinde değildir.**
+   - 7 gün boşta ve 30 gün üst sınır AAL1 düzeyidir: NIST AAL1 30 gün, ASVS 3.3.2 L1 30 gün.
+   - Panelde 12 saatlik üst sınır beni hatırla oturumunda da tutar; 30 dakikalık boşta süre tutmaz (sapma 1 ve 2'nin kapanışları kapatır).
+   - Microsoft'ta karşılığı "Oturum açık kalsın?" (KMSI) ve kalıcı tarayıcı oturumudur. Entra'da yöneticiler için Koşullu Erişim'in oturum denetimleri (oturum açma sıklığı, kalıcı olmayan tarayıcı oturumu) bunu kapatır.
+   - Beni hatırla süreleri bu kararla bilerek aynen kalır; kalıcı oturumu kişi her girişte kendisi seçer (YTÜ girişinde "oturum açık kalsın" sorusu).
+
+Kaynaklar:
+- NIST SP 800-63B-3, AAL2 yeniden kimlik doğrulama: https://pages.nist.gov/800-63-3/sp800-63b.html#aal2reauth
+- NIST SP 800-63B-4: https://pages.nist.gov/800-63-4/sp800-63b.html
+- OWASP ASVS 4.0.3, V3.3 Session Termination: https://github.com/OWASP/ASVS/tree/v4.0.3
+- OWASP Session Management Cheat Sheet, Session Expiration: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+- Microsoft 365, Idle session timeout: https://learn.microsoft.com/en-us/microsoft-365/admin/manage/idle-session-timeout-web-apps
+- Microsoft Entra, Conditional Access session lifetime: https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-session-lifetime
