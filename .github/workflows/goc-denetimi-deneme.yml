@@ -68,9 +68,13 @@ jobs:
             motor: golang-migrate
           - senaryo: account-center
             motor: account-center
+          - senaryo: oncesi
+            motor: golang-migrate
+            lint_baslangici: '20261207120000'
     permissions:
       contents: read
     uses: ./.github/workflows/goc-denetimi.yml
     with:
       motor: ${{ matrix.motor }}
       deneme: ${{ matrix.senaryo }}
+      lint_baslangici: ${{ matrix.lint_baslangici || '' }}

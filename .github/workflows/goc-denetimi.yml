@@ -19,6 +19,8 @@ name: Göç denetimi (ortak)
 #       uses: skylab-kulubu/e-skylab/.github/workflows/goc-denetimi.yml@<tam SHA>
 #       with:
 #         motor: golang-migrate            # ya da account-center
+#         lint_baslangici: '<sürüm>'      # isteğe bağlı: bu denetimden önce main'e birleşmiş, production'a
+#                                          # çıkmamış göçlerin sonuncusu (lint'ten geçmez, raporda "oncesi")
 #
 # Denetimler (göç dosyası: golang-migrate'te <dizin>/<14 hane>_<ad>.up.sql ve .down.sql,
 # account-center'da <dizin>/<4 hane>_<ad>.sql):
@@ -45,11 +47,12 @@ name: Göç denetimi (ortak)
 #
 # Yapıt "goc-denetimi" (goc-denetimi.json; biçim "surum": 1):
 #   sonuc gecti|kaldi; olay; bas_sha (denetlenen commit; PR'da birleştirme commit'i), pr_bas_sha;
-#   production_sha; production_son_surum; motor; dizin; squawk {surum, sha256, pg_surumu, haric};
+#   production_sha; production_son_surum; motor; dizin; squawk {surum, sha256, pg_surumu, haric, lint_baslangici};
 #   goc_listesi[]: production'da olmayan göçler, sürüm sırasıyla: {surum, dosya, sha256,
 #     geri {dosya, sha256} | null, lint {sonuc, ihlaller [{kural, satir, mesaj}], istisnalar
 #     [{satir, tur, kurallar, gerekce}], istisna_hatalari [..]}, kilit [..] | null, kilit_hatasi,
-#     dogrulama {dosya, sha256, sonuc, hata} | null, pr_degisti};
+#     dogrulama {dosya, sha256, sonuc, hata} | null, pr_degisti}; lint.sonuc gecti | kaldi | oncesi
+#     (lint_baslangici'na kadarki göç: lint'ten geçmedi, tren inceleme etiketine bakar);
 #   degismezlik {sonuc, hatalar [{dosya, neden}]}; sira {sonuc, hatalar [..]};
 #   tanınmayan dosyalar sira.hatalar'da.
 # deneme yalnız bu deponun kendi denetimi içindir (goc-denetimi-deneme.yml): .github/goc-deneme/<ad>
@@ -70,6 +73,10 @@ on:
         description: Yayınlanmış göçlerin dalı
         type: string
         default: production
+      lint_baslangici:
+        description: "Bu sürüm ve öncekiler lint'ten geçmez (iş akışından önce birleşmiş, elle incelenmiş göçler; raporda lint.sonuc=oncesi). Boşsa hepsi"
+        type: string
+        default: ''
       pg_surumu:
         description: squawk'ın varsaydığı en düşük PostgreSQL sürümü
         type: string
@@ -161,6 +168,7 @@ jobs:
           DIZIN_GIRDI: ${{ inputs.dizin }}
           PROD_DALI: ${{ inputs.production_dali }}
           PG_SURUMU: ${{ inputs.pg_surumu }}
+          LINT_BASLANGICI: ${{ inputs.lint_baslangici }}
           DENEME: ${{ inputs.deneme }}
           GH_OLAY: ${{ github.event_name }}
           GH_TABAN: ${{ github.event.pull_request.base.sha }}
@@ -196,6 +204,7 @@ jobs:
           dizin=${dizin%/}
           [[ $dizin =~ ^[A-Za-z0-9._/-]+$ && $dizin != *..* ]] || { echo "dizin beklenmedik: $dizin" >&2; exit 1; }
           [[ $PROD_DALI =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "production dalı adı beklenmedik" >&2; exit 1; }
+          [[ -z $LINT_BASLANGICI || $LINT_BASLANGICI =~ ^[0-9]+$ ]] || { echo "lint_baslangici bir göç sürümü olmalı" >&2; exit 1; }
 
           BAS=$(git rev-parse HEAD)
           PROD=$(git rev-parse --verify -q "refs/remotes/origin/$PROD_DALI^{commit}") || { echo "origin/$PROD_DALI yok" >&2; exit 1; }
@@ -291,14 +300,22 @@ jobs:
             git show "$BAS:$dosya" >"$T/lint/$p.icerik"
             sha=$(sha256sum "$T/lint/$p.icerik" | cut -d' ' -f1)
 
-            # Lint: dosya kendi adıyla (rapor yolları depo yolu olsun diye) geçici dizinde.
+            # Lint: dosya kendi adıyla (rapor yolları depo yolu olsun diye) geçici dizinde. lint_baslangici'na
+            # kadarki göçler (bu denetimden önce birleşmiş) lint'ten geçmez: "oncesi".
+            oncesi=false
+            if [[ -n $LINT_BASLANGICI ]] && ! [[ $v > $LINT_BASLANGICI ]]; then oncesi=true; fi
             mkdir -p "$T/lint/agac/$(dirname "$dosya")"
             cp "$T/lint/$p.icerik" "$T/lint/agac/$dosya"
-            set +e
-            (cd "$T/lint/agac" && squawk --reporter json --pg-version="$PG_SURUMU" --assume-in-transaction \
-              --exclude="$HARIC" "$dosya") >"$T/lint/$p.json" 2>"$T/lint/$p.err"
-            rc=$?
-            set -e
+            rc=0
+            if [[ $oncesi == true ]]; then
+              echo '[]' >"$T/lint/$p.json"
+            else
+              set +e
+              (cd "$T/lint/agac" && squawk --reporter json --pg-version="$PG_SURUMU" --assume-in-transaction \
+                --exclude="$HARIC" "$dosya") >"$T/lint/$p.json" 2>"$T/lint/$p.err"
+              rc=$?
+              set -e
+            fi
             if jq -e 'type == "array"' "$T/lint/$p.json" >/dev/null 2>&1; then
               ihlaller=$(jq -c '[.[] | {kural: .rule_name, satir: (.line + 1), mesaj: .message}]' "$T/lint/$p.json")
             else
@@ -351,7 +368,7 @@ jobs:
               govde=${govde%;}; govde=${govde% }
               dhata=''
               if [[ $govde == *';'* ]]; then dhata='birden çok deyim'
-              elif [[ $govde == *'$'* ]] || grep -qF '\' "$T/lint/dogrulama-$v.sql"; then dhata='dolar tırnağı ($) ve ters bölü kullanılamaz'
+              elif [[ $govde == *'$'* ]] || grep -qF -e "\\" "$T/lint/dogrulama-$v.sql"; then dhata='dolar tırnağı ($) ve ters bölü kullanılamaz'
               elif ! perl -e 'exit(($ARGV[0] =~ /^select case when\b.*\bthen 1 else 0 end$/is) ? 0 : 1)' "$govde"; then
                 dhata='biçim: SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END (tek satır, 0 ya da 1)'
               elif w=$(YASAK_RE=$yasak_re perl -e 'print lc $1 if $ARGV[0] =~ /$ENV{YASAK_RE}/i' "${govde#* }") && [[ -n $w ]]; then
@@ -370,8 +387,9 @@ jobs:
             jq -cn --arg v "$v" --arg d "$dosya" --arg s "$sha" --argjson geri "$geri" \
               --argjson ih "$ihlaller" --argjson ist "$istisnalar" --argjson ish "$ist_hata" \
               --argjson kilit "$kilit" --argjson kh "$kilit_hata" --argjson dog "$dogrulama" --argjson pr "$degisti" \
+              --argjson oncesi "$oncesi" \
               '{surum: $v, dosya: $d, sha256: $s, geri: $geri,
-                lint: {sonuc: (if ($ih | length) == 0 and ($ish | length) == 0 then "gecti" else "kaldi" end),
+                lint: {sonuc: (if ($ih | length) > 0 or ($ish | length) > 0 then "kaldi" elif $oncesi then "oncesi" else "gecti" end),
                        ihlaller: $ih, istisnalar: $ist, istisna_hatalari: $ish},
                 kilit: $kilit, kilit_hatasi: $kh, dogrulama: $dog, pr_degisti: $pr}' >>"$T/gocler.jsonl"
           done <"$T/yeni-ileri.txt"
@@ -380,14 +398,15 @@ jobs:
           ilgili='true'; [[ $OLAY == pull_request ]] && ilgili='.pr_degisti'
           jq -n --arg olay "$OLAY" --arg bas "$BAS" --arg prbas "$PR_BAS" --arg prod "$PROD" --arg prodd "$PROD_DALI" \
             --arg son "$prod_son" --arg motor "$MOTOR" --arg dizin "$dizin" --arg depo "${GITHUB_REPOSITORY:-}" \
-            --arg ss "$SQUAWK_SURUM" --arg so "$SQUAWK_OZET" --arg pg "$PG_SURUMU" --arg haric "$HARIC" --arg deneme "$DENEME" \
+            --arg lb "$LINT_BASLANGICI" --arg ss "$SQUAWK_SURUM" --arg so "$SQUAWK_OZET" --arg pg "$PG_SURUMU" --arg haric "$HARIC" --arg deneme "$DENEME" \
             --slurpfile gocler "$T/gocler.jsonl" --slurpfile dg "$T/kayit/degismezlik.jsonl" --slurpfile sr "$T/kayit/sira.jsonl" "
             def kirmizi: (.lint.sonuc == \"kaldi\") or (.kilit_hatasi != null) or ((.dogrulama // {}).sonuc == \"kaldi\");
             {surum: 1, depo: \$depo, olay: \$olay, deneme: (if \$deneme == \"\" then null else \$deneme end),
              bas_sha: \$bas, pr_bas_sha: (if \$prbas == \"\" then null else \$prbas end),
              production_dali: \$prodd, production_sha: \$prod, production_son_surum: (if \$son == \"\" then null else \$son end),
              motor: \$motor, dizin: \$dizin,
-             squawk: {surum: \$ss, sha256: \$so, pg_surumu: \$pg, haric: (\$haric | split(\",\"))},
+             squawk: {surum: \$ss, sha256: \$so, pg_surumu: \$pg, haric: (\$haric | split(\",\")),
+                      lint_baslangici: (if \$lb == \"\" then null else \$lb end)},
              goc_listesi: \$gocler,
              degismezlik: {sonuc: (if (\$dg | length) == 0 then \"gecti\" else \"kaldi\" end), hatalar: \$dg},
              sira: {sonuc: (if (\$sr | length) == 0 then \"gecti\" else \"kaldi\" end), hatalar: \$sr}}
