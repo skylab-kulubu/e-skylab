@@ -1,0 +1,91 @@
+name: Göç denetimi denemesi
+
+# goc-denetimi.yml'nin (ADR-0105 CI-2) kendi denetimi: actionlint ve .github/goc-deneme/ altındaki
+# fikstürler. Her fikstür sahte bir depo kurar (production, main, isteğe bağlı PR katmanı); rapor
+# fikstürün beklenen.jq'sunu sağlamalıdır. Kırmızı beklenen senaryolar (riskli göç, birleşmiş göçü
+# değiştiren PR …) burada yeşil görünür: beklenen kırmızıdır.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/goc-denetimi*.yml'
+      - '.github/goc-deneme/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/goc-denetimi*.yml'
+      - '.github/goc-deneme/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goc-denetimi-deneme-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint 1.7.12
+        env:
+          SURUM: 1.7.12
+          OZET: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          curl -fsSL -o "$d/a.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v$SURUM/actionlint_${SURUM}_linux_amd64.tar.gz"
+          printf '%s  %s\n' "$OZET" "$d/a.tar.gz" | sha256sum --check --strict
+          tar -xzf "$d/a.tar.gz" -C "$d" actionlint
+          "$d/actionlint" -version
+          "$d/actionlint" -color .github/workflows/goc-denetimi.yml .github/workflows/goc-denetimi-deneme.yml
+
+  deneme:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - senaryo: incelenmis
+            motor: golang-migrate
+          - senaryo: riskli
+            motor: golang-migrate
+          - senaryo: degisen
+            motor: golang-migrate
+          - senaryo: production-farki
+            motor: golang-migrate
+          - senaryo: istisna
+            motor: golang-migrate
+          - senaryo: dogrulama
+            motor: golang-migrate
+          - senaryo: hatali-basliklar
+            motor: golang-migrate
+          - senaryo: sira
+            motor: golang-migrate
+          - senaryo: account-center
+            motor: account-center
+          - senaryo: lint-disi
+            motor: golang-migrate
+            lint_disi: '20261207120000'
+          - senaryo: lint-disi-kacak
+            motor: golang-migrate
+            lint_disi: '20261207120000'
+          - senaryo: eski-goc-pr
+            motor: golang-migrate
+          - senaryo: adlar
+            motor: golang-migrate
+          - senaryo: istisna-kacak
+            motor: golang-migrate
+          - senaryo: dogrulama-kacak
+            motor: golang-migrate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/goc-denetimi.yml
+    with:
+      motor: ${{ matrix.motor }}
+      deneme: ${{ matrix.senaryo }}
+      lint_disi: ${{ matrix.lint_disi || '' }}
