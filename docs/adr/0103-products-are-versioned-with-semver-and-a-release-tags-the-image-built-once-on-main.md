@@ -6,7 +6,7 @@ status: accepted
 
 _Güncelleme (2026-12-04): imaj taraması kararda yoktu; aşağıdaki ekte karara bağlandı (ortak iş akışlarında, yalnız raporlar). İkinci ek: uygulamanın ilk adımları, ilk sürümlerdeki üç sapma (gerekçe, kapanış, sahip) ve karar 12'ye ek olarak ortak iş akışlarının `vX.Y.Z` sürümü; ilk etiket `v2.0.0` verildi._
 
-_Güncelleme (2026-12-07): sapma 4 (imza yok) kapandı. Bütün ürün imajları GitHub artifact attestation alır ve production terfisinde doğrulanır; tutmazsa terfi durur (ADR-0105 karar 6). Ayrıntı en alttaki ekte._
+_Güncelleme (2026-12-07): sapma 4 (imza yok) kapandı. Ürün imajları GitHub artifact attestation alır ve production terfisinde doğrulanır; tutmazsa terfi durur (ADR-0105 karar 6). Ürünler geçene dek geçiş sapması sürer (ADR-0105 sapma 10); ortak akışı kullanmayan imajlar ekteki sapma 2'dedir. Ayrıntı en alttaki ekte._
 
 ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder. Yayının bir adı yoktur. Bugün production'da ne koştuğu `:production` etiketinin o anki digest'iyle, geçmişte ne koştuğu da yayın sihirbazlarının makbuzlarıyla bilinir. Kulüp dışından biri platformu kurmak istediğinde seçebileceği kararlı bir sürüm yoktur; `:latest` main'i, yani sandbox'ı gösterir.
 
@@ -195,23 +195,23 @@ Karar (Yusuf, 2026-12-07; ADR-0105 karar 6: "Terfiden önce test edilmiş imajı
    - **Ortak derleme:** `ghcr-yayin.yml`'nin `kanit` işi, main'de (ve gerçek hotfix'te production'da) basılan dizin özetine `actions/attest-build-provenance` ile kanıt basar. İki platform tek öznededir: dizin özeti. Kanıt GitHub'ın attestation deposunda ve kayıt defterinde, imajın yanında durur. Kanıtın kaynak deposu çağıran üründür, imzalayanı ortak iş akışıdır. Bu yüzden çağıran imaj işine `id-token: write` ve `attestations: write` verir.
    - **Ortak iş akışlarının sürümü:** bu değişiklik `v3.0.0`'dır. Yeni izin vermeyen çağıranın koşusu açılışta düştüğü için MAJOR'dur.
    - **Kendi aday derlemesi olan ürünler** (account-center, core-frontend) yayımladıkları özete kendi iş akışlarında kanıt basar.
-   - **e-skylab-keycloak:** CI, test edilen aday arşive kanıt basar. `release.yml` yayımladığı imajın özetine ayrıca kanıt basar.
+   - **e-skylab-keycloak:** CI, test edilen aday arşive kanıt basar; `release.yml` yayımladığı imajın özetine ayrıca kanıt basar. Bu değişiklik Keycloak'ın yayın sırasını bekler (aşağıdaki durum satırı).
 2. **Terfi kanıtı doğrular, tutmazsa durur.** Production terfisi, test edilmiş özeti taşımadan önce `gh attestation verify` koşar.
    - Doğrulanan özellikler şunlardır: kaynak deposu ürünün kendisidir, kaynak dalı main'dir, gate'li yolda kaynak commit'i test edilen commit'tir. İmzalayan beklenen iş akışıdır ve imza GitHub'ın kendi koşucusunda atılmıştır (`--deny-self-hosted-runners`).
    - Özet bir kez çözülür; terfi doğrulanan özetten yapılır.
    - Doğrulama tutmazsa iş durur. Terfi olmaz, derlemeye de düşülmez (ek 2026-12-04: "terfi derlemeye düşmez").
-   - Keycloak'ın yayını, test edilmiş aday arşivinin kanıtını doğrulamadan paketlemez.
+   - Keycloak'ın yayını, geçtikten sonra, test edilmiş aday arşivinin kanıtını doğrulamadan paketlemez.
 3. **Geçiş.**
    - Bir ürünün production terfisi, production ağacındaki iş akışı sürümüyle koşar.
    - Ürünün `v3.0.0`'a geçen commit'i ağacı değiştirir. O ağacın main imajı yeni sürümle derlenir ve kanıtlıdır.
    - Kanıtsız eski imajlar yeni akışla terfi etmez; yeni bir main derlemesi gerekir.
    - Ürünler geçene dek o ürünün terfisi doğrulamasız koşar; bu, ADR-0105 sapma 10'daki geçiş sapmasıdır.
-   - Durum (2026-12-07): e-skylab api-docs, account-center ve core-frontend kanıt basıp terfide doğruluyor. Ortak akıştaki altı ürün (core-backend, skymail-backend, skymail-frontend, skynotify-backend, skynotify-frontend, yildizplace-backend) `v3.0.0`'a geçiş PR'larıyla geçer. e-skylab-keycloak'ın değişikliği kendi yayın sırasını bekler. Hepsi geçince bu satır güncellenir.
+   - Durum (2026-12-07): kanıt basma ve doğrulama e-skylab api-docs, account-center ve core-frontend'in main'inde; bu ürünlerin production terfisi doğrulamayı ilk yayınlarından sonra yapar. Ortak akıştaki altı ürün (core-backend, skymail-backend, skymail-frontend, skynotify-backend, skynotify-frontend, yildizplace-backend) `v3.0.0`'a geçiş PR'larıyla geçer. e-skylab-keycloak'ın değişikliği kendi yayın sırasını bekler. Hepsi geçince bu satır güncellenir.
 
 **Endüstri uygulamasıyla karşılaştırma (bu ek).**
 - **Uyanlar:**
   - SLSA kaynak kanıtı, Sigstore anahtarsız imza ve kanıtın kayıt defterinde imajın yanında durması.
-  - GitHub'ın belgesine göre artifact attestation SLSA v1.0 Build Level 2'yi sağlar. Derleme de imza da ortak, yeniden kullanılan iş akışında koşar; çağıran ürün deposu derlemenin girdilerini (Dockerfile, bağlam, derleme argümanları) verir, derleme ve imza adımlarını değiştiremez. GitHub, derleme sürecini çağırandan ayıran bu yalıtımı Build Level 3'ün yolu olarak anlatır.
+  - GitHub'ın belgesine göre artifact attestation SLSA v1.0 Build Level 2'yi sağlar. Derleme de imza da ortak, yeniden kullanılan iş akışında koşar; çağıran ürün deposu derlemenin girdilerini (Dockerfile, bağlam, derleme argümanları) verir; derleme ve imza adımları, ürünün sabitlediği e-skylab sürümünden gelir. GitHub, derleme sürecini çağırandan ayıran bu yalıtımı Build Level 3'ün yolu olarak anlatır.
   - Doğrulama imzalayan iş akışını ve kaynak deposunu birlikte bağlar. Yalnız `--repo` yetmez, çünkü yeniden kullanılan iş akışı başka bir depodadır.
 - **Sapmalar:**
   1. **Doğrulama çalıştırma anında değil, terfide yapılır.**
@@ -220,6 +220,9 @@ Karar (Yusuf, 2026-12-07; ADR-0105 karar 6: "Terfiden önce test edilmiş imajı
      - Kapanış: ADR-0105'in yayın ajanı dağıtımdan önce aynı doğrulamayı yapınca. Sahibi platform ekibi.
   2. **Ortak iş akışını ya da kendi kanıt adımını kullanmayan imajlar kanıt almaz.** Örnekler: Forms (forms-backend, forms-frontend), skylab-site ve etkinlik uygulamaları. Bunlar kendi iş akışlarıyla derlenir.
      - Kapanış: bu depolar ortak iş akışına geçince ya da kendi akışlarına aynı adımı ekleyince. Sahibi platform ekibi.
+  3. **Doğrulama imzalayan iş akışının yolunu bağlar, sürümünü bağlamaz.** e-skylab'ın herhangi bir commit'indeki `ghcr-yayin.yml`'nin imzası geçer; ağaç etiketiyle bulunan imajda (core-backend) kaynak commit de bağlanmaz.
+     - Gerekçe: ürünler e-skylab'ı tam SHA'yla sabitler ve main'e yalnız PR'la girer; sürüm bağlamak her yükseltmede beklenen özetin de taşınmasını ister.
+     - Kapanış: terfi, imzalayanın ref'ini (`vX.Y.Z` etiketi) ve ağaç etiketli imajın commit'ini de doğrulayınca. Sahibi platform ekibi.
 
 Kaynaklar:
 - GitHub, artifact attestation'lar — <https://docs.github.com/en/actions/concepts/security/artifact-attestations>
