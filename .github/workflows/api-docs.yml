@@ -109,6 +109,9 @@ jobs:
       packages: write
       actions: read
       security-events: write
+      # ghcr-yayin'in kanit işi (artifact attestation, ADR-0105 G24).
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/ghcr-yayin.yml
     with:
       imaj: ghcr.io/skylab-kulubu/e-skylab-api-docs

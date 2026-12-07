@@ -1,7 +1,8 @@
 name: API belge sayfası terfi
 
 # main'de derlenmiş sha-<7> imajını production olarak etiketler; yeniden derlemez (ADR-0103
-# karar 4). Barındırma sihirbazı sandbox'ta doğrulanan commit'le çağırır.
+# karar 4). Barındırma sihirbazı sandbox'ta doğrulanan commit'le çağırır. Terfiden önce imajın
+# kanıtı (artifact attestation) doğrulanır; tutmazsa terfi durur (ADR-0105 G24).
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +23,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # Kanıtı okumak için.
+      attestations: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,13 +45,44 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # ADR-0105 G24: kaynak bu depo, main dalı ve verilen commit; imzalayan ortak ghcr-yayin.yml;
+      # GitHub'ın koşucusu. Tutmazsa iş düşer, terfi olmaz, derlemeye düşülmez.
+      - name: Kanıtı doğrula (attestation)
+        id: kanit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+          IMZALAYAN: skylab-kulubu/e-skylab/.github/workflows/ghcr-yayin.yml
+        run: |
+          set -euo pipefail
+          src="${IMAGE}:sha-${SHA:0:7}"
+          ozet=$(docker buildx imagetools inspect --raw "$src" | sha256sum | cut -d' ' -f1) || { echo "$src yok; derlemeye düşülmez"; exit 1; }
+          [[ $ozet =~ ^[0-9a-f]{64}$ ]] || { echo "$src özeti okunamadı"; exit 1; }
+          for i in 1 2 3; do
+            if gh attestation verify "oci://${IMAGE}@sha256:$ozet" \
+              --repo "$GITHUB_REPOSITORY" \
+              --source-ref refs/heads/main \
+              --source-digest "$SHA" \
+              --signer-workflow "$IMZALAYAN" \
+              --deny-self-hosted-runners; then
+              echo "ozet=sha256:$ozet" >>"$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if (( i < 3 )); then sleep 10; fi
+          done
+          echo "$src (sha256:$ozet) için geçerli bir attestation yok: terfi durdu, derlenmez." >&2
+          exit 1
+
       - name: production = sha-<7>
         env:
           SHA: ${{ inputs.sha }}
+          OZET: ${{ steps.kanit.outputs.ozet }}
         run: |
-          src="${IMAGE}:sha-${SHA:0:7}"
-          a=$(docker buildx imagetools inspect "$src" --format '{{json .Manifest.Digest}}') || { echo "$src yok; derlemeye düşülmez"; exit 1; }
-          docker buildx imagetools create -t "${IMAGE}:production" "$src"
-          b=$(docker buildx imagetools inspect "${IMAGE}:production" --format '{{json .Manifest.Digest}}')
-          [[ "$a" == "$b" ]] || { echo "production ile kaynak farklı: $a $b"; exit 1; }
-          echo "### ${IMAGE}:production = sha-${SHA:0:7} ($a)" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          [[ $OZET =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "doğrulanmış özet yok"; exit 1; }
+          # Kanıtı doğrulanan özet terfi eder.
+          src="${IMAGE}@${OZET}"
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE}:production" "$src"
+          b=sha256:$(docker buildx imagetools inspect --raw "${IMAGE}:production" | sha256sum | cut -d' ' -f1)
+          [[ "$OZET" == "$b" ]] || { echo "production ile kaynak farklı: $OZET $b"; exit 1; }
+          echo "### ${IMAGE}:production = sha-${SHA:0:7} ($OZET, kanıt doğrulandı)" >> "$GITHUB_STEP_SUMMARY"
