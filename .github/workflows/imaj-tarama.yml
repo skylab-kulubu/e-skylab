@@ -35,6 +35,8 @@ on:
         default: production latest
 
 # İzinler yalnız iş düzeyinde: çağıran, işlerin istediğinden fazlasını vermek zorunda kalmaz.
+permissions: {}
+
 jobs:
   hazirlik:
     runs-on: ubuntu-24.04

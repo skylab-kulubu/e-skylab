@@ -56,6 +56,8 @@ on:
         value: ${{ jobs.etiketle.outputs.digest }}
 
 # İzinler yalnız iş düzeyinde: çağıran, işlerin istediğinden fazlasını vermek zorunda kalmaz.
+permissions: {}
+
 jobs:
   etiketle:
     runs-on: ubuntu-24.04
