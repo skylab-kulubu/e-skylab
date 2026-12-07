@@ -4,7 +4,7 @@ status: accepted
 
 # Admin paneli token'larını kendi sunucusunda tutar; token'ı yalnız çağırdığı API'lere açıktır
 
-_Güncelleme (2026-12-07): Oturum 30 dakika boşta kalınca ya da en geç 12 saatte biter; panel girişi en geç 12 saatte yeniden ister. Geçiş planındaki 8 saat ve 28800 yerine aşağıdaki ek geçerlidir._
+_Güncelleme (2026-12-07): Olağan oturum 30 dakika boşta kalınca ya da en geç 12 saatte biter; panel girişi en geç 12 saatte yeniden ister. Geçiş planındaki 8 saat ve 28800 yerine aşağıdaki ek geçerlidir._
 
 Admin paneli (`admin.yildizskylab.com`, `core-frontend`) Keycloak access token'ını tarayıcı cookie'lerinde tutuyor ve tarayıcı JS'ine veriyordu; tarayıcı core, Forms ve CMS'e doğrudan `Bearer` ile gidiyordu. Token `admin` client'ının tam kapsamıyla kesildiği için 11 audience ve bütün client rollerini taşıyordu. 3,3 KB'a ulaştı, core'un 4 KiB başlık sınırını aştı (2026-09-28, core-backend#152) ve tarayıcıların cookie başına 4096 baytlık sınırına yaklaşık 0,8 KB kaldı. O sınır aşılınca tarayıcı cookie'yi sessizce düşürür, adminler giriş döngüsüne girer. Karar: admin paneli `my.` gibi bir BFF olur (ADR-0041'in admin paneline genişletilmesi) ve `admin` client'ının token'ı yalnız panelin çağırdığı API'lere açılır. Bu, RFC 10017'nin (BCP 212) kişisel veri işleyen uygulamalar için önerdiği desen ve RFC 9700'ün audience kısıtlama önerisidir (araştırma 2026-09-28).
 
@@ -84,7 +84,7 @@ Geçiş planı "30 dakika boşta, en geç 8 saat" ve "realm'de `ssoSessionIdleTi
    - Kapanış: boşta süre dolduktan sonraki giriş `prompt=login` gönderir (ya da `max_age`'i son etkinlikten beri geçen saniyeyle). Sahibi panel ekibi.
 3. **Beni hatırla oturumu AAL2 süresinde değildir.**
    - 7 gün boşta ve 30 gün üst sınır AAL1 düzeyidir: NIST AAL1 30 gün, ASVS 3.3.2 L1 30 gün.
-   - Panelde 12 saatlik üst sınır beni hatırla oturumunda da tutar; 30 dakikalık boşta süre tutmaz (sapma 1'in etkinlik sayacı kapatır).
+   - Panelde 12 saatlik üst sınır beni hatırla oturumunda da tutar; 30 dakikalık boşta süre tutmaz (sapma 1 ve 2'nin kapanışları kapatır).
    - Microsoft'ta karşılığı "Oturum açık kalsın?" (KMSI) ve kalıcı tarayıcı oturumudur. Entra'da yöneticiler için Koşullu Erişim'in oturum denetimleri (oturum açma sıklığı, kalıcı olmayan tarayıcı oturumu) bunu kapatır.
    - Beni hatırla süreleri bu kararla bilerek aynen kalır; kalıcı oturumu kişi her girişte kendisi seçer (YTÜ girişinde "oturum açık kalsın" sorusu).
 
