@@ -19,15 +19,16 @@ name: Göç denetimi (ortak)
 #       uses: skylab-kulubu/e-skylab/.github/workflows/goc-denetimi.yml@<tam SHA>
 #       with:
 #         motor: golang-migrate            # ya da account-center
-#         lint_baslangici: '<sürüm>'      # isteğe bağlı: bu denetimden önce main'e birleşmiş, production'a
-#                                          # çıkmamış göçlerin sonuncusu (lint'ten geçmez, raporda "oncesi")
+#         lint_disi: '<sürüm> …'          # isteğe bağlı: bu denetimden önce main'e birleşmiş, production'a
+#                                          # çıkmamış göçler (lint'ten geçmez, raporda "oncesi")
 #
 # Denetimler (göç dosyası: golang-migrate'te <dizin>/<14 hane>_<ad>.up.sql ve .down.sql,
 # account-center'da <dizin>/<4 hane>_<ad>.sql):
 # 1. Değişmezlik: production dalındaki her .sql dosyası burada bayt bayt aynı (git blob özeti);
 #    PR'da ve main'e itişte main'e birleşmiş bir göç dosyası değişmez, silinmez.
 # 2. Sıra: production'da olmayan her göçün sürümü production'ın son göçünden büyük; aynı sürüm iki
-#    kez yok; tanınmayan .sql dosyası yok.
+#    kez yok; production'da olmayan ve adı göç ya da doğrulama biçimine uymayan dosya yok (golang-migrate'te
+#    embed.go dışında; boşluklu ya da Türkçe harfli ad da tanınmayandır).
 # 3. Lint: production'da olmayan her ileri göç (golang-migrate'te .up.sql) squawk ile, her dosya bir
 #    işlemde koşar varsayımıyla (--assume-in-transaction). Kilit kuralları açık; kilit dışı
 #    biçim kuralları HARIC'te kapalı. require-statement-timeout da kapalı: kilit riskini
@@ -35,24 +36,30 @@ name: Göç denetimi (ortak)
 #    Bilinçli istisna squawk'ın kendi yorumuyla ve aynı satırda gerekçeyle:
 #      -- squawk-ignore ban-drop-column -- eski sürüm sütunu bir yayındır okumuyor (#123)
 #    Kural adı ya da gerekçe (en az 10 karakter) olmayan squawk-ignore / squawk-ignore-file /
-#    squawk-disable-assume-in-transaction yorumu kırmızıdır.
+#    squawk-disable-assume-in-transaction yorumu kırmızıdır. squawk-disable-assume-in-transaction yalnız
+#    golang-migrate'te, tek deyimlik dosyada (CREATE INDEX CONCURRENTLY; işlem dışında koşar) anlamlıdır;
+#    account-center her dosyayı işlemde koştuğu için orada kırmızıdır. Geri göçler lint'ten geçmez
+#    (ürünün kendi lock_timeout testi onlara da bakar).
 # 4. İsteğe bağlı kilit başlığı: göç dosyasında "-- kilit: tablo1, tablo2" (sunucu kilit kapısı
 #    yalnız bu tablolara bakar; yoksa ürün veritabanının tamamına).
 # 5. İsteğe bağlı doğrulama dosyası: golang-migrate'te <dizin>/<sürüm>.verify.sql, account-center'da
 #    <dizin>/verify/<sürüm>.verify.sql. Statik denetim: tek deyim, biçimi
-#    "SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END" (tek satır, 0 ya da 1), yazma/DDL/kilit yok.
-#    Ajan göçten önce 0, sonra 1 bekler.
+#    "SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END", parantez dışında FROM/WHERE/ORDER … yok (tek satır,
+#    0 ya da 1); yazma/DDL/kilit sözcüğü, tırnaklı ad, dolar tırnağı, ters bölü, pg_get_* dışında
+#    pg_*() ve query_to_*() çağrısı yok. Statik denetim en iyi çabadır: ajan (bilet 15) dosyayı
+#    BEGIN READ ONLY içinde, statement_timeout ve lock_timeout ile koşar, tam bir satır 0/1 bekler:
+#    göçten önce 0, sonra 1.
 # PR'da yalnız PR'ın değiştirdiği göçlerin lint/başlık/doğrulama hataları kırmızıdır (main'deki
 # eski göçler raporda görünür); main'e itişte production'da olmayan her göçünki.
 #
 # Yapıt "goc-denetimi" (goc-denetimi.json; biçim "surum": 1):
 #   sonuc gecti|kaldi; olay; bas_sha (denetlenen commit; PR'da birleştirme commit'i), pr_bas_sha;
-#   production_sha; production_son_surum; motor; dizin; squawk {surum, sha256, pg_surumu, haric, lint_baslangici};
+#   production_sha; production_son_surum; motor; dizin; squawk {surum, sha256, pg_surumu, haric, lint_disi};
 #   goc_listesi[]: production'da olmayan göçler, sürüm sırasıyla: {surum, dosya, sha256,
 #     geri {dosya, sha256} | null, lint {sonuc, ihlaller [{kural, satir, mesaj}], istisnalar
 #     [{satir, tur, kurallar, gerekce}], istisna_hatalari [..]}, kilit [..] | null, kilit_hatasi,
 #     dogrulama {dosya, sha256, sonuc, hata} | null, pr_degisti}; lint.sonuc gecti | kaldi | oncesi
-#     (lint_baslangici'na kadarki göç: lint'ten geçmedi, tren inceleme etiketine bakar);
+#     (lint_disi'ndaki, bu koşuda değişmemiş göç: lint'ten geçmedi, tren inceleme etiketine bakar);
 #   degismezlik {sonuc, hatalar [{dosya, neden}]}; sira {sonuc, hatalar [..]};
 #   tanınmayan dosyalar sira.hatalar'da.
 # deneme yalnız bu deponun kendi denetimi içindir (goc-denetimi-deneme.yml): .github/goc-deneme/<ad>
@@ -73,8 +80,8 @@ on:
         description: Yayınlanmış göçlerin dalı
         type: string
         default: production
-      lint_baslangici:
-        description: "Bu sürüm ve öncekiler lint'ten geçmez (iş akışından önce birleşmiş, elle incelenmiş göçler; raporda lint.sonuc=oncesi). Boşsa hepsi"
+      lint_disi:
+        description: "Boşlukla ayrılmış göç sürümleri: bu denetimden önce main'e birleşmiş, elle incelenmiş, production'a çıkmamış göçler lint'ten geçmez (raporda lint.sonuc=oncesi); bu PR'da ya da itişte değişen göçe uygulanmaz"
         type: string
         default: ''
       pg_surumu:
@@ -147,6 +154,8 @@ jobs:
           }
           katman production
           git -C "$r" update-ref refs/remotes/origin/production HEAD
+          # İsteğe bağlı "onceki": main'in itişten önceki hali (itiş aralığı onceki..main olur).
+          if [[ -d $s/onceki || -f $s/onceki.sil ]]; then katman onceki; fi
           katman main
           {
             echo "DENEME_DEPO=$r"
@@ -168,7 +177,7 @@ jobs:
           DIZIN_GIRDI: ${{ inputs.dizin }}
           PROD_DALI: ${{ inputs.production_dali }}
           PG_SURUMU: ${{ inputs.pg_surumu }}
-          LINT_BASLANGICI: ${{ inputs.lint_baslangici }}
+          LINT_DISI: ${{ inputs.lint_disi }}
           DENEME: ${{ inputs.deneme }}
           GH_OLAY: ${{ github.event_name }}
           GH_TABAN: ${{ github.event.pull_request.base.sha }}
@@ -194,42 +203,59 @@ jobs:
             golang-migrate)
               dizin=${DIZIN_GIRDI:-db/migrations}
               goc_re='^([0-9]{14})_[a-z0-9_]+\.(up|down)\.sql$'
-              dog_re='^([0-9]{14})\.verify\.sql$' ;;
+              dog_re='^([0-9]{14})\.verify\.sql$'
+              surum_re='^[0-9]{14}$'
+              bilinen='embed.go' ;;
             account-center)
               dizin=${DIZIN_GIRDI:-migrations}
               goc_re='^([0-9]{4})_[a-z0-9_]+\.sql$'
-              dog_re='^verify/([0-9]{4})\.verify\.sql$' ;;
+              dog_re='^verify/([0-9]{4})\.verify\.sql$'
+              surum_re='^[0-9]{4}$'
+              bilinen='' ;;
             *) echo "motor beklenmedik: $MOTOR (golang-migrate | account-center)" >&2; exit 1 ;;
           esac
           dizin=${dizin%/}
           [[ $dizin =~ ^[A-Za-z0-9._/-]+$ && $dizin != *..* ]] || { echo "dizin beklenmedik: $dizin" >&2; exit 1; }
           [[ $PROD_DALI =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "production dalı adı beklenmedik" >&2; exit 1; }
-          [[ -z $LINT_BASLANGICI || $LINT_BASLANGICI =~ ^[0-9]+$ ]] || { echo "lint_baslangici bir göç sürümü olmalı" >&2; exit 1; }
+          read -ra lint_disi <<<"$LINT_DISI"
+          for v in ${lint_disi[@]+"${lint_disi[@]}"}; do
+            [[ $v =~ $surum_re ]] || { echo "lint_disi'nda göç sürümü olmayan değer: $v" >&2; exit 1; }
+          done
 
           BAS=$(git rev-parse HEAD)
           PROD=$(git rev-parse --verify -q "refs/remotes/origin/$PROD_DALI^{commit}") || { echo "origin/$PROD_DALI yok" >&2; exit 1; }
 
-          # tur GÖRELİ: ileri | geri | dogrulama | taninmayan | yok-say (.sql olmayan)
+          # tur GÖRELİ: ileri | geri | dogrulama | yok-say (bilinen) | taninmayan (öbür her dosya)
           tur() {
             if [[ $MOTOR == golang-migrate && $1 =~ $goc_re ]]; then
               [[ ${BASH_REMATCH[2]} == up ]] && echo ileri || echo geri
             elif [[ $MOTOR == account-center && $1 =~ $goc_re ]]; then echo ileri
             elif [[ $1 =~ $dog_re ]]; then echo dogrulama
-            elif [[ $1 == *.sql ]]; then echo taninmayan
-            else echo yok-say; fi
+            elif [[ -n $bilinen && $1 == "$bilinen" ]]; then echo yok-say
+            else echo taninmayan; fi
           }
           surum_of() { [[ $1 =~ ^([0-9]+)[._] ]] || [[ $1 =~ ^verify/([0-9]+)\. ]]; echo "${BASH_REMATCH[1]}"; }
-          # agac REF: "<blob> <göreli yol>" satırları (dizin altı, .sql)
-          agac() { git ls-tree -r "$1" -- "$dizin/" | awk -v d="$dizin/" '$2=="blob"{p=$4; sub("^" d, "", p); if (p ~ /\.sql$/) print $3, p}' | LC_ALL=C sort -k2; }
+          # Adlar NUL ayırıcıyla okunur (boşluk, Türkçe harf); sekme ve satır sonu '?' olur (ad zaten tanınmaz).
+          temiz() { local x=${1//$'\t'/?}; printf '%s\n' "${x//$'\n'/?}"; }
+          # agac REF: "<blob>\t<göreli yol>" satırları (dizin altındaki bütün dosyalar)
+          agac() {
+            local kayit yol
+            git -c core.quotePath=false ls-tree -r -z "$1" -- "$dizin/" | while IFS= read -r -d '' kayit; do
+              [[ ${kayit%%$'\t'*} == *' blob '* ]] || continue
+              yol=${kayit#*$'\t'}
+              printf '%s\t%s\n' "$(cut -d' ' -f3 <<<"${kayit%%$'\t'*}")" "$(temiz "${yol#"$dizin/"}")"
+            done | LC_ALL=C sort -t$'\t' -k2
+          }
           agac "$PROD" >"$T/prod.txt"
           agac "$BAS" >"$T/bas.txt"
-          blob_of() { awk -v p="$2" '$2==p{print $1}' "$1"; }
+          blob_of() { awk -F'\t' -v p="$2" '$2==p{print $1}' "$1"; }
 
           hata_ekle() { jq -cn --arg d "$2" --arg n "$3" '{dosya: $d, neden: $n}' >>"$T/kayit/$1.jsonl"; }
           : >"$T/kayit/degismezlik.jsonl"; : >"$T/kayit/sira.jsonl"
 
           # 1. Değişmezlik: production'daki her .sql burada bayt bayt aynı.
-          while read -r b p; do
+          while IFS=$'\t' read -r b p; do
+            [[ $(tur "$p") != yok-say ]] || continue
             h=$(blob_of "$T/bas.txt" "$p")
             if [[ -z $h ]]; then hata_ekle degismezlik "$dizin/$p" "production'da var, burada yok (silinmiş ya da taşınmış)"
             elif [[ $h != "$b" ]]; then hata_ekle degismezlik "$dizin/$p" "production'dakinden farklı"; fi
@@ -243,30 +269,30 @@ jobs:
           fi
           : >"$T/pr-degisen.txt"
           if [[ -n $aralik_tabani ]]; then
-            while IFS=$'\t' read -r st yol; do
-              p=${yol#"$dizin/"}
+            while IFS= read -r -d '' st && IFS= read -r -d '' yol; do
+              p=$(temiz "${yol#"$dizin/"}"); yol="$dizin/$p"
               t=$(tur "$p")
               if [[ $st == [AM] ]]; then echo "$p" >>"$T/pr-degisen.txt"; fi
               if [[ $st == [MDT] && ( $t == ileri || $t == geri ) ]]; then
                 if [[ $st == D ]]; then n="main'e birleşmiş göç dosyası silinmiş"; else n="main'e birleşmiş göç dosyası değişmiş"; fi
                 hata_ekle degismezlik "$yol" "$n"
               fi
-            done < <(git diff --no-renames --name-status "$aralik_tabani" "$BAS" -- "$dizin/")
+            done < <(git -c core.quotePath=false diff --no-renames --name-status -z "$aralik_tabani" "$BAS" -- "$dizin/")
           fi
           pr_degisti() { grep -qxF -- "$1" "$T/pr-degisen.txt"; }
 
           # 2. Sıra: production'ın son göçü; yeni göçler ondan büyük, tekil; tanınmayan .sql yok.
           prod_son=''
-          while read -r _ p; do
+          while IFS=$'\t' read -r _ p; do
             if [[ $(tur "$p") == ileri ]]; then v=$(surum_of "$p"); [[ $v > $prod_son ]] && prod_son=$v; fi
           done <"$T/prod.txt"
           : >"$T/yeni-ileri.txt"
-          while read -r _ p; do
+          while IFS=$'\t' read -r _ p; do
             [[ -z $(blob_of "$T/prod.txt" "$p") ]] || continue
             t=$(tur "$p")
             case $t in
               ileri) echo "$(surum_of "$p") $p" >>"$T/yeni-ileri.txt" ;;
-              taninmayan) hata_ekle sira "$dizin/$p" "tanınmayan .sql dosyası (göç adı biçimi: $goc_re; doğrulama: $dog_re)" ;;
+              taninmayan) hata_ekle sira "$dizin/$p" "tanınmayan dosya (göç adı biçimi: $goc_re; doğrulama: $dog_re)" ;;
             esac
           done <"$T/bas.txt"
           LC_ALL=C sort -o "$T/yeni-ileri.txt" "$T/yeni-ileri.txt"
@@ -278,10 +304,10 @@ jobs:
           done < <(awk '{print $1}' "$T/yeni-ileri.txt" | uniq -d)
           # Eşi olmayan geri göç ve doğrulama dosyası (yalnız production'da olmayanlar).
           : >"$T/ileri-surumler.txt"
-          while read -r _ p; do
+          while IFS=$'\t' read -r _ p; do
             if [[ $(tur "$p") == ileri ]]; then surum_of "$p" >>"$T/ileri-surumler.txt"; fi
           done <"$T/bas.txt"
-          while read -r _ p; do
+          while IFS=$'\t' read -r _ p; do
             [[ -z $(blob_of "$T/prod.txt" "$p") ]] || continue
             t=$(tur "$p")
             [[ $t == geri || $t == dogrulama ]] || continue
@@ -290,20 +316,24 @@ jobs:
           done <"$T/bas.txt"
 
           # 3–5. Her yeni ileri göç: sha256, lint, istisnalar, kilit başlığı, doğrulama dosyası.
-          ign_re='^[[:space:]]*--[[:space:]]*(squawk-ignore-file|squawk-ignore|squawk-disable-assume-in-transaction)([[:space:]]+[a-z-]+([[:space:]]*,[[:space:]]*[a-z-]+)*)?[[:space:]]+--[[:space:]]*(.*[^[:space:]])[[:space:]]*$'
+          ign_re='^[[:space:]]*--[[:space:]]*(squawk-ignore-file|squawk-ignore|squawk-disable-assume-in-transaction)([[:space:]]+[a-z][a-z0-9]*(-[a-z0-9]+)*([[:space:]]*,[[:space:]]*[a-z][a-z0-9]*(-[a-z0-9]+)*)*)?[[:space:]]+--[[:space:]]*(.*[^[:space:]])[[:space:]]*$'
           kilit_re='^--[[:space:]]*kilit:(.*)$'
           ad_re='^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$'
-          yasak_re='\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|set|reset|lock|vacuum|analyze|cluster|reindex|comment|refresh|notify|listen|unlisten|begin|commit|rollback|savepoint|prepare|execute|deallocate|discard|into|import|share|nextval|setval|set_config|txid_current|pg_notify|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_sleep[a-z_]*|pg_advisory[a-z_]*|pg_try_advisory[a-z_]*|lo_[a-z_]+|dblink[a-z_]*)\b'
+          yasak_re='\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|set|reset|lock|vacuum|analyze|cluster|reindex|comment|refresh|notify|listen|unlisten|begin|commit|rollback|savepoint|prepare|execute|deallocate|discard|into|import|share|nextval|setval|set_config|txid_current|pg_notify|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_sleep[a-z_]*|pg_advisory[a-z_]*|pg_try_advisory[a-z_]*|lo_[a-z_]+|dblink[a-z_]*|query_to_[a-z_]+|cursor_to_[a-z_]+|pg_(?!get_)[a-z0-9_]+(?=\s*\())\b'
           : >"$T/gocler.jsonl"
           while read -r v p; do
             dosya="$dizin/$p"
             git show "$BAS:$dosya" >"$T/lint/$p.icerik"
             sha=$(sha256sum "$T/lint/$p.icerik" | cut -d' ' -f1)
 
-            # Lint: dosya kendi adıyla (rapor yolları depo yolu olsun diye) geçici dizinde. lint_baslangici'na
-            # kadarki göçler (bu denetimden önce birleşmiş) lint'ten geçmez: "oncesi".
+            degisti=false
+            if [[ $MOTOR == golang-migrate ]]; then dp="$v.verify.sql"; else dp="verify/$v.verify.sql"; fi
+            if pr_degisti "$p" || { [[ $MOTOR == golang-migrate ]] && pr_degisti "${p%.up.sql}.down.sql"; } || pr_degisti "$dp"; then degisti=true; fi
+
+            # Lint: dosya kendi adıyla (rapor yolları depo yolu olsun diye) geçici dizinde. lint_disi'ndaki
+            # (bu denetimden önce birleşmiş) ve bu koşuda değişmemiş göç lint'ten geçmez: "oncesi".
             oncesi=false
-            if [[ -n $LINT_BASLANGICI ]] && ! [[ $v > $LINT_BASLANGICI ]]; then oncesi=true; fi
+            if [[ $degisti == false && " ${lint_disi[*]-} " == *" $v "* ]]; then oncesi=true; fi
             mkdir -p "$T/lint/agac/$(dirname "$dosya")"
             cp "$T/lint/$p.icerik" "$T/lint/agac/$dosya"
             rc=0
@@ -325,11 +355,12 @@ jobs:
             # İstisna yorumları: kural adı ve gerekçe şart.
             istisnalar='[]'; ist_hata='[]'
             while IFS=: read -r no satir; do
-              if [[ $satir =~ $ign_re ]] && [[ -n ${BASH_REMATCH[2]// /} || ${BASH_REMATCH[1]} == squawk-disable-assume-in-transaction ]] && (( ${#BASH_REMATCH[4]} >= 10 )); then
-                istisnalar=$(jq -c --argjson n "$no" --arg t "${BASH_REMATCH[1]}" --arg k "${BASH_REMATCH[2]}" --arg g "${BASH_REMATCH[4]}" \
+              if [[ $satir =~ $ign_re ]] && [[ -n ${BASH_REMATCH[2]// /} || ${BASH_REMATCH[1]} == squawk-disable-assume-in-transaction ]] \
+                && (( ${#BASH_REMATCH[6]} >= 10 )) && ! [[ $MOTOR == account-center && ${BASH_REMATCH[1]} == squawk-disable-assume-in-transaction ]]; then
+                istisnalar=$(jq -c --argjson n "$no" --arg t "${BASH_REMATCH[1]}" --arg k "${BASH_REMATCH[2]}" --arg g "${BASH_REMATCH[6]}" \
                   '. + [{satir: $n, tur: $t, kurallar: ($k | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(. != ""))), gerekce: $g}]' <<<"$istisnalar")
               else
-                ist_hata=$(jq -c --argjson n "$no" '. + [{satir: $n, mesaj: "istisna yorumu kural adı ve aynı satırda gerekçe ister: -- squawk-ignore <kural> -- <gerekçe, en az 10 karakter>"}]' <<<"$ist_hata")
+                ist_hata=$(jq -c --argjson n "$no" '. + [{satir: $n, mesaj: "istisna yorumu kural adı ve aynı satırda gerekçe ister: -- squawk-ignore <kural> -- <gerekçe, en az 10 karakter> (account-center: squawk-disable-assume-in-transaction yok)"}]' <<<"$ist_hata")
               fi
             done < <(grep -n -E 'squawk-(ignore|disable-assume-in-transaction)' "$T/lint/$p.icerik" || true)
 
@@ -359,7 +390,6 @@ jobs:
 
             # Doğrulama dosyası.
             dogrulama='null'
-            if [[ $MOTOR == golang-migrate ]]; then dp="$v.verify.sql"; else dp="verify/$v.verify.sql"; fi
             if [[ -n $(blob_of "$T/bas.txt" "$dp") ]]; then
               git show "$BAS:$dizin/$dp" >"$T/lint/dogrulama-$v.sql"
               ds=$(sha256sum "$T/lint/dogrulama-$v.sql" | cut -d' ' -f1)
@@ -369,8 +399,11 @@ jobs:
               dhata=''
               if [[ $govde == *';'* ]]; then dhata='birden çok deyim'
               elif [[ $govde == *'$'* ]] || grep -qF -e "\\" "$T/lint/dogrulama-$v.sql"; then dhata='dolar tırnağı ($) ve ters bölü kullanılamaz'
-              elif ! perl -e 'exit(($ARGV[0] =~ /^select case when\b.*\bthen 1 else 0 end$/is) ? 0 : 1)' "$govde"; then
-                dhata='biçim: SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END (tek satır, 0 ya da 1)'
+              elif [[ $govde == *'""'* ]]; then dhata='tırnaklı ad ("…") kullanılamaz'
+              # Biçim parantez dışında aranır: iç içe parantezler silinince "SELECT CASE WHEN … THEN 1 ELSE 0 END"
+              # kalmalı ve FROM/WHERE/ORDER … olmamalı (tek satır döner).
+              elif ! perl -e '$_ = $ARGV[0]; 1 while s/\([^()]*\)/ /g; exit((/^select case when\b.*\bthen 1 else 0 end$/is && !/\b(from|where|group|having|order|limit|offset|fetch|union|intersect|except|window)\b/i) ? 0 : 1)' "$govde"; then
+                dhata='biçim: SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END, parantez dışında FROM/WHERE/ORDER yok (tek satır, 0 ya da 1)'
               elif w=$(YASAK_RE=$yasak_re perl -e 'print lc $1 if $ARGV[0] =~ /$ENV{YASAK_RE}/i' "${govde#* }") && [[ -n $w ]]; then
                 dhata="salt okur değil ya da kilit alır: $w"
               fi
@@ -380,9 +413,6 @@ jobs:
                 dogrulama=$(jq -cn --arg d "$dizin/$dp" --arg s "$ds" --arg h "$dhata" '{dosya: $d, sha256: $s, sonuc: "kaldi", hata: $h}')
               fi
             fi
-
-            degisti=false
-            if pr_degisti "$p" || { [[ $geri != null ]] && pr_degisti "${p%.up.sql}.down.sql"; } || pr_degisti "$dp"; then degisti=true; fi
 
             jq -cn --arg v "$v" --arg d "$dosya" --arg s "$sha" --argjson geri "$geri" \
               --argjson ih "$ihlaller" --argjson ist "$istisnalar" --argjson ish "$ist_hata" \
@@ -398,7 +428,7 @@ jobs:
           ilgili='true'; [[ $OLAY == pull_request ]] && ilgili='.pr_degisti'
           jq -n --arg olay "$OLAY" --arg bas "$BAS" --arg prbas "$PR_BAS" --arg prod "$PROD" --arg prodd "$PROD_DALI" \
             --arg son "$prod_son" --arg motor "$MOTOR" --arg dizin "$dizin" --arg depo "${GITHUB_REPOSITORY:-}" \
-            --arg lb "$LINT_BASLANGICI" --arg ss "$SQUAWK_SURUM" --arg so "$SQUAWK_OZET" --arg pg "$PG_SURUMU" --arg haric "$HARIC" --arg deneme "$DENEME" \
+            --arg ld "$LINT_DISI" --arg ss "$SQUAWK_SURUM" --arg so "$SQUAWK_OZET" --arg pg "$PG_SURUMU" --arg haric "$HARIC" --arg deneme "$DENEME" \
             --slurpfile gocler "$T/gocler.jsonl" --slurpfile dg "$T/kayit/degismezlik.jsonl" --slurpfile sr "$T/kayit/sira.jsonl" "
             def kirmizi: (.lint.sonuc == \"kaldi\") or (.kilit_hatasi != null) or ((.dogrulama // {}).sonuc == \"kaldi\");
             {surum: 1, depo: \$depo, olay: \$olay, deneme: (if \$deneme == \"\" then null else \$deneme end),
@@ -406,7 +436,7 @@ jobs:
              production_dali: \$prodd, production_sha: \$prod, production_son_surum: (if \$son == \"\" then null else \$son end),
              motor: \$motor, dizin: \$dizin,
              squawk: {surum: \$ss, sha256: \$so, pg_surumu: \$pg, haric: (\$haric | split(\",\")),
-                      lint_baslangici: (if \$lb == \"\" then null else \$lb end)},
+                      lint_disi: (\$ld | split(\" \") | map(select(. != \"\")))},
              goc_listesi: \$gocler,
              degismezlik: {sonuc: (if (\$dg | length) == 0 then \"gecti\" else \"kaldi\" end), hatalar: \$dg},
              sira: {sonuc: (if (\$sr | length) == 0 then \"gecti\" else \"kaldi\" end), hatalar: \$sr}}
@@ -422,10 +452,14 @@ jobs:
 
           # Satır içi uyarılar (yalnız gerçek depoda; deneme deposunun yolları bu depoda yok).
           if [[ -z $DENEME ]]; then
-            jq -r --arg i "$ilgili" '.goc_listesi[] | select(.pr_degisti or ($i == "true")) | . as $g
-              | (.lint.ihlaller[] | "::error file=\($g.dosya),line=\(.satir),title=\(.kural)::\(.mesaj | gsub("\n"; " "))"),
-                (.lint.istisna_hatalari[] | "::error file=\($g.dosya),line=\(.satir),title=istisna::\(.mesaj)")' "$T/goc-denetimi.json"
-            jq -r '(.degismezlik.hatalar[], .sira.hatalar[]) | "::error file=\(.dosya)::\(.neden)"' "$T/goc-denetimi.json"
+            # İş akışı komutu kaçışları: % → %25, CR → %0D, LF → %0A; özellikte ayrıca : ve , .
+            jq -r --arg i "$ilgili" 'def m: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
+              def o: m | gsub(":"; "%3A") | gsub(","; "%2C");
+              .goc_listesi[] | select(.pr_degisti or ($i == "true")) | . as $g
+              | (.lint.ihlaller[] | "::error file=\($g.dosya | o),line=\(.satir),title=\(.kural | o)::\(.mesaj | m)"),
+                (.lint.istisna_hatalari[] | "::error file=\($g.dosya | o),line=\(.satir),title=istisna::\(.mesaj | m)")' "$T/goc-denetimi.json"
+            jq -r 'def m: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
+              (.degismezlik.hatalar[], .sira.hatalar[]) | "::error file=\(.dosya | m | gsub(":"; "%3A") | gsub(","; "%2C"))::\(.neden | m)"' "$T/goc-denetimi.json"
           fi
 
           # İş özeti.

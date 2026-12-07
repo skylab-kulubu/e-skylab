@@ -68,13 +68,24 @@ jobs:
             motor: golang-migrate
           - senaryo: account-center
             motor: account-center
-          - senaryo: oncesi
+          - senaryo: lint-disi
             motor: golang-migrate
-            lint_baslangici: '20261207120000'
+            lint_disi: '20261207120000'
+          - senaryo: lint-disi-kacak
+            motor: golang-migrate
+            lint_disi: '20261207120000'
+          - senaryo: eski-goc-pr
+            motor: golang-migrate
+          - senaryo: adlar
+            motor: golang-migrate
+          - senaryo: istisna-kacak
+            motor: golang-migrate
+          - senaryo: dogrulama-kacak
+            motor: golang-migrate
     permissions:
       contents: read
     uses: ./.github/workflows/goc-denetimi.yml
     with:
       motor: ${{ matrix.motor }}
       deneme: ${{ matrix.senaryo }}
-      lint_baslangici: ${{ matrix.lint_baslangici || '' }}
+      lint_disi: ${{ matrix.lint_disi || '' }}
