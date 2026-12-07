@@ -38,14 +38,14 @@ Sektör uyum denetimi (2026-12, G20) bunu sapma saydı. Karar (Yusuf, 2026-12-07
    - CISA KEV kataloğunun JSON beslemesini indirir ve CVE kimliklerini eşler. FIRST'ün EPSS puanını bilgi olarak ekler; süreyi EPSS değiştirmez.
    - Her bulgu için depo, kaynak, önem, KEV olup olmadığı, süre başlangıcı, düzeltilmiş sürüm, son gün ve gecikme hesaplanır.
    - **Production'da giderildi ölçüsü:**
-     - İmaj bulgusu: production etiketinin code scanning kategorisinde (`trivy-<imaj>-production`) uyarı kapandıysa giderilmiştir.
-     - Bağımlılık ve kod bulgusu: uyarının kapandığı anda main'in ucundaki commit, production'da koşan imajın `org.opencontainers.image.revision` commit'inin main'deki atasıysa (`git merge-base --is-ancestor`) giderilmiştir. İmaj main'de bir kez derlenip terfi ettiği için (ADR-0103) revision bir main commit'idir. Hotfix imajında kilit dosyasına içerikle bakılır.
-     - Giderme anı: ADR-0105'in Deployment kaydının zamanı. Hat kurulana dek ürünün production yayınının zamanı.
+     - İmaj bulgusu: uyarının production etiketinin code scanning kategorisindeki (`trivy-<imaj>-production`) örneği kapandıysa giderilmiştir. Kategorinin durumu uyarının kendi durumundan değil, uyarı örnekleri (alert instances) ucundan okunur; uyarı bütün kategorilerde kapanınca kapalı görünür.
+     - Bağımlılık ve kod bulgusu: uyarının kapandığı anda main'in ucundaki commit, production'da koşan imajın kaynak commit'inin main'deki atasıysa (`git merge-base --is-ancestor`) giderilmiştir. Kaynak commit imajın `org.opencontainers.image.revision` etiketidir; etiketi basmayan imajda `sha-<7>` etiketinden ya da imaj kanıtındaki (attestation) kaynak commit'ten okunur. İmaj main'de bir kez derlenip terfi ettiği için (ADR-0103) bu bir main commit'idir. Hotfix imajında kilit dosyasına içerikle bakılır.
+     - Giderme anı: ADR-0105'in Deployment kaydının zamanı. Hat kurulana dek sürümün GitHub Release zamanı (ADR-0103).
    - **Yazdığı yerler:**
      - Makinece okunur JSON yapıtı, 90 gün saklanır. Ayrıntının hepsi buradadır.
      - Özel depoda haftanın tek kaydı (issue, "Açık triyajı YYYY-Www"). Toplayıcı kaydın gövdesinde yalnız kendi işaretli bloğunu (`<!-- toplayici -->` … `<!-- /toplayici -->`) günceller; triyajın yazdığı bölüme dokunmaz. Gövde GitHub'ın 65.536 karakter sınırına sığsın diye sayılar ve gecikenler gövdededir, tam liste yapıttadır.
    - **Hemen bildirim:** günlük koşu yeni bir KEV eşleşmesi ya da yeni bir critical bulgu görürse kayda `acil` etiketini koyar ve Yusuf'u anan bir yorum yazar. Bu yorum ayrı bir e-postadır.
-   - **Yükseltme:** süresinin dolmasına 2 gün kalmış, giderilmemiş ve risk kabulü olmayan bulgu için Yusuf'u anan ikinci bir yorum yazılır.
+   - **Yükseltme:** süresinin dolmasına 2 gün kalmış, giderilmemiş ve risk kabulü olmayan bulgu için Yusuf'u anan ikinci bir yorum yazılır, bulgu başına bir kez.
 
 4. **Triyaj: ajan rutini.**
    - Ajan rutini her gün toplayıcıdan sonra koşar.
@@ -56,7 +56,7 @@ Sektör uyum denetimi (2026-12, G20) bunu sapma saydı. Karar (Yusuf, 2026-12-07
      - **Yayın.** main'e girmiş ama production'a çıkmamış düzeltme için ajan yayın isteğini hazırlar. Production onayı Yusuf'undur (ADR-0105 karar 2); hat kurulana dek bugünkü yayın yolu kullanılır. main'de yayımlanmamış başka iş varsa düzeltme ADR-0103'ün hotfix yoluyla gider.
      - **Yanlış pozitif.** Bulgu yanlışsa ya da kod platformda erişilmiyorsa uyarı GitHub'da kapatılır (dismiss). Kapatma yorumu kısa tutulur (GitHub 280 karakterle sınırlar): gerekçe sınıfı, tarih ve yapıttaki kanıtın bağlantısı.
      - **Düzeltme yoksa** telafi önlemi önerilir.
-   - Pazartesi triyajının sonunda ajan kaydın gövdesine "Triyaj" bölümünü yazar, `triyaj-yapildi` etiketini koyar ve kaydı Yusuf'a atar. Atama haftanın özet e-postasıdır. Özette şunlar bulunur:
+   - Pazartesi triyajının sonunda ajan kaydın gövdesine "Triyaj" bölümünü yazar ve `triyaj-yapildi` etiketini koyar. Etiket, operasyon deposunda bir iş akışını tetikler (`on: issues: types: [labeled]`); iş akışı `GITHUB_TOKEN` ile kaydı Yusuf'a atar. Atama haftanın özet e-postasıdır. Atamayı ajan yapmaz: ajan bakımcının oturumuyla koşar ve GitHub kişinin kendi işlemi için e-posta göndermez. Özette şunlar bulunur:
      - önem başına açık sayısı ve geçen haftaya göre değişim;
      - süresi geçenler ve bu hafta dolacaklar;
      - ajanın birleştirdiği, açtığı ve kapattığı (gerekçesiyle);
@@ -64,7 +64,7 @@ Sektör uyum denetimi (2026-12, G20) bunu sapma saydı. Karar (Yusuf, 2026-12-07
      - ölçüler: önem başına süresinde giderilenlerin oranı ve ortalama giderme süresi (MTTR).
    - **Yedek:** salı 12:17'de kayıtta `triyaj-yapildi` etiketi yoksa iş akışı kaydı ham özetle Yusuf'a atar ("triyaj yapılmadı"). Ajan koşmasa da özet gelir.
    - **E-posta sayısı.** Haftada bir özet e-postası; ayrıca yalnız `acil` ve yükseltme yorumları. Bunun için operasyon deposu "Participating and @mentions" ile izlenir (kaydın açılması e-posta göndermez). GitHub'ın kendi Dependabot ve code scanning uyarı bildirimleri yalnız GitHub'da gösterilecek biçimde ayarlanır; toplayıcı onların yerini tutar.
-   - **Kimlik.** Ajan rutini bugünkü öbür ajan işleri gibi operasyon makinesinde, Yusuf'un GitHub oturumuyla koşar. Ayrı bir makine kimliği yoktur (sapma 4).
+   - **Kimlik.** Ajan rutini bugünkü öbür ajan işleri gibi operasyon makinesinde, bakımcının GitHub oturumuyla koşar. Ayrı bir makine kimliği yoktur (sapma 4). Yusuf'a giden bütün bildirimleri (atama, `acil`, yükseltme) iş akışı yazar, ajan yazmaz.
 
 5. **Risk kabulü yalnız Yusuf'undur.**
    - Süresi içinde giderilemeyen bulgu için kabulü Yusuf verir. Uyarı GitHub'da kapatılır (Dependabot'ta `tolerable_risk`, code scanning'de `won't fix`). Kısa yorum bitiş tarihini (en geç 90 gün) ve yapıttaki gerekçenin bağlantısını yazar.
@@ -75,7 +75,7 @@ Sektör uyum denetimi (2026-12, G20) bunu sapma saydı. Karar (Yusuf, 2026-12-07
 
 - Özel operasyon deposuna toplayıcı iş akışı ve betiği girer. GitHub App'i kuruluş sahibi oluşturur ve ürün depolarına kurar.
 - Kuruluşun güvenlik yapılandırmasının açılması (bağımlılık grafiği, Dependabot uyarıları ve güvenlik güncellemeleri, CodeQL) toplayıcının ön şartıdır. Açılınca birikmiş uyarılar ilk triyajlarda bu sürelerle işlenir.
-- ADR-0103'ün imaj taraması eki değişmez: Trivy SARIF'i code scanning'e yüklemeye devam eder, toplayıcı onu oradan okur. İmaj taramasını çağıran depo kategoriyi sabit etiketlerle (`production`, `latest`) kurar. Commit'e özgü bir etiketle (`sha-<7>`) taranan imajın her derlemesi yeni bir kategori açar; eski kategorideki uyarılar hiç "düzeldi" olmaz ve sayıları şişirir.
+- ADR-0103'ün imaj taraması eki aynen geçerlidir: Trivy SARIF'i code scanning'e yükler, toplayıcı onu oradan okur. Eki zaten varsayılan olarak sabit etiketleri (`production`, `latest`) tarar. Commit'e özgü bir etiketle (`sha-<7>`) tarayan çağrı bu varsayılana döner ve eski `sha-<7>` kategorileri silinir: her derleme yeni bir kategori açar, eski kategorideki uyarılar hiç "düzeldi" olmaz ve sayıları şişirir.
 - ADR-0105'in hattı açık gideren yayınları da taşır. Giderme süresi yayın sırasında öncelik sebebidir; onay yine Yusuf'undur.
 
 ## Endüstri uygulamasıyla karşılaştırma
@@ -84,7 +84,7 @@ Karşılaştırılan: CISA BOD 22-01 (KEV), FedRAMP (RA-5(d) süreleri), PCI DSS
 
 **Uyanlar:**
 - KEV kataloğu ayrı ve en öncelikli sınıftır (CISA BOD 22-01). BOD 22-01'de son tarih katalog kaydındadır: 2021 ve sonrası CVE'lerde varsayılan iki hafta, öncekilerde altı ay; CISA kısaltabilir. Bizim 48 saatlik hedefimiz bundan sıkıdır.
-- Medium 90 ve low 180 gün FedRAMP'ın RA-5(d) değerleridir. FedRAMP high için 30 gün der; bizim critical 7 gün ve high 30 gün buna eşit ya da sıkıdır. FedRAMP'ın 2026 açık tespit ve müdahale kuralları süreyi etkiye ve internete açıklığa göre daha da kısaltır; bizde bunu KEV sınıfı karşılar.
+- Medium 90 ve low 180 gün FedRAMP'ın RA-5(d) değerleridir. FedRAMP high için 30 gün der; bizim critical 7 gün ve high 30 gün buna eşit ya da sıkıdır. FedRAMP'ın 2026 açık tespit ve müdahale kuralları süreyi etkiye ve internete açıklığa göre daha da kısaltır; bizde KEV sınıfı bunu kısmen karşılar (internete açık ama KEV'de olmayan bulguya kısaltma yoktur).
 - PCI DSS 4.0.1 madde 6.3.3 critical açıkların yamasını yayımlandıktan sonra bir ay içinde ister, öbürlerini kuruluşun belirlediği süreye bırakır. Critical 7 ve high 30 günümüz bundan sıkıdır.
 - Önem CVSS bantlarıyla verilir (FIRST CVSS). EPSS süreyi değiştirmez, önceliklendirmeye yardım eder.
 - Açıklar sürekli toplanır ve riskine göre ele alınır (NIST SSDF RV.1, RV.2): toplama ve KEV/critical triyajı günlük, öbür bulguların triyajı haftalıktır.
@@ -98,7 +98,7 @@ Karşılaştırılan: CISA BOD 22-01 (KEV), FedRAMP (RA-5(d) süreleri), PCI DSS
 3. **Sunucu işletim sistemi paketleri taranmıyor.** Paketler aylık bakım penceresinde yamanır, ama açık bulan bir tarama yok; sunucu açığı ancak duyuru okunarak fark edilir. Kapanış ayrı bir karardır, iki yol var:
    - (a) ADR-0105'e ek: sunucudaki yayın ajanı paketlerin güvenlik güncellemelerini okur ve özel operasyon deposuna yazar. Bugün ajanın izinleri buna yetmez, ve bulgular herkese açık altyapı deposuna yazılamaz.
    - (b) Yalnız güvenlik deposundan otomatik güncelleme (`unattended-upgrades`). Aylık bakım penceresi kararına dokunduğu için Yusuf'a seçenek olarak sunulur.
-4. **Triyaj ajanının ayrı bir makine kimliği yok.** Sektörde otomasyon kendi kimliğiyle (GitHub App, bot hesabı) çalışır; kimin neyi kapattığı ayrı görünür. Bizde ajan, öbür ajan işleri gibi Yusuf'un GitHub oturumuyla koşar; kapatmalar ve PR'lar onun adıyla görünür. Gerekçe: rutin onun denetimindeki makinede koşar, ayrı kimlik bir sır ve bakım yükü daha getirir. Kapanış: rutin insansız bir ortama (bulutta zamanlanmış iş) taşınırsa yazma izinli ayrı bir App kurulur.
+4. **Triyaj ajanının ayrı bir makine kimliği yok.** Sektörde otomasyon kendi kimliğiyle (GitHub App, bot hesabı) çalışır; kimin neyi kapattığı ayrı görünür. Bizde ajan, öbür ajan işleri gibi bakımcının GitHub oturumuyla koşar; kapatmalar ve PR'lar onun adıyla görünür. Gerekçe: rutin bakımcının denetimindeki makinede koşar, ayrı kimlik bir sır ve bakım yükü daha getirir. Kapanış: rutin insansız bir ortama (bulutta zamanlanmış iş) taşınırsa yazma izinli ayrı bir App kurulur.
 
 ## Considered Options
 
@@ -112,7 +112,7 @@ Karşılaştırılan: CISA BOD 22-01 (KEV), FedRAMP (RA-5(d) süreleri), PCI DSS
 
 - CISA, BOD 22-01 Reducing the Significant Risk of Known Exploited Vulnerabilities: https://www.cisa.gov/news-events/directives/bod-22-01-reducing-significant-risk-known-exploited-vulnerabilities
 - CISA, Known Exploited Vulnerabilities Catalog: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
-- FedRAMP, RFC-0030 (RA-5(d): high 30, moderate 90, low 180 gün): https://www.fedramp.gov/rfcs/0030
+- FedRAMP, RFC-0030 öneri belgesi (Rev5 RA-5(d) parametresi: high 30, moderate 90, low 180 gün): https://www.fedramp.gov/rfcs/0030
 - FedRAMP, Vulnerability Detection and Response: https://www.fedramp.gov/docs/rev5/vulnerability-detection-and-response/
 - PCI Security Standards Council, PCI DSS v4.0.1: https://blog.pcisecuritystandards.org/just-published-pci-dss-v4-0-1
 - NIST SP 800-218, Secure Software Development Framework (RV.1, RV.2): https://csrc.nist.gov/pubs/sp/800/218/final
