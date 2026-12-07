@@ -55,21 +55,43 @@ Standartlarla karşılaştırma. Uyanlar: refresh token iptali (RFC 7009), OpenI
 
 Geçiş planı "30 dakika boşta, en geç 8 saat" ve "realm'de `ssoSessionIdleTimeout` 1800" diyordu; realm'de ise 7200 ve 28800 vardı. Sektör uyum denetimi (2026-12, KM5) bu çelişkiyi sapma saydı. Karar (Yusuf, 2026-12-07):
 
-1. **Realm oturumu 30 dakika boşta kalınca ya da en geç 12 saatte biter.** `e-skylab-keycloak` realm yapılandırmasında `ssoSessionIdleTimeout` 1800 sn, `ssoSessionMaxLifespan` 43200 sn. Bu, NIST SP 800-63B'nin AAL2 süreleridir (30 dakika hareketsizlik, 12 saatte yeniden kimlik doğrulama); OWASP ASVS 4.0.3'ün 3.3.2 maddesi L2'de aynı süreleri ister. Beni hatırla aynen kalır: 7 gün boşta, en çok 30 gün.
-2. **Panel en geç 12 saatte yeniden giriş ister.**
+1. **Olağan oturum 30 dakika boşta kalınca ya da en geç 12 saatte biter.**
+   - `e-skylab-keycloak` realm yapılandırmasında `ssoSessionIdleTimeout` 1800 sn, `ssoSessionMaxLifespan` 43200 sn.
+   - Bunlar NIST SP 800-63B-3'ün AAL2 süreleridir (30 dakika hareketsizlik, 12 saatte yeniden kimlik doğrulama). OWASP ASVS 4.0.3'ün 3.3.2 maddesi L2'de aynı süreleri ister.
+   - Güncel sürüm 800-63B-4 (2025) AAL2 için en çok 24 saat ve 1 saat hareketsizlik önerir; değerlerimiz bundan sıkıdır. ASVS 5.0 (V7.3) sayı vermez, süreyi risk analizine bırakır.
+2. **Beni hatırla aynen kalır:** 7 gün boşta, en çok 30 gün. Bu oturum AAL2 süresinde değildir (aşağıda sapma 3).
+3. **Panel en geç 12 saatte yeniden giriş ister.**
    - Panelin girişi `max_age=43200` ister ve ID token'ın `auth_time`'ını denetler.
-   - `admin` istemcisinin oturumu (`client.session.max.lifespan`) 43200 sn'dir. Beni hatırla oturumunda bile panelin refresh token'ı 12 saatte ölür.
-   - İstemcinin sınırı realm'in SSO sınırını aşamaz; ikisi aynı değişiklikte değişir.
-3. **Yürürlük.** Geçiş planındaki "en geç 8 saatte biter" ve "`ssoSessionMaxLifespan` 28800" bu ekle 12 saat ve 43200 olur. Panel tarafı (`max_age` 43200) main'dedir. Keycloak tarafı sonraki Keycloak yayınıyla canlıya çıkar. Bu iki yayın arasında panel 8. saatte kendiliğinden girişe gider; döngü olmaz.
+   - `admin` istemcisinin oturumu (`client.session.max.lifespan`) 43200 sn'dir. Beni hatırla oturumunda bile panelin refresh token'ı, panelin istemci oturumu başladıktan 12 saat sonra ölür.
+   - Keycloak istemci sınırının realm'in SSO sınırını aşmasını reddeder; beni hatırla açıkken sınır beni hatırla süresidir (30 gün). İstemci sınırını realm'in SSO sınırına eşit tutmak bizim tercihimizdir; ikisi aynı değişiklikte değişir.
+4. **Yürürlük.**
+   - Geçiş planındaki "en geç 8 saatte biter" ve "`ssoSessionMaxLifespan` 28800" bu ekle 12 saat ve 43200 olur.
+   - Panel tarafı (`max_age` 43200) main'dedir. Keycloak tarafı sonraki Keycloak yayınıyla canlıya çıkar.
+   - İki yayın arasında panel 8. saatte kendiliğinden girişe gider; döngü olmaz.
 
-**Sapmalar.** İkisinin de sahibi panel ekibidir.
+**Sapmalar.**
 1. **Arka plan istekleri boşta süreyi yeniler.**
-   - Panel açık sekmede 5 dakikada bir okur; Kapı ekranı 5 saniyede bir sorgular. Bu istekler token'ı yeniler. Keycloak her yenilemede SSO oturumunun boşta sayacını sıfırlar. Açık kalan bir panel sekmesi, kimse kullanmasa da oturumu 12 saate kadar canlı tutar.
+   - Bazı ekranlar kullanıcı bir şey yapmadan token yeniler:
+     - Panel görünür sekmede 5 dakikada bir okur.
+     - Kapı ekranı, toplantının canlı görünümü ve harita bölgeleri 5 saniyede bir sorgular.
+     - SkyNotify'ın rol eşitlemesi görünür sekmede 5 dakikada bir yeniler.
+   - Keycloak her yenilemede SSO oturumunun boşta sayacını sıfırlar. Sayaç ortak SSO oturumundadır. Görünür bir panel sekmesi, kimse kullanmasa da, o tarayıcıdaki bütün SKY LAB uygulamalarının oturumunu 12 saate kadar parolasız açık tutar.
    - Sektörde boşta süre kullanıcının etkinliğiyle ölçülür, otomatik isteklerle değil (OWASP Session Management Cheat Sheet). Microsoft 365'in boşta oturum çıkışı da tarayıcıdaki kullanıcı etkinliğine bakar.
-   - Kapanış: panelin sunucu oturumu (geçiş planının son adımı) son kullanıcı etkinliğini tutar. 30 dakika etkinlik yoksa arka plan isteği için token yenilemez ve oturumu bitirir. Etkinlik boyunca açık kalan Kapı ekranının bu kurala nasıl gireceği o adımda kararlaştırılır.
-2. **Beni hatırla oturumunda panelin boşta süresi 7 gündür.**
-   - AAL2'nin 30 dakikası beni hatırla oturumunda tutmaz; 12 saatlik üst sınır tutar.
-   - Sektörde yönetim arayüzlerinde kalıcı oturum kapatılır. Microsoft Entra'da Koşullu Erişim'in oturum denetimleri (oturum açma sıklığı, kalıcı olmayan tarayıcı oturumu) bunu yöneticiler için yapar.
-   - Kapanış: sapma 1'in etkinlik sayacı beni hatırla oturumunda da 30 dakikayı uygular.
+   - Kapanış: panelin sunucu oturumu (geçiş planının son adımı) son kullanıcı etkinliğini tutar. 30 dakika etkinlik yoksa arka plan isteği için token yenilemez ve oturumu bitirir. SkyNotify'ın arayüzü aynı kuralı uygular. Etkinlik boyunca açık kalan Kapı ekranının bu kurala nasıl gireceği o adımda kararlaştırılır.
+   - Sahipleri: panel ekibi ve SkyNotify.
+2. **Boşta süre dolunca yeniden giriş sessiz olabilir.**
+   - Panel kendi oturumunu bitirip `/login`'e gitse de Keycloak SSO oturumu yaşıyorsa `max_age=43200` ile parola sormadan giriş yapar. SSO oturumu beni hatırla oturumu olabilir ya da başka bir sekme onu canlı tutuyor olabilir.
+   - Kapanış: boşta süre dolduktan sonraki giriş `prompt=login` gönderir (ya da `max_age`'i son etkinlikten beri geçen saniyeyle). Sahibi panel ekibi.
+3. **Beni hatırla oturumu AAL2 süresinde değildir.**
+   - 7 gün boşta ve 30 gün üst sınır AAL1 düzeyidir: NIST AAL1 30 gün, ASVS 3.3.2 L1 30 gün.
+   - Panelde 12 saatlik üst sınır beni hatırla oturumunda da tutar; 30 dakikalık boşta süre tutmaz (sapma 1'in etkinlik sayacı kapatır).
+   - Microsoft'ta karşılığı "Oturum açık kalsın?" (KMSI) ve kalıcı tarayıcı oturumudur. Entra'da yöneticiler için Koşullu Erişim'in oturum denetimleri (oturum açma sıklığı, kalıcı olmayan tarayıcı oturumu) bunu kapatır.
+   - Bilinçli tercih: üyelerin çoğu yalnız YTÜ ile girer ve her girişte kalıcı oturumu kendisi seçer.
 
-Kaynaklar: NIST SP 800-63B, Authenticator Assurance Level 2 (https://pages.nist.gov/800-63-3/sp800-63b.html#aal2reauth) · OWASP ASVS 4.0.3, V3.3 Session Termination (https://github.com/OWASP/ASVS/tree/v4.0.3) · OWASP Session Management Cheat Sheet, Session Expiration (https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) · Microsoft 365, Idle session timeout (https://learn.microsoft.com/en-us/microsoft-365/admin/manage/idle-session-timeout-web-apps) · Microsoft Entra, Conditional Access adaptive session lifetime (https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-session-lifetime).
+Kaynaklar:
+- NIST SP 800-63B-3, AAL2 yeniden kimlik doğrulama: https://pages.nist.gov/800-63-3/sp800-63b.html#aal2reauth
+- NIST SP 800-63B-4: https://pages.nist.gov/800-63-4/sp800-63b.html
+- OWASP ASVS 4.0.3, V3.3 Session Termination: https://github.com/OWASP/ASVS/tree/v4.0.3
+- OWASP Session Management Cheat Sheet, Session Expiration: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+- Microsoft 365, Idle session timeout: https://learn.microsoft.com/en-us/microsoft-365/admin/manage/idle-session-timeout-web-apps
+- Microsoft Entra, Conditional Access session lifetime: https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-session-lifetime
