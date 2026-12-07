@@ -7,7 +7,7 @@ After a restore, deletions are applied again.
 We decided (Yusuf, 2026-09-26): **no new record is kept. A restore replays erasure by reading the addresses from the matching core and Keycloak backups.**
 - After service X is restored to time T, core lists the requests completed after T.
 - For each request, it loads the newest core backup taken before that request's `anonymize_core` step, and the newest Keycloak backup taken before its `delete_identity` step. Each goes into a temporary Postgres with no network.
-- It reads the person's addresses into memory only and re-sends the normal Erasure command. Endpoints and contract are unchanged.
+- It reads the person's addresses into memory only and re-sends the normal Erasure command. Endpoints and contract are unchanged. *(Since ADR-0106, for a service on the event path the addresses go through a pipe into the restored service's own replay command; no new record still holds.)*
 - The temporary databases are destroyed. The replay is recorded without personal data, like any erasure (ADR-0051).
 
 Rejected:
