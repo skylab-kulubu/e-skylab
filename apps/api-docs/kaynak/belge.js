@@ -132,7 +132,7 @@
     h.id = 'sl-giris-baslik'; h.textContent = 'Kimlik doğrulama';
     var p1 = document.createElement('p');
     p1.textContent = 'Kişi uçları Keycloak erişim token’ıyla çağrılır: OAuth 2.0 authorization code + PKCE (S256). ' +
-      '“Dene” ile alınan token, giriş yapan kişinin kendi core ve SkyNotify yetkilerini taşır.';
+      'Bu sayfada “Giriş yap” ile alınan token, giriş yapan kişinin kendi core ve SkyNotify yetkilerini taşır.';
     var p2 = document.createElement('p');
     p2.textContent = '“Uygulama izni” işaretli uçlar yalnız servis hesabının token’ıyla (client credentials) çalışır; kişinin token’ı 403 alır.';
     var p3 = document.createElement('p');
