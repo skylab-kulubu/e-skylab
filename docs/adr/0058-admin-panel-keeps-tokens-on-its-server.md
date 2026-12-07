@@ -86,7 +86,7 @@ Geçiş planı "30 dakika boşta, en geç 8 saat" ve "realm'de `ssoSessionIdleTi
    - 7 gün boşta ve 30 gün üst sınır AAL1 düzeyidir: NIST AAL1 30 gün, ASVS 3.3.2 L1 30 gün.
    - Panelde 12 saatlik üst sınır beni hatırla oturumunda da tutar; 30 dakikalık boşta süre tutmaz (sapma 1'in etkinlik sayacı kapatır).
    - Microsoft'ta karşılığı "Oturum açık kalsın?" (KMSI) ve kalıcı tarayıcı oturumudur. Entra'da yöneticiler için Koşullu Erişim'in oturum denetimleri (oturum açma sıklığı, kalıcı olmayan tarayıcı oturumu) bunu kapatır.
-   - Bilinçli tercih: üyelerin çoğu yalnız YTÜ ile girer ve her girişte kalıcı oturumu kendisi seçer.
+   - Beni hatırla süreleri bu kararla bilerek aynen kalır; kalıcı oturumu kişi her girişte kendisi seçer (YTÜ girişinde "oturum açık kalsın" sorusu).
 
 Kaynaklar:
 - NIST SP 800-63B-3, AAL2 yeniden kimlik doğrulama: https://pages.nist.gov/800-63-3/sp800-63b.html#aal2reauth
