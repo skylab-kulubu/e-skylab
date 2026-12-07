@@ -22,6 +22,8 @@ on:
   workflow_call:
 
 # İzinler yalnız iş düzeyinde: çağıran, işlerin istediğinden fazlasını vermek zorunda kalmaz.
+permissions: {}
+
 jobs:
   baslik:
     runs-on: ubuntu-24.04

@@ -3,6 +3,8 @@
 # The AsyncAPI checker (tools/asyncapi) is canonical here: its pinned packages, monthly, in one
 # grouped PR. The products' copies (e-skylab-keycloak tests/asyncapi, core-backend scripts/asyncapi)
 # are updated with it, byte for byte; events.yml's nightly run checks that.
+# Major updates of images and actions come in their own grouped pull request,
+# apart from the minor and patch updates, so a major jump is never merged by accident.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -24,6 +26,14 @@ updates:
       actions:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      actions-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
     commit-message:
       prefix: "ci"
   # API belge sayfası (apps/api-docs): Scalar, yazı tipleri ve test araçları; aylık, tek PR.
