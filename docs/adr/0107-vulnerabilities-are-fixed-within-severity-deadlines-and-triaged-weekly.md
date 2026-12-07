@@ -75,7 +75,7 @@ Sektör uyum denetimi (2026-12, G20) bunu sapma saydı. Karar (Yusuf, 2026-12-07
 
 - Özel operasyon deposuna toplayıcı iş akışı ve betiği girer. GitHub App'i kuruluş sahibi oluşturur ve ürün depolarına kurar.
 - Kuruluşun güvenlik yapılandırmasının açılması (bağımlılık grafiği, Dependabot uyarıları ve güvenlik güncellemeleri, CodeQL) toplayıcının ön şartıdır. Açılınca birikmiş uyarılar ilk triyajlarda bu sürelerle işlenir.
-- ADR-0103'ün imaj taraması eki aynen geçerlidir: Trivy SARIF'i code scanning'e yükler, toplayıcı onu oradan okur. Eki zaten varsayılan olarak sabit etiketleri (`production`, `latest`) tarar. Commit'e özgü bir etiketle (`sha-<7>`) tarayan çağrı bu varsayılana döner ve eski `sha-<7>` kategorileri silinir: her derleme yeni bir kategori açar, eski kategorideki uyarılar hiç "düzeldi" olmaz ve sayıları şişirir.
+- ADR-0103'ün imaj taraması eki aynen geçerlidir: Trivy SARIF'i code scanning'e yükler, toplayıcı onu oradan okur. Eki zaten varsayılan olarak sabit etiketleri (`production`, `latest`) tarar. Commit'e özgü bir etiketle (`sha-<7>`) tarayan çağrı sabit bir etikete (ör. `main`) ya da varsayılana döner ve eski `sha-<7>` kategorileri silinir: her derleme yeni bir kategori açar, eski kategorideki uyarılar hiç "düzeldi" olmaz ve sayıları şişirir.
 - ADR-0105'in hattı açık gideren yayınları da taşır. Giderme süresi yayın sırasında öncelik sebebidir; onay yine Yusuf'undur.
 
 ## Endüstri uygulamasıyla karşılaştırma
