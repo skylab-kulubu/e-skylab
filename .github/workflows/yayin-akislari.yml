@@ -81,7 +81,7 @@ jobs:
 
   deneme:
     # Çağırana verilen izinler ürünlerinkiyle aynı: deneme kipinde basılmasa da iç içe işlerin
-    # (birlestir: attestation) istediği izinler koşu açılırken denetlenir.
+    # (kanit: attestation) istediği izinler koşu açılırken denetlenir.
     permissions:
       contents: read
       actions: read

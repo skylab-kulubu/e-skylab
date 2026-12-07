@@ -526,8 +526,9 @@ jobs:
             [[ $COMMIT =~ ^[0-9a-f]{40}$ ]] || { echo "beklenmeyen kaynak commit: $COMMIT" >&2; exit 1; }
             ek=(--source-digest "$COMMIT")
           fi
-          # Ağ hatasına üç deneme; doğrulama hatası da üç denemeden sonra işi düşürür.
-          for i in 1 2 3; do
+          # Ağ hatası ve main koşusunun kanit işi henüz bitmemişse diye altı deneme (~2,5 dk); doğrulama
+          # hatası da altı denemeden sonra işi düşürür.
+          for i in 1 2 3 4 5 6; do
             if gh attestation verify "oci://$IMAJ@$OZET" \
               --repo "$GITHUB_REPOSITORY" \
               --source-ref refs/heads/main \
@@ -538,7 +539,7 @@ jobs:
               echo "Kanıt doğrulandı: $IMAJ@$OZET (kaynak $GITHUB_REPOSITORY refs/heads/main${COMMIT:+ $COMMIT}, imzalayan $IMZALAYAN)" >>"$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            if (( i < 3 )); then sleep 10; fi
+            if (( i < 6 )); then sleep 30; fi
           done
           echo "$KAYNAK ($OZET) için kaynağı $GITHUB_REPOSITORY main${COMMIT:+ $COMMIT}, imzalayanı $IMZALAYAN olan geçerli bir attestation yok: terfi durdu, derlenmez." >&2
           exit 1
@@ -670,8 +671,9 @@ jobs:
           category: trivy-${{ needs.hazirlik.outputs.kisa_ad }}
 
   kanca:
-    needs: [hazirlik, birlestir, terfi]
-    if: ${{ always() && needs.hazirlik.outputs.ortam == 'production' && (needs.birlestir.result == 'success' || needs.terfi.result == 'success') }}
+    needs: [hazirlik, birlestir, kanit, terfi]
+    # Hotfix derlemesinde kanıt da basılmış olmalı.
+    if: ${{ always() && needs.hazirlik.outputs.ortam == 'production' && ((needs.birlestir.result == 'success' && needs.kanit.result == 'success') || needs.terfi.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
