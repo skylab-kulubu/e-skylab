@@ -16,6 +16,8 @@ _Güncelleme (2026-12-04): core üyelik değişikliklerini `core.events`'te yay�
 
 _Güncelleme (2026-12-04): Keycloak olayları da karar 6'nın kalıbıyla gider: Keycloak'ın veritabanında giden kutusu, publisher confirms, `mandatory`; sapma 4 kapandı. Önceki eklerdeki "Keycloak olayları giden kutusuz ve confirms'süz" cümleleri bu tarihten önceki hâli anlatır. Ayrıntı en alttaki ekte._
 
+_Güncelleme (2026-12-07): Erasure command artık RabbitMQ'dan gider (ADR-0106): karar 2'nin listesinden çıkar, sapma 9 bu komut için kapanır. Karar 13 ve 14 istisna değildir; rıza yazımının ve kitle okumanın eşzamanlı olmasının sektördeki gerekçesi yazıldı, sapma 12 kapandı. Ayrıntı en alttaki ekte._
+
 Bugün servisler arasında tek kalıp, OAuth client credentials'lı HTTP. Forms her cevabı kendi giden kutusundan core'a `POST /v1/forms/{formId}/responses` ile bildiriyor ve core'un yanıt koduna göre yeniden deniyor. Yani Forms core'un bilet alanını biliyor. Fatih'in ilkesi bunun tersi: core orkestratör ve ana mikroservis; Forms ve öteki servisler core'u bilmez, core onları bilir. Yakın istekler de aynı yöne itiyor:
 - geri bildirim formu, form kapanınca core'un haberdar olmasını istiyor (ADR-0069);
 - e-postayla kayıt core'a haber vermiyor, core 5 dakikalık eşitlemeyle yakalıyor (core-backend #270);
@@ -26,12 +28,12 @@ RabbitMQ Java döneminde vardı (`super-skylab-rabbitmq`). Tek tüketicisi Java'
 Karar (Yusuf, 2026-10-20: RabbitMQ kurulur; Fatih'in ilkesiyle core orkestratördür. Karar 9 orkestratörün, 2026-10-20. Karar 10–16 Yusuf'un, 2026-10-21: ilk sürümdeki açık sorular kapandı, her biri önerilen seçenekle):
 
 1. **Servisler arası olaylar RabbitMQ'dan geçer.** Olay "şu oldu" der ve cevap beklemez. Yayıncı tüketiciyi bilmez. Her yayıncının kendi topic exchange'i var (`forms.events`, `keycloak.events`; sonra `core.events`, `skymail.events`). Routing key olay türüdür (`forms.response.created`).
-2. **Komutlar HTTP kalır.** Sonucunu bekleyen istekler olay değildir: Erasure command (ADR-0051), posta ve bildirim gönderimi (ADR-0045, ADR-0070), Forms'ta Okuyucu kaldırma. core bunları çağırmaya devam eder.
+2. **Komutlar HTTP kalır.** Sonucunu bekleyen istekler olay değildir: ~~Erasure command (ADR-0051)~~ (2026-12-07'den beri RabbitMQ'dan gider, ADR-0106), posta ve bildirim gönderimi (ADR-0045, ADR-0070), Forms'ta Okuyucu kaldırma. core bunları çağırmaya devam eder.
 3. **core orkestratördür; alan servisleri core'u bilmez.**
    - Kural alan servisleri içindir: Forms, SkyMail, inscribed. Bunlar core'un alan uçlarını, rollerini ve yanıt kodlarını bilmez.
    - core'un istemcileri kuralın dışındadır: ön yüzler ve BFF'ler (Account center, admin paneli, sky-app, siteler) ile etkinlik uygulamaları (Place, Guessr).
-   - Ortak platform hizmetleri istisnadır: kullanıcı okuma, media, kısa link, hesap erişim kapısı.
-   - core'un sahip olduğu iki ortak kayıt istisnadır (karar 13 ve 14): Davet onayı yazımı (ADR-0062) ve kitle okuma (ADR-0067, ADR-0070).
+   - Ortak platform hizmetleri istisnadır: kullanıcı okuma, media, kısa link, hesap erişim kapısı. *(2026-12-07'den beri silme olayının claim check'i de: `GET /v1/account-erasures/{request_id}`, ADR-0106.)*
+   - core'un sahip olduğu iki ortak kayda alan servisleri eşzamanlı çağrıyla gelir (karar 13 ve 14; gerekçe 2026-12-07 ekinde): Davet onayı yazımı (ADR-0062) ve kitle okuma (ADR-0067, ADR-0070).
 4. **Kurulum.**
    - Her ortamda (production, sandbox) ayrı, tek düğüm RabbitMQ 4.x (karar 10).
    - Dokploy uygulaması, digest'li imaj, kalıcı volume, bellek sınırı.
@@ -67,8 +69,8 @@ Karar (Yusuf, 2026-10-20: RabbitMQ kurulur; Fatih'in ilkesiyle core orkestratör
 10. **Ortam başına ayrı örnek** (Yusuf, 2026-10-21). Production ve sandbox'ın kendi RabbitMQ'su var, tek örnekte iki vhost yok. ADR-0061'in ortam ayrımına uyar. RabbitMQ'nun bellek ve disk alarmı düğümün bütün yayıncılarını durdurduğu için bir ortam ötekini durdurmaz.
 11. **Misafirin adı ve e-postası olayda yok** (Yusuf, 2026-10-21). core misafir biletini yazarken bunları Forms'un tek cevap iç ucundan okur: ince olay, "claim check" kalıbı. Kişisel veri olay akışına, kuyruk ve DLQ kopyalarına girmez.
 12. **Eski `super-skylab-rabbitmq` hemen silinir** (Yusuf, 2026-10-21). Yeni sandbox beklenmez, kurulum temiz yapılır. Silme salt okur envanterden (kimlik ve volume adı) sonra, konteyner ve volume adıyla yapılır. Genel `prune` yok.
-13. **Davet onayı yazımı istisna kalır** (Yusuf, 2026-10-21). Forms, Place ve Guessr rızayı core'un kaydına `POST /v1/consents` ile eşzamanlı yazar (ADR-0062). core rıza merkezidir. Rıza kaydının tek kaynağı merkez olduğu için yazım eşzamanlıdır. Rızadan doğan olayları gerekirse merkez yayımlar.
-14. **Kitle okuma istisna kalır** (Yusuf, 2026-10-21). SkyMail kitleyi ve kişi başına izinli kanalları gönderim anında core'dan okur (ADR-0067, ADR-0070). Kopya tutulmaz, liste her zaman günceldir.
+13. **Davet onayı eşzamanlı yazılır** (Yusuf, 2026-10-21; gerekçe 2026-12-07 ekinde). Forms, Place ve Guessr rızayı core'un kaydına `POST /v1/consents` ile eşzamanlı yazar (ADR-0062). core rıza merkezidir. Rıza kaydının tek kaynağı merkez olduğu için yazım eşzamanlıdır. Rızadan doğan olayları gerekirse merkez yayımlar.
+14. **Kitle gönderim anında okunur** (Yusuf, 2026-10-21; gerekçe 2026-12-07 ekinde). SkyMail kitleyi ve kişi başına izinli kanalları gönderim anında core'dan okur (ADR-0067, ADR-0070). Kopya tutulmaz, liste her zaman günceldir.
 15. **ADR-0066 eki karar 10'daki 409 `registration_closed` adımı düşer** (Yusuf, 2026-10-21). Forms core'a sormaz ve core'un yanıt kodunu tanımaz. Cevap olayını yayımlar, karar core'undur.
 16. **Kapalı başvuruya gelen Forms cevabı `submittedAt`'e göre ayrılır** (Yusuf, 2026-10-21).
     - Cevap kapanıştan **önce** gönderilmişse bilet yazılır, onayı kapanıştan sonra gelse bile.
@@ -78,7 +80,7 @@ Karar (Yusuf, 2026-10-20: RabbitMQ kurulur; Fatih'in ilkesiyle core orkestratör
 
 ## Consequences
 
-- **ADR-0051'in "message broker" reddinin dayanağı**, ADR-0071'in broker'ı production'da çalışmaya başlayınca geçerliliğini yitirir. Kararın kendisi değişmez: silme bir komuttur, her servisin onayını bekler, adresleri yalnız çağrı süresince taşır. Bu yüzden HTTP kalır. Aynısı ADR-0045'in RabbitMQ'lu posta reddi için geçerli: posta gönderimi bir komut olarak SkyMail'e HTTP ile gider.
+- **ADR-0051'in "message broker" reddinin dayanağı**, ADR-0071'in broker'ı production'da çalışmaya başlayınca geçerliliğini yitirir. Kararın kendisi değişmez: silme bir komuttur, her servisin onayını bekler, adresleri yalnız çağrı süresince taşır. Bu yüzden HTTP kalır. *(2026-12-07'den beri geçerli değil: Erasure command RabbitMQ'dan olay olarak gider, onaylar cevap olaylarıdır, adresler claim check'le okunur; ADR-0106.)* Aynısı ADR-0045'in RabbitMQ'lu posta reddi için geçerli: posta gönderimi bir komut olarak SkyMail'e HTTP ile gider.
 - **ADR-0008:** Keycloak olayı kimlik verisi taşımaz. Yalnız core-backend #270'in periyodik turunu uyandırır, veri yine Keycloak'tan okunur. Kimlik eşitlemesi RabbitMQ'ya dayanmaz.
 - **ADR-0069:** Forms'un cevap bildirimi (davet kodu dahil) ve "form kapandı" haberi olayla gelir: `forms.response.created` (gizli alanlar) ve `forms.form.updated`.
 - **ADR-0066 eki karar 10** karar 15 ve 16 ile değişir: 409 adımı düşer, kapalı başvuruya gelen cevap `submittedAt`'e göre ayrılır. ADR-0066'ya 2026-10-21 eki yazıldı, CONTEXT Registration closure buna göre düzeltildi.
@@ -129,10 +131,10 @@ Karar (Yusuf, 2026-10-20: RabbitMQ kurulur; Fatih'in ilkesiyle core orkestratör
 6. **Broker tarafında tekrar eleme yok** (Service Bus'ta var). Tekrar eleme tüketicide.
 7. **Topolojiyi ops kurar, kütüphaneler kurmaz.** Servis kullanıcılarına configure izni verilmez.
 8. **Giden kutusu 7 gün sonra vazgeçer** (Forms'un bugünkü davranışı). Kalıpta aktarıcı başarıya kadar dener. Arayı günlük çekme kapatır.
-9. **Komutlar broker'dan geçmez.** Microsoft rehberi zamansal bağımlılığı azaltmak için asenkron komut mesajlarını da önerir. Bizde komutun sonucu bekleniyor, silme komutundaki adres kalıcı bir kopyaya (kuyruk, DLQ) yazılmamalı (ADR-0051).
+9. **Komutlar broker'dan geçmez.** Microsoft rehberi zamansal bağımlılığı azaltmak için asenkron komut mesajlarını da önerir. Bizde komutun sonucu bekleniyor, silme komutundaki adres kalıcı bir kopyaya (kuyruk, DLQ) yazılmamalı (ADR-0051). *Daraldı (Yusuf, 2026-12-07): Erasure command broker'dan gider (ADR-0106); sapma posta ve bildirim gönderimi ile Okuyucu kaldırma için sürer.*
 10. **Şema kaydı ve AsyncAPI kataloğu yok.** Sözleşme bu ADR'da, SPEC'te ve kodda. Makinece okunur katalog sonraki adım.
 11. **Tek broker örneği tek arıza noktası.** Kesintide yayın giden kutusunda bekler (2026-12-04'ten beri Keycloak'ınki de), tüketiciler yeniden bağlanır.
-12. **İki alan servisi çağrısı core'a gider** (karar 13 ve 14): Forms'un rıza yazımı ve SkyMail'in kitle okuması. Saf olay mimarisinde ikisi de olayla yapılırdı (rıza olayı, kitlenin olayla beslenen kopyası). Rızada kaydın tek kaynakta hemen yazılması, kitlede güncellik için eşzamanlı çağrı seçildi.
+12. ~~**İki alan servisi çağrısı core'a gider** (karar 13 ve 14): Forms'un rıza yazımı ve SkyMail'in kitle okuması. Saf olay mimarisinde ikisi de olayla yapılırdı (rıza olayı, kitlenin olayla beslenen kopyası). Rızada kaydın tek kaynakta hemen yazılması, kitlede güncellik için eşzamanlı çağrı seçildi.~~ *Kapandı (Yusuf, 2026-12-07): eşzamanlı çağrı bu iki iş için sektörün önerdiği yoldur; bkz. 2026-12-07 eki.*
 
 ## Considered Options
 
@@ -158,7 +160,7 @@ ADR-0075 karar 3'ü alan servislerinin birbirine de uygular: Forms SkyMail'i, Sk
 
 - **Olay listesi genişler.** `forms.response.status_changed` `nextFormId`, `returnedQuestionCount` ve `reviewedAt` alanlarını da taşır. İki yeni tür gelir: `forms.workflow_run.reopened` ve `forms.attempt.updated`. Karar 5 aynen geçerlidir: olaylarda yalnız kimlik ve karar alanları vardır.
 - **İç okuma uçları genişler.** Aynı dar rolle uçlar şunları da verir: formun başlığı, yanıtın cevapları, `reviewNote`, `guestCopyEligible`, akış koşusunun yeniden açılma notu, gecikmiş değerlendirmeler ve gönderenin rolüyle yanıtlayanlar (karar 11'deki claim check).
-- **Kitle okuma istisnası (karar 14)** form yanıtlayanlarını da kapsar. SkyMail kitleyi core'dan okur, core yanıtlayanları Forms'tan okur.
+- **Kitle okuma (karar 14)** form yanıtlayanlarını da kapsar. SkyMail kitleyi core'dan okur, core yanıtlayanları Forms'tan okur.
 
 ## Ek (2026-10-26): Keycloak grup silme olayı, zarfa `traceparent`; SkyMail bastırması olay olmaz
 
@@ -287,7 +289,7 @@ Kaynaklar: RabbitMQ dead lettering https://www.rabbitmq.com/docs/dlx · RabbitMQ
 
 Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sektörle tam uyumlu olur; zorunlu olmayan sapma kalmaz. SkyMail kulüpten ve YK'dan çıkışı bugün core'u yoklayarak öğreniyor (ADR-0100 ek k.8). Sektörde bu bir değişiklik bildirimidir, periyodik uzlaştırma yalnız güvenlik ağıdır. Üyeliği core yönetir (karar 3), bu yüzden değişikliği de core yayımlar. Karar 1–16 ve önceki ekler aynen geçerlidir; karar 1'deki `core.events` bu ekle açılır.
 
-1. **Exchange.** `core.events`, topic ve durable; routing key olay türünün `com.yildizskylab.` öneksiz hâlidir (`core.member.joined`). Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar (yazma izni `^core\.(events|retry)$`); başka bir yayıncının exchange'ine yazamaz. Okuma izni yalnız tükettiği iki kuyruktur (`^core\.(forms|keycloak)$`, ops `users.json` ile aynı); configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
+1. **Exchange.** `core.events`, topic ve durable; routing key olay türünün `com.yildizskylab.` öneksiz hâlidir (`core.member.joined`). Exchange'i ops kurar (karar 4 ve 7). core'un RabbitMQ kullanıcısı `core.events`'e yalnız `core.` önekli anahtarla yazar (yazma izni `^core\.(events|retry)$`); başka bir yayıncının exchange'ine yazamaz. Okuma izni yalnız tükettiği iki kuyruktur (`^core\.(forms|keycloak)$`, ops `users.json` ile aynı; ADR-0106 ile üçüncüsü `core.erasure`); configure yoktur. Alternate exchange `events` policy'siyle `unrouted`'dır.
 2. **Olay türleri (şema sürümü 1).**
 
    | Tür | Ne zaman |
@@ -301,7 +303,7 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
    | `core.account.enabled` | core'un kapalı kaydettiği hesap yeniden açıldı. |
 
    - Member ve YK, core'un üye okuma ucunun (`POST /v1/members/resolve`, ADR-0100 eki 2026-12-03) tanımıdır. YK, Privileged köklerinden son parçası `YK` olanlardır.
-   - Silme sürerken kişi için `core.member.*` ve `core.yk.*` yayımlanmaz. Silme bitince de olay yoktur: servislere giden yol Erasure command'dır (ADR-0051).
+   - Silme sürerken kişi için `core.member.*` ve `core.yk.*` yayımlanmaz. Silme bitince de olay yoktur: servislere giden yol Erasure command'dır (ADR-0051; 2026-12-07'den beri o da `core.events`'te `core.account.erasure_requested` olayıdır, ADR-0106).
    - **Hesabın kapanıp açılması (2026-12-04, sonradan eklendi).** Kalıp Microsoft Entra'nın sürekli erişim değerlendirmesidir (CAE): kaynak "kullanıcı devre dışı" kritik olayını hemen yayımlar, kaynak sunucu token ömrünü beklemeden reddeder; periyodik karşılaştırma güvenlik ağıdır. Servisler token'ı yerelde doğruladığı için kapatılan hesap, elindeki access token süresi dolana dek (en çok 300 sn) geçerdi.
      - Yalnız core'un kaydettiği kişi için (karar 6'daki satır): ilişkisi olmayan hesap için olay yok. Satırı olmayan kişi "açık" sayılır; kapalı hesapla ilk kez kaydedilen kişi `core.member.joined` ile birlikte `core.account.disabled` alır.
      - `core.account.disabled` yalnız satırı kalan kişiye gider: hesabı kapatılırken bütün ilişkilerini bırakan kişi yalnız `core.member.left` / `core.yk.left` alır. `core.account.enabled`, kapalı kaydedilmiş hesap açılınca her zaman gider, kişi aynı anda ilişkisini bıraksa da.
@@ -314,7 +316,7 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
      - Olay ipucudur (madde 4): tüketici core'a sorar, karar o anki cevaptır; sıra önemsizdir.
    - Yeni tür eklemek ya da bir türün anlamını değiştirmek bu ADR'a ek ister. Alan eklemek şema sürümünü değiştirmez, alan çıkarmak ya da anlamını değiştirmek sürümü artırır.
 3. **Zarf.** Karar 5 ve CloudEvents kuralı (olay kataloğu eki, 2026-12-04) geçerlidir. CloudEvents 1.0 yapılı JSON: `source` `https://api.yildizskylab.com` (core'un sabit, mutlak URI'si; ortama göre değişmez); `type` ters DNS (`com.yildizskylab.core.member.joined`), routing key bunun öneksiz hâli; `id` giden kutusu satırının kimliği, yeniden yayımda değişmez; `time` değişikliğin kaydedildiği an, UTC; `dataschema` `tag:yildizskylab.com,2026:schema:<routing key>:1` (RFC 4151 tag URI, son sayı şema sürümü). AMQP özellikleri: `delivery-mode 2`, `content-type application/cloudevents+json`, `message-id` = `id`, `type` = CloudEvents türü, `app-id` `core`. Gövde en çok 64 KiB'dır. Olayı doğuran isteğin izi varsa `traceparent` yazılır (ek 2026-10-26). Sözleşme core'un `asyncapi.json`'unda `send` olarak durur (katalog eki).
-4. **En az veri: bildirim ve sorgu.** `data` yalnız `{"sub": "<Keycloak sub>", "version": <sayı>}`'dır. Ad, e-posta, Group yolu ve kulüp adresi olayda yoktur. Hangi ilişkinin değiştiğini türün kendisi söyler. Kişi hakkında karar veren tüketici o anki durumu core'un üye okuma ucundan sorar (`members:read`, ADR-0101). Olay bir ipucudur, karar taze okumayla verilir. Bu, Microsoft Graph'ın temel değişiklik bildiriminin kalıbıdır: bildirimde yalnız kimlik vardır, uygulama kaynağı okur.
+4. **En az veri: bildirim ve sorgu.** `data` yalnız `{"sub": "<Keycloak sub>", "version": <sayı>}`'dır (`core.account.erasure_requested`'ta `request_id` ve `sub`, sürümsüz; ADR-0106 sapma 8). Ad, e-posta, Group yolu ve kulüp adresi olayda yoktur. Hangi ilişkinin değiştiğini türün kendisi söyler. Kişi hakkında karar veren tüketici o anki durumu core'un üye okuma ucundan sorar (`members:read`, ADR-0101). Olay bir ipucudur, karar taze okumayla verilir. Bu, Microsoft Graph'ın temel değişiklik bildiriminin kalıbıdır: bildirimde yalnız kimlik vardır, uygulama kaynağı okur.
 5. **Sıra ve tekrar.**
    - Sıra garanti değildir (karar 5).
    - `version` core'un bütün kişi değişiklikleri için tek ve artan bir sayıdır. Aynı değişiklikten çıkan olaylar aynı sürümü taşır.
@@ -334,10 +336,10 @@ Karar (Yusuf, 2026-12-04; RabbitMQ uyum denetimi S3). RabbitMQ kullanımı sekt�
    - Anahtar `EVENTS_PUBLISH_ENABLED` varsayılanla kapalıdır; açılması exchange ve izin kurulduktan sonradır.
 8. **SkyMail tüketicisi** (ADR-0100 eki 2026-12-04).
    - `skymail.core` quorum kuyruğu `core.member.*`, `core.yk.*` ve `core.account.*`'a bağlıdır. Kendi DLQ'su ve core'un tüketicileriyle aynı gecikmeli yeniden deneme kalıbı vardır (sapma 5'i kapatan ek).
-   - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
+   - SkyMail'in RabbitMQ kullanıcısı (`skymail_a`, `skymail_b`; ADR-0050 gibi gece döner) yalnız kendi kuyruğunu adıyla okur (`^skymail\.core$`; DLQ ve bekleme kuyrukları dışarıda). Yalnız kendi bekleme exchange'ine (`skymail.retry`, yeniden deneme kopyaları) yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7). *(ADR-0106 ile `skymail.events`'e yalnız `skymail.account.erasure_completed` yazar.)*
    - Elle ack verilir; olayın kaydı ve adres değişikliği tek veritabanı işlemindedir, tekrarlar elenir (karar 6). SkyMail olayın kişisi için core'a sorar ve saatlik denetimin kuralını yalnız o kişiye uygular. Saatlik denetim güvenlik ağı olarak kalır.
 8a. **SkyNotify tüketicisi** (2026-12-04, sonradan eklendi; skynotify-backend#180).
-   - `skynotify.core` quorum kuyruğu yalnız `core.account.*`'a bağlıdır; kendi DLQ'su, bekleme kuyrukları ve bekleme exchange'i (`skynotify.retry`) SkyMail'inkiyle aynı kalıptadır. Kullanıcısı (`skynotify` çifti) yalnız kendi kuyruğunu okur, yalnız `skynotify.retry`'a yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7).
+   - `skynotify.core` quorum kuyruğu yalnız `core.account.*`'a bağlıdır; kendi DLQ'su, bekleme kuyrukları ve bekleme exchange'i (`skynotify.retry`) SkyMail'inkiyle aynı kalıptadır. Kullanıcısı (`skynotify` çifti) yalnız kendi kuyruğunu okur, yalnız `skynotify.retry`'a yazar, olay yayımlamaz ve hiçbir şey kuramaz (karar 7). *(ADR-0106 ile `skynotify.events`'e yalnız `skynotify.account.erasure_completed` yazar.)*
    - `core.account.erasure_started` kişiyi SkyNotify'ın `/v1` kapısında engeller: kişinin `sub`'ının SHA-256'sı `account_blocks`'a, olayın `(source, id)` kaydıyla (`consumed_events`, 30 gün) aynı işlemde yazılır; `sub`'ın kendisi saklanmaz. Silme engeli kalıcıdır. Erasure command da kişiyi engeller; hangisi önce gelirse.
    - Henüz işlemediği `core.account` türleri (`disabled`, `enabled`) ack'lenip sayılır; bağ değişmeden sonra işlenebilir.
    - Kapı ortak Redis'ten kendi kaydına bayrakla geçer (`ACCOUNT_ACCESS_GATE_SOURCE` `redis` → `compare` → `postgres`). Silme komutunda kayıt yoksa SkyNotify core'a sorar (`members:read`, SkyMail gibi; madde 4).
@@ -414,3 +416,28 @@ Karar (Yusuf, 2026-12-04: RabbitMQ sektörle tam uyumlu olur, zorunlu olmayan sa
 - RabbitMQ, Publishers (unroutable messages, mandatory): https://www.rabbitmq.com/docs/publishers
 - Keycloak Server Developer Guide, JPA entity providers: https://www.keycloak.org/docs/latest/server_development/#_extensions_jpa
 - PostgreSQL, SELECT … FOR UPDATE SKIP LOCKED: https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE
+
+## Ek (2026-12-07): Hesap silme broker'dan gider; rıza yazımı ve kitle okuma eşzamanlıdır ve bu istisna değildir
+
+Karar (Yusuf, 2026-12-07; sektör uyum denetimi M8 ve M9; RabbitMQ sektörle tam uyumlu kullanılır, istisna da sapmadır). Karar 1–16 ve önceki ekler, aşağıda değişenler dışında aynen geçerlidir.
+
+1. **Karar 2 değişir: Erasure command HTTP değildir.** core silme zamanı gelince `core.account.erasure_requested` olayını `core_event_outbox`'tan `core.events`'e yayımlar. Olay yalnız `request_id` ve `sub` taşır; adresi gereken servis adresleri core'dan claim check'le okur. Her servis kendi verisini siler ve kendi exchange'inde `<servis>.account.erasure_completed` ile bildirir; core cevapları toplar ve sagayı sürdürür. Ayrıntı, topoloji ve geçiş ADR-0106'dadır.
+2. **Sapma 9 daralır.** Silme komutu için kapanır. Karar 2'nin listesinde kalan posta ve bildirim gönderimi (`Idempotency-Key`'li HTTP, çağıranın giden kutusundan) ile Forms'ta Okuyucu kaldırma için sürer; bu ekin konusu değildir, karar bekler.
+3. **Karar 13 ve 14 istisna değil, bu iki iş için sektörün önerdiği yoldur.** Metinleri aynen geçerlidir; yalnız "istisna" adı kalkar, gerekçe şudur:
+   - **Rıza yazımı (karar 13).** Rızanın tek kaydı core'dadır. Ürün kişiye "onayın kaydedildi" demeden ve o rızaya dayanarak bir şey göndermeden önce kaydın yazıldığını bilmelidir; yani çağıran cevabı bekler. Microsoft'un mikroservis iletişim rehberi bu durumda eşzamanlı API'yi seçer: çağıran, aşağı akıştaki servisin cevabına ihtiyaç duyduğu için eşzamanlı çağırır. Rızayı bir kişi bekler: ürün ona sonucu o an söyler. Kişinin beklemediği komutun broker'dan gitmesi (ADR-0104) ile kişinin beklediği yazımın eşzamanlı olması aynı çizgidir; olayla yazılsaydı ürün kaydın yazıldığını bilmeden "kaydedildi" derdi. Rızadan doğan olayları gerekirse kaydın sahibi core yayımlar.
+   - **Kitle okuma (karar 14).** Gönderim kararı o anki üyeliğe, tercihe ve rızaya göre verilmelidir. Azure'un Materialized View deseni, olayla beslenen kopyanın kaynağın tam tutarlı kopyası olmayabileceğini ve tutarlılık öncelikliyse desenin uygun olmayabileceğini yazar; geç kalan bir olayla kopya, rızasını geri almış kişiye posta gönderebilirdi. Kitleyi gönderim anında kaynaktan okumak Microsoft Customer Insights Journeys'in de yoludur (karşılaştırma bölümü).
+   - Karar 3'teki cümle buna göre "core'un sahip olduğu iki ortak kayda alan servisleri eşzamanlı çağrıyla gelir" olarak düzeltildi.
+4. **Sapma 12 kapanır.** Saf olay mimarisinde iki iş de olayla yapılırdı; ama sektör bu iki iş için olayı ve kopyayı değil, eşzamanlı çağrıyı önerir (madde 3). Kuyruksuz eşzamanlı çağrının bedeli (core kapalıyken rıza yazılamaz, gönderim bekler) bilinçlidir: iki durumda da yanlış bir kayıt ya da yanlış bir posta yerine bekleme seçilir.
+
+**Sonuçlar:**
+- ADR-0106 yeni karardır; ADR-0051 karar 1–2 ve ADR-0053'ün tekrar yolu ona göre değişir.
+- Karar 2, karar 3'teki cümle, karar 13 ve 14'ün başlıkları, sapma 9 ve 12, Consequences'ın ADR-0051 maddesi ve core.events ekinin madde 1, 2, 4 ve SkyNotify kuyruğu maddesi yerinde işaretlendi; ADR-0104 karar 2 ve ADR-0075'in "iki istisna" cümlesi de.
+- CONTEXT: Erasure command ve Integration event tanımları düzeltildi.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:** sonucunu bekleyen istek için eşzamanlı API, tutarlılığın öncelikli olduğu sorguda kaynaktan okuma (Microsoft mikroservis iletişim rehberi, Azure Materialized View); silme için ADR-0106'nın uyanları (Saga, transactional outbox, idempotent consumer, competing consumers, claim check).
+- **Sapmalar:** sapma 9'un kalan kısmı (posta, bildirim gönderimi, Okuyucu kaldırma) bu ekin konusu değildir.
+
+**Kaynaklar:**
+- Microsoft Learn, Interservice communication in microservices (synchronous versus asynchronous messaging): https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication
+- Microsoft Learn, Materialized View pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/materialized-view

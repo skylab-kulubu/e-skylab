@@ -40,7 +40,7 @@ Karar (Yusuf, 2026-10-25):
    - **Kullanıcının beklediği, gecikmeye duyarlı platform yolları.** Keycloak'ın giriş ve doğrulama postası SkyMail'e doğrudan gider (ADR-0045). core kesintisi girişi durdurmamalı.
 3. **Alan servisleri birbirini çağırmaz.** Forms, SkyMail ve inscribed birbirinin ucunu, rolünü ve yanıt kodunu bilmez.
    - "Şu oldu" bilgisini ADR-0071'e göre olay olarak yayımlarlar.
-   - Alan servislerinin core'a yaptığı çağrılar ADR-0071 karar 3'teki platform hizmetleriyle ve karar 13–14'teki iki istisnayla sınırlıdır.
+   - Alan servislerinin core'a yaptığı çağrılar ADR-0071 karar 3'teki platform hizmetleriyle ve karar 13–14'teki iki eşzamanlı çağrıyla sınırlıdır (2026-12-07'den beri istisna sayılmaz, gerekçe ADR-0071'in 2026-12-07 ekinde).
    - **Yazılı istisna:** SkyMail haber gönderiminde içeriği inscribed'dan okur (ADR-0067). Bu, insanın SkyMail ekranındaki eylemidir ve kalır.
 4. **İletişim servisi üreticiyi bilmez.** SkyMail Bildirim türlerini ve alıcıyı bilir.
    - Türün anlamı ve değişkenleri, bildirim kararını veren tarafındır. İçerik SkyMail'de yazılır (ADR-0046, ADR-0047).
