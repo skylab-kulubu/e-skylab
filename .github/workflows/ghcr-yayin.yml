@@ -31,16 +31,17 @@ name: GHCR yayını (ortak)
 #   Var olan sha-<7> yeniden yazılmaz (iş durur). SBOM ve kaynak kanıtı
 #   (provenance mode=max) dizine girer (karar 9). latest main'de basılmaz; yalnız sürüm etiketiyle
 #   ilerler (surum-etiketi.yml, karar 5).
-#   Dizin özeti ayrıca GitHub artifact attestation alır (SLSA provenance, Sigstore imzalı; kayıt
-#   defterine de basılır). İmzalayan bu iş akışıdır, kaynak deposu çağıran üründür (ADR-0105 G24,
+#   Dizin özeti ayrıca GitHub artifact attestation alır (kanit işi; SLSA provenance, Sigstore imzalı;
+#   kayıt defterine de basılır). İmzalayan bu iş akışıdır, kaynak deposu çağıran üründür (ADR-0105 G24,
 #   ADR-0103 eki: sapma 4 kapandı). Bu yüzden çağıran id-token: write ve attestations: write verir.
 # production: ağacı main'de test edilmiş imaj yeniden derlenmez, olduğu gibi terfi eder (dizin
 #   aynı özetle kalır): production ve sha-<7>. Ağaç main'in geçmişindeyse (git) test edilmiş imaj aranır; yeşil gate ya da
 #   imaj yoksa iş açık hatayla DURUR (en çok 30 dk süren main koşusunu bekler), derlemez. Yalnız main'in hiç görmediği ağaç
 #   (gerçek hotfix) derlenir.
 #   Terfiden önce test edilmiş dizin özetinin attestation'ı `gh attestation verify` ile doğrulanır:
-#   kaynak deposu çağıran ürün, imzalayan bu iş akışı, GitHub'ın koşucusu. Tutmazsa iş durur,
-#   terfi olmaz, derlemeye de düşmez. Terfi doğrulanan özetten yapılır.
+#   kaynak deposu çağıran ürün ve main dalı (gate-kosusu'nda test edilen commit de), imzalayan bu iş
+#   akışı, GitHub'ın koşucusu. Tutmazsa iş durur, terfi olmaz, derlemeye de düşmez. Özet hazirlik'te
+#   bir kez çözülür; terfi o özetten yapılır.
 #   Test edilmiş imajı bulma yolu kaynak_bulma girdisidir:
 #     gate-kosusu   main push'unda gate_is_akisi'nin gate_isi işi aynı ağaçta yeşil ve o commit'in
 #                   sha-<7> imajı var (skynotify, skymail).
@@ -129,6 +130,8 @@ jobs:
       kip: ${{ steps.karar.outputs.kip }}
       ortam: ${{ steps.karar.outputs.ortam }}
       kaynak: ${{ steps.karar.outputs.kaynak }}
+      kaynak_ozet: ${{ steps.karar.outputs.kaynak_ozet }}
+      kaynak_commit: ${{ steps.karar.outputs.kaynak_commit }}
       etiketler: ${{ steps.karar.outputs.etiketler }}
       matris: ${{ steps.karar.outputs.matris }}
       platform_sayisi: ${{ steps.karar.outputs.platform_sayisi }}
@@ -221,7 +224,7 @@ jobs:
             done
           }
 
-          kip=derle; kaynak=''
+          kip=derle; kaynak=''; kaynak_ozet=''; kaynak_commit=''
           if [[ $DENEME == true ]]; then
             ortam=deneme
           elif [[ $GITHUB_REF == refs/heads/main && $GITHUB_EVENT_NAME == push ]]; then
@@ -259,7 +262,7 @@ jobs:
                         aday="$IMAJ:sha-${h::7}"
                         if imaj_var "$aday"; then
                           echo "$GATE_IS_AKISI koşusu $run_id bu ağacı main $h üstünde test etti; terfi: $aday"
-                          kip=terfi; kaynak=$aday
+                          kip=terfi; kaynak=$aday; kaynak_commit=$h
                           break 2
                         fi
                         bekle="$aday henüz yok"
@@ -281,6 +284,9 @@ jobs:
                 exit 1
               fi
               degismez_bos "$kaynak"
+              # Bulunan imajın özeti burada bir kez çözülür: terfi bu özetin kanıtını doğrular ve onu taşır.
+              kaynak_ozet="sha256:$(ozet "$kaynak")"
+              [[ $kaynak_ozet =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "$kaynak özeti okunamadı" >&2; exit 1; }
             fi
           else
             echo "Yalnız main ve production push'unda koşar (olay $GITHUB_EVENT_NAME, ref $GITHUB_REF)." >&2
@@ -291,6 +297,8 @@ jobs:
             echo "kip=$kip"
             echo "ortam=$ortam"
             echo "kaynak=$kaynak"
+            echo "kaynak_ozet=$kaynak_ozet"
+            echo "kaynak_commit=$kaynak_commit"
             echo "matris=$matris"
             echo "platform_sayisi=$n"
             echo "kisa_ad=$kisa_ad"
@@ -300,7 +308,7 @@ jobs:
             done
             echo "ETIKETLER_SONU"
           } >>"$GITHUB_OUTPUT"
-          echo "kip $kip, ortam $ortam${kaynak:+, kaynak $kaynak}, platformlar $PLATFORMLAR" >>"$GITHUB_STEP_SUMMARY"
+          echo "kip $kip, ortam $ortam${kaynak:+, kaynak $kaynak@$kaynak_ozet}, platformlar $PLATFORMLAR" >>"$GITHUB_STEP_SUMMARY"
 
   derle:
     name: derle (${{ matrix.platform }})
@@ -386,9 +394,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      # GitHub artifact attestation: Sigstore sertifikası için OIDC, kanıtı saklamak için attestations.
-      id-token: write
-      attestations: write
     outputs:
       digest: ${{ steps.dizin.outputs.digest }}
     steps:
@@ -450,13 +455,32 @@ jobs:
             while IFS= read -r e; do echo "- $e"; done <<<"$ETIKETLER"
           } >>"$GITHUB_STEP_SUMMARY"
 
-      # Dizin özetine (bütün platformlar tek öznede) SLSA provenance; terfi bunu doğrular (ADR-0105 G24).
-      # Başarısız olursa yalnız bu işi yeniden koşturmak yeter: aynı kaynaklardan aynı dizin özeti çıkar.
+  # Dizin özetine (bütün platformlar tek öznede) SLSA provenance; terfi bunu doğrular (ADR-0105 G24).
+  # Ayrı iş: düşerse yalnız bu iş yeniden koşturulur (birlestir'in özet çıktısı kalır; 1 günlük özet
+  # artifact'larına gerek yok).
+  kanit:
+    needs: [hazirlik, birlestir]
+    if: ${{ !inputs.deneme && needs.birlestir.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      # Sigstore sertifikası için OIDC, kanıtı saklamak için attestations.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: İmaj kanıtı (GitHub artifact attestation)
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ inputs.imaj }}
-          subject-digest: ${{ steps.dizin.outputs.digest }}
+          subject-digest: ${{ needs.birlestir.outputs.digest }}
           push-to-registry: true
           create-storage-record: false
 
@@ -481,33 +505,42 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # ADR-0105 G24: terfiden önce test edilmiş özetin kanıtı. Kaynak deposu bu ürün, imzalayan bu ortak iş
-      # akışı (reusable workflow imzalar; --repo tek başına yetmez), GitHub'ın koşucusu. Tutmazsa iş burada
-      # düşer: terfi adımı koşmaz, derlemeye de düşülmez.
+      # ADR-0105 G24: terfiden önce test edilmiş özetin kanıtı. Kaynak deposu bu ürün ve main dalı (gate-kosusu'nda
+      # ayrıca test edilen commit), imzalayan bu ortak iş akışı (reusable workflow imzalar; --repo tek başına
+      # yetmez), GitHub'ın koşucusu. Özet hazirlik'te bir kez çözüldü. Tutmazsa iş burada düşer: terfi adımı
+      # koşmaz, derlemeye de düşülmez.
       - name: Test edilmiş imajın kanıtını doğrula (attestation)
         id: kanit
         env:
           GH_TOKEN: ${{ github.token }}
           IMAJ: ${{ inputs.imaj }}
           KAYNAK: ${{ needs.hazirlik.outputs.kaynak }}
+          OZET: ${{ needs.hazirlik.outputs.kaynak_ozet }}
+          COMMIT: ${{ needs.hazirlik.outputs.kaynak_commit }}
           IMZALAYAN: skylab-kulubu/e-skylab/.github/workflows/ghcr-yayin.yml
         run: |
           set -euo pipefail
-          digest=$(docker buildx imagetools inspect --raw "$KAYNAK" | sha256sum | cut -d' ' -f1)
-          [[ $digest =~ ^[0-9a-f]{64}$ ]] || { echo "$KAYNAK özeti okunamadı" >&2; exit 1; }
+          [[ $OZET =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "hazirlik test edilmiş özeti vermedi: '$OZET'" >&2; exit 1; }
+          ek=()
+          if [[ -n $COMMIT ]]; then
+            [[ $COMMIT =~ ^[0-9a-f]{40}$ ]] || { echo "beklenmeyen kaynak commit: $COMMIT" >&2; exit 1; }
+            ek=(--source-digest "$COMMIT")
+          fi
           # Ağ hatasına üç deneme; doğrulama hatası da üç denemeden sonra işi düşürür.
           for i in 1 2 3; do
-            if gh attestation verify "oci://$IMAJ@sha256:$digest" \
+            if gh attestation verify "oci://$IMAJ@$OZET" \
               --repo "$GITHUB_REPOSITORY" \
+              --source-ref refs/heads/main \
+              ${ek[@]+"${ek[@]}"} \
               --signer-workflow "$IMZALAYAN" \
               --deny-self-hosted-runners; then
-              echo "digest=sha256:$digest" >>"$GITHUB_OUTPUT"
-              echo "Kanıt doğrulandı: $IMAJ@sha256:$digest (kaynak $GITHUB_REPOSITORY, imzalayan $IMZALAYAN)" >>"$GITHUB_STEP_SUMMARY"
+              echo "digest=$OZET" >>"$GITHUB_OUTPUT"
+              echo "Kanıt doğrulandı: $IMAJ@$OZET (kaynak $GITHUB_REPOSITORY refs/heads/main${COMMIT:+ $COMMIT}, imzalayan $IMZALAYAN)" >>"$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             if (( i < 3 )); then sleep 10; fi
           done
-          echo "$KAYNAK (sha256:$digest) için kaynağı $GITHUB_REPOSITORY, imzalayanı $IMZALAYAN olan geçerli bir attestation yok: terfi durdu, derlenmez." >&2
+          echo "$KAYNAK ($OZET) için kaynağı $GITHUB_REPOSITORY main${COMMIT:+ $COMMIT}, imzalayanı $IMZALAYAN olan geçerli bir attestation yok: terfi durdu, derlenmez." >&2
           exit 1
 
       - name: Test edilmiş imajı terfi ettir (yeniden derleme yok)
