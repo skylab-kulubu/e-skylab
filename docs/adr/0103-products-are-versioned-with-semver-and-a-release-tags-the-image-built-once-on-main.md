@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-12-04): imaj taraması kararda yoktu; aşağıdaki ekte karara bağlandı (ortak iş akışlarında, yalnız raporlar). İkinci ek: uygulamanın ilk adımları, ilk sürümlerdeki üç sapma (gerekçe, kapanış, sahip) ve karar 12'ye ek olarak ortak iş akışlarının `vX.Y.Z` sürümü; ilk etiket `v2.0.0` verildi._
 
+_Güncelleme (2026-12-07): sapma 4 (imza yok) kapandı. Bütün ürün imajları GitHub artifact attestation alır ve production terfisinde doğrulanır; tutmazsa terfi durur (ADR-0105 karar 6). Ayrıntı en alttaki ekte._
+
 ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder. Yayının bir adı yoktur. Bugün production'da ne koştuğu `:production` etiketinin o anki digest'iyle, geçmişte ne koştuğu da yayın sihirbazlarının makbuzlarıyla bilinir. Kulüp dışından biri platformu kurmak istediğinde seçebileceği kararlı bir sürüm yoktur; `:latest` main'i, yani sandbox'ı gösterir.
 
 Depolar arasında da tek bir düzen yok (2026-12-04 taraması):
@@ -82,7 +84,7 @@ Karşılaştırılan: Semantic Versioning 2.0.0, Conventional Commits 1.0.0, The
 1. **release-please ya da semantic-release'in kendisi kullanılmaz.** Bu araçlar sürümü main'e açtıkları bir PR'la ya da main'e her push'ta koyar. Bizde yayın, production dalına squash'lı bir commit ve insanın Mac'ten başlattığı tek komuttur (ADR-0089); sürümü o komut koyar. Hesap aynı kurallarla yapılır, yalnız yeri farklıdır.
 2. **Git etiketi production dalındaki commit'e değil main'deki commit'e konur.** İkisinin ağacı aynıdır; main'deki commit hem imajın derlendiği yerdir hem de PR geçmişiyle bağlıdır. Hotfix'te etiket production'dadır (karar 2).
 3. **İmaj etiketi git etiketiyle aynı adı taşır (`v1.2.3`).** Docker resmî imajları ve `docker/metadata-action`'ın varsayılanı `1.2.3`'tür (v'siz); Kubernetes ve Prometheus `v`'li kullanır. Tek ad seçildi: git'te, Release'te ve kayıt defterinde aynı dize.
-4. **İmza yok** (karar 9). Sigstore/cosign anahtarsız imza ucuzdur, ama doğrulayan bir adım yokken koruma sağlamaz. Doğrulama gelince eklenir.
+4. ~~**İmza yok** (karar 9). Sigstore/cosign anahtarsız imza ucuzdur, ama doğrulayan bir adım yokken koruma sağlamaz. Doğrulama gelince eklenir.~~ *Kapandı (Yusuf, 2026-12-07): imzalı kaynak kanıtı (GitHub artifact attestation) ve terfide doğrulama; "imaj kanıtı" ekine bakın.*
 5. **Servislerde `CHANGELOG.md` yok.** "Keep a Changelog" bir dosya önerir; bizde değişiklik notu GitHub Release'tir, çünkü yayın zaten orada adlanır ve dış kurulum oradan okur. Paketlerde Changesets dosyayı yazar.
 6. **`sandbox` ve `production` kayan ortam etiketleri kalır.** Sektörde ortam, dağıtım aracının işidir ve kayıt defterinde ortam etiketi önerilmez. Bizde sihirbazlar ve Dokploy kancaları bu etiketlere dayanır; anlamları yalnız "bu ortamda koşan" olarak daraltıldı ve dış kurulumlara önerilmez.
 
@@ -184,3 +186,41 @@ Ortak iş akışları (`v2.0.0`) ürün depolarına `uses: …@<tam SHA> # v2.0.
    - Kapanış: aday derlemesine ayrı label girince (`org.opencontainers.image.version` ürünün sürümüne kalır).
 
 yildizplace-frontend'in imaj hattı yoktur; bu ek onu kapsamaz. core-frontend için kalıp isteğe bağlıdır.
+
+## Ek (2026-12-07): imaj kanıtı (artifact attestation) ve terfide doğrulama; sapma 4 kapanır
+
+Karar (Yusuf, 2026-12-07; ADR-0105 karar 6: "terfiden önce test edilmiş imajın kaynak kanıtı doğrulanır; tutmazsa terfi durur"). Karar 1–14 ve önceki ekler aynen geçerlidir. Karar 9'daki "cosign imzası, onu doğrulayan bir adım gelince eklenir" kuralı bu ekle karşılanır: imza ayrı bir cosign imzası değil, GitHub artifact attestation'dır. Bu, Sigstore'un anahtarsız imzasıyla imzalanmış bir SLSA kaynak kanıtıdır (in-toto). İmzalayan kimlik, derleyen iş akışıdır.
+
+1. **Her ürün imajının yayımlanan özeti kanıt alır.**
+   - **Ortak derleme:** `ghcr-yayin.yml`'nin `kanit` işi, main'de (ve gerçek hotfix'te production'da) basılan dizin özetine `actions/attest-build-provenance` ile kanıt basar. İki platform tek öznededir: dizin özeti. Kanıt GitHub'ın attestation deposunda ve kayıt defterinde, imajın yanında durur. Kanıtın kaynak deposu çağıran üründür, imzalayanı ortak iş akışıdır. Bu yüzden çağıran imaj işine `id-token: write` ve `attestations: write` verir.
+   - **Ortak iş akışlarının sürümü:** bu değişiklik `v3.0.0`'dır. Yeni izin vermeyen çağıranın koşusu açılışta düştüğü için MAJOR'dur.
+   - **Kendi aday derlemesi olan ürünler** (account-center, core-frontend) yayımladıkları özete kendi iş akışlarında kanıt basar.
+   - **e-skylab-keycloak:** CI, test edilen aday arşive kanıt basar. `release.yml` yayımladığı imajın özetine ayrıca kanıt basar.
+2. **Terfi kanıtı doğrular, tutmazsa durur.** Production terfisi, test edilmiş özeti taşımadan önce `gh attestation verify` koşar.
+   - Doğrulanan özellikler şunlardır: kaynak deposu ürünün kendisidir, kaynak dalı main'dir, gate'li yolda kaynak commit'i test edilen commit'tir. İmzalayan beklenen iş akışıdır ve imza GitHub'ın kendi koşucusunda atılmıştır (`--deny-self-hosted-runners`).
+   - Özet bir kez çözülür; terfi doğrulanan özetten yapılır.
+   - Doğrulama tutmazsa iş durur. Terfi olmaz, derlemeye de düşülmez (ek 2026-12-04: "terfi derlemeye düşmez").
+   - Keycloak'ın yayını, test edilmiş aday arşivinin kanıtını doğrulamadan paketlemez.
+3. **Geçiş.**
+   - Bir ürünün production terfisi, production ağacındaki iş akışı sürümüyle koşar.
+   - Ürünün `v3.0.0`'a geçen commit'i ağacı değiştirir. O ağacın main imajı yeni sürümle derlenir ve kanıtlıdır.
+   - Kanıtsız eski imajlar yeni akışla terfi etmez; yeni bir main derlemesi gerekir.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:**
+  - SLSA kaynak kanıtı, Sigstore anahtarsız imza ve kanıtın kayıt defterinde imajın yanında durması.
+  - GitHub'ın belgesine göre artifact attestation SLSA v1.0 Build Level 2'yi sağlar. Derleme de imza da ortak, yeniden kullanılan iş akışında koşar; çağıran ürün deposu onları değiştiremez. GitHub bu yalıtımı Build Level 3'ün yolu olarak anlatır.
+  - Doğrulama imzalayan iş akışını ve kaynak deposunu birlikte bağlar. Yalnız `--repo` yetmez, çünkü yeniden kullanılan iş akışı başka bir depodadır.
+- **Sapmalar:**
+  1. **Doğrulama çalıştırma anında değil, terfide yapılır.**
+     - Sektörde Kubernetes'te kabul denetleyicisi (Sigstore policy-controller, Kyverno), imajı her çalıştırmada da doğrular.
+     - Gerekçe: Dokploy'da kabul denetimi yok. Production imaj alanı terfi edilen özete sabittir (karar 6); dağıtılan bayt doğrulanan bayttır.
+     - Kapanış: ADR-0105'in yayın ajanı dağıtımdan önce aynı doğrulamayı yapınca. Sahibi platform ekibi.
+  2. **Bazı imajlar bu ekin dışındadır.** forms-backend, forms-frontend, inscribed ve skylab-site imajları kendi iş akışlarıyla derlenir ve henüz kanıt almaz.
+     - Kapanış: bu depolar ortak iş akışına geçince ya da kendi akışlarına aynı adımı ekleyince. Sahibi platform ekibi.
+
+Kaynaklar:
+- GitHub, artifact attestation'lar — <https://docs.github.com/en/actions/concepts/security/artifact-attestations>
+- GitHub, yeniden kullanılan iş akışlarıyla SLSA v1 Build Level 3 — <https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/increase-security-rating>
+- `gh attestation verify` — <https://cli.github.com/manual/gh_attestation_verify>
+- SLSA — <https://slsa.dev/>
