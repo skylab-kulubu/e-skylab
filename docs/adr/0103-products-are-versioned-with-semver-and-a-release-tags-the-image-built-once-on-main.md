@@ -189,7 +189,7 @@ yildizplace-frontend'in imaj hattı yoktur; bu ek onu kapsamaz. core-frontend i�
 
 ## Ek (2026-12-07): imaj kanıtı (artifact attestation) ve terfide doğrulama; sapma 4 kapanır
 
-Karar (Yusuf, 2026-12-07; ADR-0105 karar 6: "terfiden önce test edilmiş imajın kaynak kanıtı doğrulanır; tutmazsa terfi durur"). Karar 1–14 ve önceki ekler aynen geçerlidir. Karar 9'daki "cosign imzası, onu doğrulayan bir adım gelince eklenir" kuralı bu ekle karşılanır: imza ayrı bir cosign imzası değil, GitHub artifact attestation'dır. Bu, Sigstore'un anahtarsız imzasıyla imzalanmış bir SLSA kaynak kanıtıdır (in-toto). İmzalayan kimlik, derleyen iş akışıdır.
+Karar (Yusuf, 2026-12-07; ADR-0105 karar 6: "Terfiden önce test edilmiş imajın kaynak kanıtı (GitHub artifact attestation) doğrulanır; tutmazsa terfi durur."). Karar 1–14 ve önceki ekler aynen geçerlidir. Karar 9'daki "cosign imzası, onu doğrulayan bir adım (…) gelince eklenir" kuralı bu ekle karşılanır: imza ayrı bir cosign imzası değil, GitHub artifact attestation'dır. Bu, Sigstore'un anahtarsız imzasıyla imzalanmış bir SLSA kaynak kanıtıdır (in-toto). İmzalayan kimlik, derleyen iş akışıdır.
 
 1. **Her ürün imajının yayımlanan özeti kanıt alır.**
    - **Ortak derleme:** `ghcr-yayin.yml`'nin `kanit` işi, main'de (ve gerçek hotfix'te production'da) basılan dizin özetine `actions/attest-build-provenance` ile kanıt basar. İki platform tek öznededir: dizin özeti. Kanıt GitHub'ın attestation deposunda ve kayıt defterinde, imajın yanında durur. Kanıtın kaynak deposu çağıran üründür, imzalayanı ortak iş akışıdır. Bu yüzden çağıran imaj işine `id-token: write` ve `attestations: write` verir.
@@ -205,18 +205,20 @@ Karar (Yusuf, 2026-12-07; ADR-0105 karar 6: "terfiden önce test edilmiş imajı
    - Bir ürünün production terfisi, production ağacındaki iş akışı sürümüyle koşar.
    - Ürünün `v3.0.0`'a geçen commit'i ağacı değiştirir. O ağacın main imajı yeni sürümle derlenir ve kanıtlıdır.
    - Kanıtsız eski imajlar yeni akışla terfi etmez; yeni bir main derlemesi gerekir.
+   - Ürünler geçene dek o ürünün terfisi doğrulamasız koşar; bu, ADR-0105 sapma 10'daki geçiş sapmasıdır.
+   - Durum (2026-12-07): e-skylab api-docs, account-center ve core-frontend kanıt basıp terfide doğruluyor. Ortak akıştaki altı ürün (core-backend, skymail-backend, skymail-frontend, skynotify-backend, skynotify-frontend, yildizplace-backend) `v3.0.0`'a geçiş PR'larıyla geçer. e-skylab-keycloak'ın değişikliği kendi yayın sırasını bekler. Hepsi geçince bu satır güncellenir.
 
 **Endüstri uygulamasıyla karşılaştırma (bu ek).**
 - **Uyanlar:**
   - SLSA kaynak kanıtı, Sigstore anahtarsız imza ve kanıtın kayıt defterinde imajın yanında durması.
-  - GitHub'ın belgesine göre artifact attestation SLSA v1.0 Build Level 2'yi sağlar. Derleme de imza da ortak, yeniden kullanılan iş akışında koşar; çağıran ürün deposu onları değiştiremez. GitHub bu yalıtımı Build Level 3'ün yolu olarak anlatır.
+  - GitHub'ın belgesine göre artifact attestation SLSA v1.0 Build Level 2'yi sağlar. Derleme de imza da ortak, yeniden kullanılan iş akışında koşar; çağıran ürün deposu derlemenin girdilerini (Dockerfile, bağlam, derleme argümanları) verir, derleme ve imza adımlarını değiştiremez. GitHub, derleme sürecini çağırandan ayıran bu yalıtımı Build Level 3'ün yolu olarak anlatır.
   - Doğrulama imzalayan iş akışını ve kaynak deposunu birlikte bağlar. Yalnız `--repo` yetmez, çünkü yeniden kullanılan iş akışı başka bir depodadır.
 - **Sapmalar:**
   1. **Doğrulama çalıştırma anında değil, terfide yapılır.**
      - Sektörde Kubernetes'te kabul denetleyicisi (Sigstore policy-controller, Kyverno), imajı her çalıştırmada da doğrular.
      - Gerekçe: Dokploy'da kabul denetimi yok. Production imaj alanı terfi edilen özete sabittir (karar 6); dağıtılan bayt doğrulanan bayttır.
      - Kapanış: ADR-0105'in yayın ajanı dağıtımdan önce aynı doğrulamayı yapınca. Sahibi platform ekibi.
-  2. **Bazı imajlar bu ekin dışındadır.** forms-backend, forms-frontend, inscribed ve skylab-site imajları kendi iş akışlarıyla derlenir ve henüz kanıt almaz.
+  2. **Ortak iş akışını ya da kendi kanıt adımını kullanmayan imajlar kanıt almaz.** Örnekler: Forms (forms-backend, forms-frontend), skylab-site ve etkinlik uygulamaları. Bunlar kendi iş akışlarıyla derlenir.
      - Kapanış: bu depolar ortak iş akışına geçince ya da kendi akışlarına aynı adımı ekleyince. Sahibi platform ekibi.
 
 Kaynaklar:
