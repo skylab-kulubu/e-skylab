@@ -1,0 +1,57 @@
+name: PR yayın satırları denemesi
+
+# pr-yayin-satirlari.yml'nin (ADR-0105 CI-3) kendi denetimi: actionlint ve .github/yayin-satirlari-deneme/
+# altındaki fikstürler. Her fikstürün gövdesi denetlenir; sonuç satırları beklenen.txt ile birebir olmalıdır.
+# Kırmızı beklenen senaryolar (hatali, crlf) burada yeşil görünür: beklenen kırmızıdır. Aynı fikstürler
+# skylab-infra'daki Go ayrıştırıcısının testlerinde de koşar (iki uygulama aynı sonucu verir).
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pr-yayin-satirlari*.yml'
+      - '.github/yayin-satirlari-deneme/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pr-yayin-satirlari*.yml'
+      - '.github/yayin-satirlari-deneme/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-yayin-satirlari-deneme-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint 1.7.12
+        env:
+          SURUM: 1.7.12
+          OZET: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          curl -fsSL -o "$d/a.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v$SURUM/actionlint_${SURUM}_linux_amd64.tar.gz"
+          printf '%s  %s\n' "$OZET" "$d/a.tar.gz" | sha256sum --check --strict
+          tar -xzf "$d/a.tar.gz" -C "$d" actionlint
+          "$d/actionlint" -version
+          "$d/actionlint" -color .github/workflows/pr-yayin-satirlari.yml .github/workflows/pr-yayin-satirlari-deneme.yml
+
+  deneme:
+    strategy:
+      fail-fast: false
+      matrix:
+        senaryo: [serbest, gecerli, hatali, bloklar, crlf, bos]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/pr-yayin-satirlari.yml
+    with:
+      deneme: ${{ matrix.senaryo }}

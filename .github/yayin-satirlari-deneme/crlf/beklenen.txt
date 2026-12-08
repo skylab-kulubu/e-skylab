@@ -1,0 +1,3 @@
+bagimlilik core-backend#582
+ayar skymail-backend.SKYMAIL_PILOT_SUBS
+hata 4 bagimlilik-bicim

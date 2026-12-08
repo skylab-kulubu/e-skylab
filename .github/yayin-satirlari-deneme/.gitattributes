@@ -1,0 +1,2 @@
+# CRLF senaryosu satır sonlarını korur (GitHub web düzenleyicisi gövdeyi CRLF ile yazar).
+crlf/govde.md -text
