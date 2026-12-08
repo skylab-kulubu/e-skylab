@@ -4,6 +4,8 @@ status: accepted
 
 # Production'a giden her değişiklik onaylı bir GitHub hattından geçer: onay GitHub ortamında insanın düğmesidir, sunucu işini dışarıya kapı açmadan çeken bir yayın ajanı yapar; Dokploy, Cloudflare ve sunucu ayarları depoda koddur, uygulamadan önce planı görülür ve her gece drift denetlenir
 
+_Güncelleme (2026-12-08): ürünleri tek onayla production'a çıkaran iş akışının adı "yayın treni" yerine "toplu yayın" oldu (kodda `toplu`). Hiçbir karar değişmedi, yalnız ad değişti. Ayrıntı en alttaki ekte._
+
 ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder, yayını insan Mac'ten tek komutla başlatır. O ADR iki şeyi bilinçli sapma olarak bıraktı: GitOps yok (sapma 3), değişiklik kaydı yok (sapma 5). GitHub Environments onayını da kullanmadı (karar 7), çünkü yayının yarısı sunucudadır ve sunucu anahtarı Actions'a verilmez.
 
 Bugünkü durum (2026-12-07):
@@ -162,3 +164,12 @@ Karşılaştırılan: Continuous Delivery (onaylı production kapısı), GitHub 
 - Google SRE, release engineering: <https://sre.google/sre-book/release-engineering/> · toil: <https://sre.google/sre-book/eliminating-toil/>
 - DORA dört ölçüt: <https://dora.dev/guides/dora-metrics-four-keys/>
 - Genişletme–daraltma (parallel change): <https://martinfowler.com/bliki/ParallelChange.html> · Postgres göç lint'i (squawk): <https://squawkhq.com/>
+
+## Ek (2026-12-08): "yayın treni"nin adı "toplu yayın" oldu
+
+Karar (Yusuf, 2026-12-08): "tren" adı Türkçede kötü duruyor. Bir ya da birkaç ürünü tek onayla production'a çıkaran iş akışına (İngilizcesi release train) bundan sonra **toplu yayın** denir. Bu ADR'deki kararların hiçbiri değişmez; yalnız ad değişir.
+
+- Bu ADR'nin metninde geçen "yayın treni" ve "tren" "toplu yayın", "Keycloak treni" "Keycloak toplu yayını", "geri alma treni" "geri alma yayını" diye okunur. Kabul edilmiş ADR yeniden yazılmadığı için metin olduğu gibi kaldı.
+- Kodda kısa biçim `toplu`: `skylab-infra`'daki Go paketleri `toplu/prsatir`, `toplu/etiket`, `toplu/ghpr`; deneme iş akışının günlük satırı `TOPLU YAYIN İTİŞİ: GEÇTİ`.
+- Hat adımlarının kısa kimlikleri (`TR-1`, `TR-2` …) aynı kalır. Ortam, GitHub App, sır ve değişken adlarında "tren" yoktu; onlar da değişmez.
+- Bugün Mac'ten tek komutla koşan `toplu-*` yayın sihirbazları aynı işi yapar ve hat geldikten sonra da yedek yol olarak kalır ([ADR-0089](0089-main-goes-to-sandbox-production-promotes-the-same-tree-from-a-squashed-branch.md)); ad bu yüzden ortaktır.

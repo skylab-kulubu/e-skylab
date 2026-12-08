@@ -1,6 +1,6 @@
 name: Göç denetimi (ortak)
 
-# ADR-0105 (CI-2): veritabanı göçlerinin PR'da ve main'de denetimi. Yayın treni (TR-3) onay
+# ADR-0105 (CI-2): veritabanı göçlerinin PR'da ve main'de denetimi. Toplu yayın (release train, TR-3) onay
 # ekranına göç listesini, sha256'larını ve lint sonucunu bu iş akışının yapıtından yazar; yapıt
 # yoksa ya da sonuç "kaldi" ise göçlü yayın DURUR. Ürün deposu tam SHA'yla çağırır:
 #
@@ -9,7 +9,7 @@ name: Göç denetimi (ortak)
 #       branches: [main]
 #       paths: ['db/migrations/**']        # account-center: 'migrations/**'
 #     push:
-#       branches: [main]                   # her main commit'inin yapıtı olur (tren kaynak SHA'yla arar)
+#       branches: [main]                   # her main commit'inin yapıtı olur (toplu yayın kaynak SHA'yla arar)
 #     workflow_dispatch:
 #   permissions: {}
 #   jobs:
@@ -59,7 +59,7 @@ name: Göç denetimi (ortak)
 #     geri {dosya, sha256} | null, lint {sonuc, ihlaller [{kural, satir, mesaj}], istisnalar
 #     [{satir, tur, kurallar, gerekce}], istisna_hatalari [..]}, kilit [..] | null, kilit_hatasi,
 #     dogrulama {dosya, sha256, sonuc, hata} | null, pr_degisti}; lint.sonuc gecti | kaldi | oncesi
-#     (lint_disi'ndaki, bu koşuda değişmemiş göç: lint'ten geçmedi, tren inceleme etiketine bakar);
+#     (lint_disi'ndaki, bu koşuda değişmemiş göç: lint'ten geçmedi, toplu yayın inceleme etiketine bakar);
 #   degismezlik {sonuc, hatalar [{dosya, neden}]}; sira {sonuc, hatalar [..]};
 #   tanınmayan dosyalar sira.hatalar'da.
 # deneme yalnız bu deponun kendi denetimi içindir (goc-denetimi-deneme.yml): .github/goc-deneme/<ad>

@@ -1,9 +1,9 @@
 name: PR yayın satırları (ortak)
 
-# ADR-0105 CI-3: PR gövdesindeki yayın satırlarının biçim denetimi. Yayın treni (TR-6) bu satırları
+# ADR-0105 CI-3: PR gövdesindeki yayın satırlarının biçim denetimi. Toplu yayın (release train, TR-6) bu satırları
 # okur; yanlış yazılmış satır sessizce kaybolmasın diye PR'da kırmızı olur.
 #
-#   Bağımlılık: <depo>#<no>                   bu PR, <depo>#<no> yayında (aynı trende önce ya da canlıda) olmadan çıkmaz;
+#   Bağımlılık: <depo>#<no>                   bu PR, <depo>#<no> yayında (aynı toplu yayında önce ya da canlıda) olmadan çıkmaz;
 #                                             her bağımlılık ayrı satır (depo: skylab-kulubu altındaki ad, ör. core-backend#582;
 #                                             skylab-kulubu/core-backend#582 de olur, sahip atılır)
 #   Keycloak rolü: <rol>|<gruplar>            rol tanımı Keycloak production'da olmalı (gruplar boşlukla: ADMIN YK DK);
@@ -12,7 +12,7 @@ name: PR yayın satırları (ortak)
 #   Ayar: <uygulama>.<AD>                     ortam satırı platform deposunda istenen durumda olmalı (ör. skymail-backend.SKYMAIL_PILOT_SUBS)
 #
 # Kurallar: satır baştaki boşluklar atılınca tam olarak bu öneklerden biriyle başlar (liste imi ya da kalın yazı
-# yok). Bu öneklerle başlamayan satırlar serbesttir (var olan gövdeler bozulmaz); tren okumayacağı için yalnız
+# yok). Bu öneklerle başlamayan satırlar serbesttir (var olan gövdeler bozulmaz); toplu yayın okumayacağı için yalnız
 # şunlar kırmızıdır: önekin yanlış yazılmış hali (Bagimlilik:, bağımlılık:, Keycloak rolu:, Ayarlar: …) ve liste
 # imi (- * + >) ya da kalın yazı (**) kaldırılınca geçerli olan satır. Kod bloğu (``` ya da ~~~) ve HTML yorumu
 # (<!-- -->) içindeki satırlar sayılmaz. Aynı satır iki kez yazılmaz. Açıklamada ' ` | ve denetim karakteri olmaz.
@@ -149,7 +149,7 @@ jobs:
               if [[ -n $SONUC ]]; then kayit "$no" "$SONUC"; else hata "$no" "$KOD" "$ACIKLAMA"; fi
               continue
             fi
-            # Liste imi ya da kalın yazıyla yazılmış, yoksa geçerli satır: tren okumaz, kırmızı.
+            # Liste imi ya da kalın yazıyla yazılmış, yoksa geçerli satır: toplu yayın okumaz, kırmızı.
             d=$s
             case $d in '- '* | '* '* | '+ '* | '> '*) d=${d:2}; d=${d#"${d%%[![:space:]]*}"} ;; esac
             d=${d//'**'/}
