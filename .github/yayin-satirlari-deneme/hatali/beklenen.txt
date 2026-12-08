@@ -1,0 +1,18 @@
+bagimlilik skynotify-backend#190
+hata 3 tekrar
+hata 4 bagimlilik-bicim
+hata 5 bagimlilik-bicim
+hata 6 bagimlilik-bicim
+hata 7 bagimlilik-bicim
+hata 8 onek-yazimi
+hata 9 onek-yazimi
+hata 10 onek-yazimi
+hata 11 onek-yazimi
+hata 12 onek-yazimi
+hata 13 rol-bicim
+hata 14 rol-bicim
+hata 15 rol-bicim
+hata 16 onek-yazimi
+hata 17 onek-yazimi
+hata 18 ayar-bicim
+hata 19 ayar-bicim

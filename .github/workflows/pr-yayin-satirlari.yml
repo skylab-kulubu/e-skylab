@@ -1,0 +1,180 @@
+name: PR yayın satırları (ortak)
+
+# ADR-0105 CI-3: PR gövdesindeki yayın satırlarının biçim denetimi. Yayın treni (TR-6) bu satırları
+# okur; yanlış yazılmış satır sessizce kaybolmasın diye PR'da kırmızı olur.
+#
+#   Bağımlılık: <depo>#<no>                   bu PR, <depo>#<no> yayında (aynı trende önce ya da canlıda) olmadan çıkmaz;
+#                                             her bağımlılık ayrı satır (depo: skylab-kulubu altındaki ad, ör. core-backend#582)
+#   Keycloak rolü: <rol>|<gruplar>            rol tanımı Keycloak production'da olmalı (gruplar boşlukla: ADMIN YK DK);
+#   Keycloak rolü: ~<rol>|<gruplar>           ~ yumuşak: tanım yoksa uyarı, yayın sürer;
+#   Keycloak rolü: <rol>|<gruplar>|<açıklama> isteğe bağlı üçüncü alan tanımın açıklamasıyla birebir eşleşir
+#   Ayar: <uygulama>.<AD>                     ortam satırı platform deposunda istenen durumda olmalı (ör. skymail-backend.SKYMAIL_PILOT_SUBS)
+#
+# Kurallar: satır baştaki boşluklar atılınca tam olarak bu öneklerden biriyle başlar (liste imi ya da kalın yazı
+# yok). Bu öneklerle başlamayan satırlar serbesttir (var olan gövdeler bozulmaz); yalnız önekin yanlış yazılmış
+# hali (Bagimlilik:, bağımlılık:, Keycloak rolu:, Ayarlar: …) kırmızıdır, çünkü tren onu okumaz. Kod bloğu
+# (``` ya da ~~~) ve HTML yorumu (<!-- -->) içindeki satırlar sayılmaz. Aynı satır iki kez yazılmaz.
+# Aynı dilbilgisini platform deposunun ayrıştırıcısı (skylab-infra) uygular; fikstürler ortaktır.
+#
+# Ürün deposu tam SHA'yla çağırır:
+#
+#   on:
+#     pull_request:
+#       branches: [main]
+#       types: [opened, edited, synchronize, reopened]
+#   permissions: {}
+#   jobs:
+#     satirlar:
+#       permissions:
+#         contents: read
+#       uses: skylab-kulubu/e-skylab/.github/workflows/pr-yayin-satirlari.yml@<tam SHA>
+#
+# PR gövdesi betiğe ifade olarak girmez (ifade enjeksiyonu): ortam değişkeninden okunur; hata satırları gövdeden
+# metin basmaz, yalnız satır numarası ve neden.
+# deneme yalnız bu deponun kendi denetimi içindir (pr-yayin-satirlari-deneme.yml): gövde
+# .github/yayin-satirlari-deneme/<ad>/govde.md'den okunur, sonuç beklenen.txt ile karşılaştırılır.
+
+on:
+  workflow_call:
+    inputs:
+      deneme:
+        description: Yalnız e-skylab'ın kendi denetimi (.github/yayin-satirlari-deneme/<ad>)
+        type: string
+        default: ''
+    outputs:
+      sonuc:
+        description: gecti | kaldi
+        value: ${{ jobs.satirlar.outputs.sonuc }}
+
+# İzinler yalnız iş düzeyinde: çağıran, işin istediğinden fazlasını vermek zorunda kalmaz.
+permissions: {}
+
+jobs:
+  satirlar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      sonuc: ${{ steps.denetle.outputs.sonuc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ inputs.deneme != '' }}
+        with:
+          persist-credentials: false
+
+      - id: denetle
+        name: Satırları denetle
+        env:
+          GOVDE: ${{ github.event.pull_request.body }}
+          DENEME: ${{ inputs.deneme }}
+        run: |
+          # shellcheck disable=SC2016 # awk ve sed ifadeleri ($2, `) tek tırnak içinde
+          set -euo pipefail
+          export LC_ALL=C
+          T="$RUNNER_TEMP/yayin-satirlari"
+          mkdir -p "$T"
+          if [[ -n $DENEME ]]; then
+            [[ $DENEME =~ ^[a-z0-9-]+$ ]] || { echo "deneme adı beklenmedik: $DENEME" >&2; exit 1; }
+            d="$GITHUB_WORKSPACE/.github/yayin-satirlari-deneme/$DENEME"
+            [[ -f $d/govde.md && -f $d/beklenen.txt ]] || { echo "fikstür eksik: $d" >&2; exit 1; }
+            cp "$d/govde.md" "$T/govde"
+          else
+            printf '%s' "$GOVDE" >"$T/govde"
+          fi
+
+          # Sonuç satırları (makine): bagimlilik <depo>#<no> | rol [~]<rol>|<gruplar>[|<açıklama>] | ayar <uyg>.<AD> |
+          # hata <satır> <kod>. Kodlar: bagimlilik-bicim, rol-bicim, ayar-bicim, onek-yazimi, tekrar.
+          re_bag='^[a-z0-9][a-z0-9._-]*#[1-9][0-9]*$'
+          re_rol="^~?[a-z][a-z0-9_-]*(:[a-z0-9_*-]+)*[|][A-Za-z0-9_-]+( [A-Za-z0-9_-]+)*([|][^'\`|]+)?\$"
+          re_ayar='^[a-z0-9][a-z0-9-]*[.][A-Z][A-Z0-9_]*$'
+          re_onek='^(bagimlilik(lar)?|keycloak[ _-]*rol(u|leri)?|ayar(lar)?)[[:space:]]*:'
+          : >"$T/sonuc"
+          : >"$T/goruldu"
+          no=0 kod='' yorum=0 kirmizi=0
+          hata() { # hata SATIR KOD AÇIKLAMA
+            printf 'hata %s %s\n' "$1" "$2" >>"$T/sonuc"
+            # Denemede satır uyarısı basılmaz (beklenen kırmızılar bu depoda hata gibi görünmesin).
+            [[ -n $DENEME ]] || printf '::error title=PR yayın satırı::Gövdenin %s. satırı: %s\n' "$1" "$3"
+            kirmizi=1
+          }
+          kayit() { # kayit SATIR SONUÇ-SATIRI
+            local onceki=''
+            onceki=$(K=$2 awk -F'\t' '$2 == ENVIRON["K"] { print $1; exit }' "$T/goruldu")
+            if [[ -n $onceki ]]; then hata "$1" tekrar "aynı yayın satırı $onceki. satırda da var"; return; fi
+            printf '%s\t%s\n' "$1" "$2" >>"$T/goruldu"
+            printf '%s\n' "$2" >>"$T/sonuc"
+          }
+          while IFS= read -r satir || [[ -n $satir ]]; do
+            no=$((no + 1))
+            satir=${satir%$'\r'}
+            s=${satir#"${satir%%[![:space:]]*}"}
+            s=${s%"${s##*[![:space:]]}"}
+            if (( yorum )); then
+              [[ $s != *'-->'* ]] || yorum=0
+              continue
+            fi
+            if [[ -n $kod ]]; then
+              [[ $s != "$kod"* ]] || kod=''
+              continue
+            fi
+            case $s in
+              '```'*) kod='```'; continue ;;
+              '~~~'*) kod='~~~'; continue ;;
+              '<!--'*) [[ ${s:4} == *'-->'* ]] || yorum=1; continue ;;
+            esac
+            case $s in
+              'Bağımlılık:'*)
+                v=${s#'Bağımlılık:'}; v=${v#"${v%%[![:space:]]*}"}
+                if [[ $v =~ $re_bag ]]; then kayit "$no" "bagimlilik $v"
+                else hata "$no" bagimlilik-bicim "'Bağımlılık: <depo>#<no>' biçiminde değil (satırda tek PR, ör. Bağımlılık: core-backend#582; bağımlılık yoksa satır yazılmaz)"; fi ;;
+              'Keycloak rolü:'*)
+                v=${s#'Keycloak rolü:'}; v=${v#"${v%%[![:space:]]*}"}
+                if [[ $v =~ $re_rol ]]; then kayit "$no" "rol $v"
+                else hata "$no" rol-bicim "'Keycloak rolü: [~]<rol>|<gruplar>[|<açıklama>]' biçiminde değil (ör. Keycloak rolü: skynotify:mails:read|ADMIN YK DK)"; fi ;;
+              'Ayar:'*)
+                v=${s#'Ayar:'}; v=${v#"${v%%[![:space:]]*}"}
+                if [[ $v =~ $re_ayar ]]; then kayit "$no" "ayar $v"
+                else hata "$no" ayar-bicim "'Ayar: <uygulama>.<AD>' biçiminde değil (ör. Ayar: skymail-backend.SKYMAIL_PILOT_SUBS)"; fi ;;
+              *)
+                # Önekin yanlış yazılmış hali: Türkçe harfler ve büyük harf katlanınca önek, ardından iki nokta.
+                k=$s
+                for c in 'Ğ:g' 'ğ:g' 'İ:i' 'I:i' 'ı:i' 'Ş:s' 'ş:s' 'Ç:c' 'ç:c' 'Ö:o' 'ö:o' 'Ü:u' 'ü:u'; do k=${k//"${c%%:*}"/"${c#*:}"}; done
+                shopt -s nocasematch
+                if [[ $k =~ $re_onek ]]; then
+                  hata "$no" onek-yazimi "yayın satırı öneki yanlış yazılmış: tam olarak 'Bağımlılık:', 'Keycloak rolü:' ya da 'Ayar:' yazılır"
+                fi
+                shopt -u nocasematch ;;
+            esac
+          done <"$T/govde"
+
+          sonuc=gecti
+          (( kirmizi == 0 )) || sonuc=kaldi
+          echo "sonuc=$sonuc" >>"$GITHUB_OUTPUT"
+          {
+            echo "### PR yayın satırları: $sonuc"
+            echo
+            if grep -qv '^hata ' "$T/sonuc"; then
+              grep -v '^hata ' "$T/sonuc" | sed -E 's/^(bagimlilik|rol|ayar) (.*)$/- \1: `\2`/'
+            else
+              echo "Yayın satırı yok."
+            fi
+            if (( kirmizi )); then
+              echo
+              grep '^hata ' "$T/sonuc" | sed -E 's/^hata ([0-9]+) (.*)$/- Hata: \1. satır (\2)/'
+            fi
+          } >>"$GITHUB_STEP_SUMMARY"
+          cat "$T/sonuc"
+
+      - name: Sonuç
+        env:
+          SONUC: ${{ steps.denetle.outputs.sonuc }}
+          DENEME: ${{ inputs.deneme }}
+        run: |
+          set -euo pipefail
+          if [[ -n $DENEME ]]; then
+            # Deneme: sonuç fikstürün beklenen.txt'siyle birebir (kırmızı beklenen senaryo da burada yeşildir).
+            diff -u "$GITHUB_WORKSPACE/.github/yayin-satirlari-deneme/$DENEME/beklenen.txt" "$RUNNER_TEMP/yayin-satirlari/sonuc"
+            exit 0
+          fi
+          [[ $SONUC == gecti ]] || { echo "PR gövdesinde yanlış yazılmış yayın satırı var: iş özetine ve hata satırlarına bak." >&2; exit 1; }
