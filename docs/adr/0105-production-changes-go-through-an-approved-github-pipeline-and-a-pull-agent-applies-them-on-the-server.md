@@ -167,7 +167,7 @@ Karşılaştırılan: Continuous Delivery (onaylı production kapısı), GitHub 
 
 ## Ek (2026-12-08): "yayın treni"nin adı "toplu yayın" oldu
 
-Karar (Yusuf, 2026-12-08): "tren" adı Türkçede kötü duruyor; karar 3'teki "yayın treni" (release train) bundan sonra **toplu yayın** diye anılır. Karar 1–14 aynen geçerlidir; yalnız ad değişir.
+Karar (Yusuf, 2026-12-08): "tren" adı Türkçede kötü duruyor; karar 3'teki "yayın treni" (release train) bundan sonra **toplu yayın** diye anılır. Karar 1–12 aynen geçerlidir; yalnız ad değişir.
 
 - Bu ADR'nin metninde geçen "yayın treni" ve "tren" "toplu yayın", "Keycloak treni" "Keycloak toplu yayını", "geri alma treni" "geri alma yayını" diye okunur. Kabul edilmiş ADR yeniden yazılmadığı için metin olduğu gibi kaldı.
 - Kodda kısa biçim `toplu`: `skylab-infra`'daki Go paketleri `toplu/prsatir`, `toplu/etiket`, `toplu/ghpr`; deneme iş akışının günlük satırı `TOPLU YAYIN İTİŞİ: GEÇTİ`.
