@@ -270,7 +270,7 @@ Nasıl:
    - Sonuç: core kapalıyken duyuru postası gitmez. Dynamics ve HubSpot'ta da rıza ve gönderim aynı üründedir; rıza deposu yanıt vermezse gönderim de durur.
 9. **(a) Hesap silinince çıkış hatırlanmaz.**
     - Dynamics ve HubSpot'ta kişi silinse de çıkış adreste kalır. Bizde adres elle bir listeye yeniden girebilir.
-    - Neden: ADR-0051 karar 4 ve orada reddedilen "adresin özetini tutmak".
+    - Neden: ADR-0051 karar 4 (SkyMail adresten türetilmiş hiçbir şey, bastırma listesi bile tutmaz) ve orada reddedilen "adresin özetini tutmak".
 10. **(a) Şikâyet (FBL) bastırması yok.**
     - Postmark `SpamComplaint`, SES `COMPLAINT`, SendGrid spam report ile bastırır.
     - Gmail alıcı başına şikâyet bildirmiyor; Exchange Online kiracıya şikâyet geri bildirimi iletmiyor.

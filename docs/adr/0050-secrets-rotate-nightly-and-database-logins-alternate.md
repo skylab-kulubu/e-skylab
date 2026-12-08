@@ -90,7 +90,7 @@ Karar (platform sahibi, 2026-12-07; ADR-0105 karar 6). Karar 1'de her servisin u
   - Göç dağıtımdan önce, aynı imajdan, ayrı ve tek seferlik bir işte koşar; başarısızsa yeni sürüm dağıtılmaz. Heroku'nun release phase'i, Kubernetes'te Helm `pre-upgrade` hook'u ve Argo CD `PreSync` hook'u aynı kalıptır.
   - Bir kez derle, terfi ettir: göç için ayrı imaj yoktur (ADR-0103).
 - **Sapmalar:**
-  1. **Yayın ajanı sahip rolünün kimliğini okuyabilir ve root koşar.** ADR-0105 karar 5'in bu ekteki görünümüdür: AppRole kapsamı yanlış yazmaya karşı hata sınırıdır; güvenlik sınırı ajanın sabit kodu ve onay doğrulamasıdır.
+  1. **Yayın ajanı sahip rolünün kimliğini okuyabilir ve root koşar.** ADR-0105 karar 5'in (kimlikler kısa ömürlü ve en az yetkilidir) bu ekteki görünümüdür: AppRole kapsamı yanlış yazmaya karşı hata sınırıdır; güvenlik sınırı ajanın sabit kodu ve onay doğrulamasıdır.
   2. **Uygulama rolü şemadaki bütün tablolarda veri yazabilir.** Tablo ya da sütun başına daraltma yoktur. Gerekçe: her ürünün kendi veritabanı vardır ve o veritabanını yalnız o uygulama kullanır. Kapanış: bir ürün başka bir uygulamayla veritabanı paylaşırsa.
 - **Reddedilenler:**
   - Uygulamanın açılışta `SET ROLE` ile sahip role geçip göç etmesi: sahip kimliği yine uygulamanın ortamında kalır.
