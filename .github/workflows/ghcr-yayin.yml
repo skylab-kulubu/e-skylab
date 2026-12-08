@@ -1,6 +1,6 @@
 name: GHCR yayını (ortak)
 
-# ADR-0103 ve ADR-0089: bir ürün imajının tek derlemesi (main) ve terfisi (production). Ürün
+# Bir ürün imajının tek derlemesi (main) ve terfisi (production) (ADR-0103, ADR-0089). Ürün
 # deposu bu iş akışını tam commit SHA'sıyla çağırır (ADR-0103):
 #
 #   on:
