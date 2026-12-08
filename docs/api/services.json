@@ -1,5 +1,5 @@
 {
-  "$comment": "API belge sayfasının kaynak listesi (ADR-0102 karar 4 ve 10). Sayfa her belgeyi kendi kökeninden, çalışma anında okur. Sıra sayfadaki sekme sırasıdır; default olan açılışta gösterilir.",
+  "$comment": "API belge sayfasının kaynak listesi (ADR-0102). Sayfa her belgeyi kendi kökeninden, çalışma anında okur. Sıra sayfadaki sekme sırasıdır; default olan açılışta gösterilir.",
   "sources": [
     {
       "slug": "core",

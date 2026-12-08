@@ -1,6 +1,6 @@
 # API kataloğu
 
-SKY LAB'ın dışarıdan çağrılabilen HTTP uçlarının dizini (ADR-0102). Belgenin
+SKY LAB'ın dışarıdan çağrılabilen HTTP uçlarının dizini ([ADR-0102](../adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)). Belgenin
 kendisi her servisin kendi OpenAPI 3.1 belgesidir; servis onu kendi ikilisinden
 sunar. Belge sayfası `api.yildizskylab.com/`'da (sandbox:
 `sandbox-api.yildizskylab.com/`) bu belgeleri çalışma anında okur, kopya tutmaz.
@@ -17,11 +17,11 @@ listeyi kullanır.
 | SkyNotify | `/api/skynotify/docs/openapi.json` | [`skynotify-backend`](https://github.com/skylab-kulubu/skynotify-backend) |
 
 Forms, inscribed ve etkinlik uygulamaları sahibi belgeyi production'da sunarsa
-listeye eklenir (ADR-0102 karar 3).
+listeye eklenir ([ADR-0102](../adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)).
 
 ## Belge sözleşmesi
 
-ADR-0102 karar 7'nin kısa hâli. Makinece sınanabilen kısmı ortak eylem
+[ADR-0102](../adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)'deki belge sözleşmesinin kısa hâli. Makinece sınanabilen kısmı ortak eylem
 [`openapi-gate`](../../.github/actions/openapi-gate) denetler
 ([`tools/openapi`](../../tools/openapi/README.md)).
 
@@ -49,7 +49,7 @@ yapılır (authorization code + PKCE S256). Token kişinin core ve SkyNotify
 rollerini taşır; yeni hak doğmaz. Token ayrıca kişinin grup yollarını taşır
 (`api-docs-groups` kapsamı): core ekip haklarını gruplardan okur; 30 grubun
 üstünde liste yerine aşım işareti gelir ve core grupları Keycloak'tan okur
-(ADR-0058, ADR-0059). Uygulama izni ya da yönetici token'ı isteyen uçlar
+([ADR-0058](../adr/0058-admin-panel-keeps-tokens-on-its-server.md), [ADR-0059](../adr/0059-authorization-follows-the-microsoft-model.md)). Uygulama izni ya da yönetici token'ı isteyen uçlar
 sayfadan denenemez, 403 döner.
 
 ## Sayfa

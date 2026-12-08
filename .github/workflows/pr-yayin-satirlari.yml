@@ -1,6 +1,6 @@
 name: PR yayın satırları (ortak)
 
-# ADR-0105 CI-3: PR gövdesindeki yayın satırlarının biçim denetimi. Toplu yayın (release train, TR-6) bu satırları
+# PR gövdesindeki yayın satırlarının biçim denetimi (ADR-0105). Toplu yayın (release train) bu satırları
 # okur; yanlış yazılmış satır sessizce kaybolmasın diye PR'da kırmızı olur.
 #
 #   Bağımlılık: <depo>#<no>                   bu PR, <depo>#<no> yayında (aynı toplu yayında önce ya da canlıda) olmadan çıkmaz;

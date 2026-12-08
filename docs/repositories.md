@@ -8,20 +8,20 @@ depolarını değil, ortak kulüp platformunu oluşturan ürünleri kapsar. Diğ
 
 | Depo | Sorumluluk | Ana yüzey |
 | --- | --- | --- |
-| [`e-skylab`](https://github.com/skylab-kulubu/e-skylab) | Platform mimarisi, depo kataloğu, ortak alan dili, ADR'ler ve geliştirici portalı (API ve olay katalogları) | Bu hub; API belge sayfası `api.yildizskylab.com/` (ADR-0102) |
+| [`e-skylab`](https://github.com/skylab-kulubu/e-skylab) | Platform mimarisi, depo kataloğu, ortak alan dili, ADR'ler ve geliştirici portalı (API ve olay katalogları) | Bu hub; API belge sayfası `api.yildizskylab.com/` ([ADR-0102](adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)) |
 | [`e-skylab-keycloak`](https://github.com/skylab-kulubu/e-skylab-keycloak) | Keycloak imajı, login teması, SPI'lar ve realm uzlaştırması | `e.yildizskylab.com` |
 | [`account-center`](https://github.com/skylab-kulubu/account-center) | Hesap, güvenlik, oturum ve self-servis BFF/UI | `my.yildizskylab.com` |
 | [`core-backend`](https://github.com/skylab-kulubu/core-backend) | Kulüp, etkinlik, bilet, katılım, sertifika, SkyPass ve kısa link alanı | `api.yildizskylab.com` |
 | [`core-frontend`](https://github.com/skylab-kulubu/core-frontend) | Kulüp yönetim ve etkinlik operasyon paneli | `admin.yildizskylab.com` |
 | [`sky-app`](https://github.com/skylab-kulubu/sky-app) | Üye ve personel mobil uygulaması | iOS / Android |
 | [`skylab-site`](https://github.com/skylab-kulubu/skylab-site) | Genel kulüp sitesi ve insan dostu sertifika doğrulama sayfaları | `yildizskylab.com`, `/c/*` |
-| inscribed (kulüp dışında bakılan stok imaj) | CMS: site içeriği; haber ve duyurunun yayımlanmış hâli (ADR 0056, ADR 0099) | `api.yildizskylab.com` altında |
+| inscribed (kulüp dışında bakılan stok imaj) | CMS: site içeriği; haber ve duyurunun yayımlanmış hâli ([ADR 0056](adr/0056-cms-is-stock-inscribed-cms-backend-is-retired.md), [ADR 0099](adr/0099-news-is-written-and-approved-in-core-and-core-alone-publishes-it-to-inscribed.md)) | `api.yildizskylab.com` altında |
 | [`forms-backend`](https://github.com/skylab-kulubu/forms-backend) | Form, şablon ve yanıt alanı | Forms API |
 | [`forms-frontend`](https://github.com/skylab-kulubu/forms-frontend) | Form oluşturma, doldurma ve yönetim arayüzü | `forms.yildizskylab.com` |
-| [`skynotify-backend`](https://github.com/skylab-kulubu/skynotify-backend) | SkyNotify (24 Kasım 2026'ya kadar adı SkyMail'di, depo adı `skymail-backend`; ADR 0091): bildirim ve posta taslağı, liste, onay ve gönderim API'si | SkyNotify API |
-| [`skynotify-frontend`](https://github.com/skylab-kulubu/skynotify-frontend) | SkyNotify konsolu: bildirim ve posta operasyon arayüzü (eski depo adı `skymail-frontend`; ADR 0091) | `notify.yildizskylab.com` (ADR 0090) |
-| [`skymail-backend`](https://github.com/skylab-kulubu/skymail-backend), [`skymail-frontend`](https://github.com/skylab-kulubu/skymail-frontend) | SkyMail: YK'nın kulüp adresleri ve ortak `info@` kutusu (ADR 0100) | `mail.yildizskylab.com` |
-| [`skylcn-ui`](https://github.com/skylab-kulubu/skylcn-ui) | Paylaşılan tasarım sistemi; hazırlanıyor (ADR 0055) | Paket (`@skylab-kulubu/skylcn-ui`, henüz yayımlanmadı) |
+| [`skynotify-backend`](https://github.com/skylab-kulubu/skynotify-backend) | SkyNotify (24 Kasım 2026'ya kadar adı SkyMail'di, depo adı `skymail-backend`; [ADR 0091](adr/0091-skymail-is-renamed-skynotify-and-the-name-skymail-goes-to-the-club-mailbox.md)): bildirim ve posta taslağı, liste, onay ve gönderim API'si | SkyNotify API |
+| [`skynotify-frontend`](https://github.com/skylab-kulubu/skynotify-frontend) | SkyNotify konsolu: bildirim ve posta operasyon arayüzü (eski depo adı `skymail-frontend`; [ADR 0091](adr/0091-skymail-is-renamed-skynotify-and-the-name-skymail-goes-to-the-club-mailbox.md)) | `notify.yildizskylab.com` ([ADR 0090](adr/0090-product-hostnames-are-english-proper-names-stay-old-names-are-deleted.md)) |
+| [`skymail-backend`](https://github.com/skylab-kulubu/skymail-backend), [`skymail-frontend`](https://github.com/skylab-kulubu/skymail-frontend) | SkyMail: YK'nın kulüp adresleri ve ortak `info@` kutusu ([ADR 0100](adr/0100-skymail-gives-yk-members-a-club-address-as-an-alias-of-info-and-runs-as-its-own-product.md)) | `mail.yildizskylab.com` |
+| [`skylcn-ui`](https://github.com/skylab-kulubu/skylcn-ui) | Paylaşılan tasarım sistemi; hazırlanıyor ([ADR 0055](adr/0055-skylcn-ui-is-the-shared-design-system.md)) | Paket (`@skylab-kulubu/skylcn-ui`, henüz yayımlanmadı) |
 | [`inscribed-auth`](https://github.com/skylab-kulubu/inscribed-auth) | Paylaşılan kimlik doğrulama SDK'sı | Paket (`@skylab-kulubu/inscribed-auth`) |
 | [`skylab-assets`](https://github.com/skylab-kulubu/skylab-assets) | Resmî logo ve marka varlıkları | Varlık deposu |
 | [`dis-izleme`](https://github.com/skylab-kulubu/dis-izleme) | Sunucu dışından denetim, durum sayfası, olay ve bakım duyurusu | `status.yildizskylab.com` |
@@ -61,7 +61,7 @@ deposunda çalışıyor, org'a transferi istendi.
 | [`skyl-app-frontend`](https://github.com/skylab-kulubu/skyl-app-frontend) | Arşivlendi | `core-backend` içine taşındı |
 | [`skyticket-backend`](https://github.com/skylab-kulubu/skyticket-backend) | Arşivlendi | Bilet alanı `core-backend` içinde |
 | [`superadmin`](https://github.com/skylab-kulubu/superadmin) | Arşivlendi | `core-frontend` |
-| [`cms-backend`](https://github.com/skylab-kulubu/cms-backend) | Arşivlendi; 2026-09-28'de inscribed'a geçildi | inscribed (ADR 0056) |
+| [`cms-backend`](https://github.com/skylab-kulubu/cms-backend) | Arşivlendi; 2026-09-28'de inscribed'a geçildi | inscribed ([ADR 0056](adr/0056-cms-is-stock-inscribed-cms-backend-is-retired.md)) |
 | [`components`](https://github.com/skylab-kulubu/components) | Arşivlendi | `skylcn-ui` |
 | [`oda-skyl-app`](https://github.com/skylab-kulubu/oda-skyl-app) | Arşivlendi | Bağımsız ürün değildi, tek günlük deneme |
 
@@ -76,11 +76,11 @@ görünürlüğü kapatılır ve "eski" olarak kalır.
 
 | İmaj | Neydi | Yerine |
 | --- | --- | --- |
-| `cms-backend` | Eski CMS API'si | inscribed; 2026-09-28'de geçildi (ADR 0056) |
-| `e-skylab-eureka` | Java dönemi servis keşfi | Açık servis adresleri ve Traefik (ADR 0004); 2026-09 Java → Go geçişinde kaldırıldı |
+| `cms-backend` | Eski CMS API'si | inscribed; 2026-09-28'de geçildi ([ADR 0056](adr/0056-cms-is-stock-inscribed-cms-backend-is-retired.md)) |
+| `e-skylab-eureka` | Java dönemi servis keşfi | Açık servis adresleri ve Traefik ([ADR 0004](adr/0004-dokploy-traefik.md)); 2026-09 Java → Go geçişinde kaldırıldı |
 | `e-skylab-gateway` | Java dönemi API geçidi | Aynı |
 | `superadmin` | Eski yönetim paneli | `core-frontend`; 2026-09-27'de geçildi |
-| `super-skylab` | Eski Java monoliti | `core-backend` (ADR 0007, ADR 0012) |
+| `super-skylab` | Eski Java monoliti | `core-backend` ([ADR 0007](adr/0007-single-prod-cutover.md), [ADR 0012](adr/0012-greenfield-admin-and-core.md)) |
 | `dotnet-backend` | Forms API'sinin eski imaj adı: GHCR paketi `forms-backend` deposuna bağlı, `v2.0.0`–`v3.0.0` sürümleri 2026-05-30 ile 2026-08-20 arasında basıldı; 2026-08-21'de depo iş akışı imaj adını `forms-backend` yaptı | `forms-backend` |
 
 ### Arşivlenen diğer depolar

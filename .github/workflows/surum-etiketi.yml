@@ -1,7 +1,7 @@
 name: Sürüm etiketi (ortak)
 
-# ADR-0103 karar 4 ve 5: bir GitHub Release'in vX.Y.Z etiketi, o commit'te bir kez derlenmiş imaja
-# eklenir. Bu iş akışı ASLA derlemez: kaynak imaj yoksa başarısız olur. Ürün deposu tam SHA'yla çağırır:
+# Bir GitHub Release'in vX.Y.Z etiketi, o commit'te bir kez derlenmiş imaja
+# eklenir (ADR-0103). Bu iş akışı ASLA derlemez: kaynak imaj yoksa başarısız olur. Ürün deposu tam SHA'yla çağırır:
 #
 #   on:
 #     release:

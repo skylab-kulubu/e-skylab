@@ -1,4 +1,4 @@
-// Testteki sahte belgeleri üretir (core ve SkyNotify'ın sözleşmeye uyan küçük örnekleri, ADR-0102 karar 7).
+// Testteki sahte belgeleri üretir (core ve SkyNotify'ın OpenAPI belge sözleşmesine uyan küçük örnekleri, ADR-0102).
 // Gerçek belgelerin kopyası değildir. Kullanım: node test/ornek/uret.mjs
 import fs from 'node:fs';
 import path from 'node:path';
