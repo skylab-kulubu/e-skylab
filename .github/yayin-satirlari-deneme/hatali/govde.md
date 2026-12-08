@@ -17,3 +17,11 @@ Ayarlar: yok
 ayar: skymail-backend.SKYMAIL_PILOT_SUBS
 Ayar: skymail-backend.pilot
 Ayar: SKYMAIL_PILOT_SUBS
+Bağımlılık: skynotify-backend#1234567890
+Bağımlılık: baska-sahip/core-backend#5
+Keycloak rolü: skymail:addresses|ADMIN YK|sekme	içeren
+- Bağımlılık: core-backend#580
+**Bağımlılık:** core-backend#580
+> Ayar: skymail-backend.SKYMAIL_PILOT_SUBS
+* Keycloak rolü: ~skymail:addresses|ADMIN YK
+Bağımlılık: skylab-kulubu/skynotify-backend#190

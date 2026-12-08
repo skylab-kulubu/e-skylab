@@ -4,3 +4,5 @@ rol skynotify:mails:read|ADMIN YK DK|-
 rol ~skymail:addresses|ADMIN YK
 rol skyforms:*|YK
 ayar skymail-backend.SKYMAIL_PILOT_SUBS
+bagimlilik skymail-backend#49
+bagimlilik core-backend#999999999

@@ -16,3 +16,11 @@ hata 16 onek-yazimi
 hata 17 onek-yazimi
 hata 18 ayar-bicim
 hata 19 ayar-bicim
+hata 20 bagimlilik-bicim
+hata 21 bagimlilik-bicim
+hata 22 rol-bicim
+hata 23 onek-yazimi
+hata 24 onek-yazimi
+hata 25 onek-yazimi
+hata 26 onek-yazimi
+hata 27 tekrar
