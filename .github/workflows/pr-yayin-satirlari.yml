@@ -69,7 +69,6 @@ jobs:
           GOVDE: ${{ github.event.pull_request.body }}
           DENEME: ${{ inputs.deneme }}
         run: |
-          # shellcheck disable=SC2016 # awk ve sed ifadeleri ($2, `) tek tırnak içinde
           set -euo pipefail
           export LC_ALL=C
           T="$RUNNER_TEMP/yayin-satirlari"
@@ -155,6 +154,7 @@ jobs:
             echo "### PR yayın satırları: $sonuc"
             echo
             if grep -qv '^hata ' "$T/sonuc"; then
+              # shellcheck disable=SC2016 # ters tırnak sed'in çıktısında (Markdown kod)
               grep -v '^hata ' "$T/sonuc" | sed -E 's/^(bagimlilik|rol|ayar) (.*)$/- \1: `\2`/'
             else
               echo "Yayın satırı yok."
