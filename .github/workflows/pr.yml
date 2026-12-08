@@ -1,6 +1,6 @@
 name: PR başlığı
 
-# ADR-0103 karar 8: bu deponun PR başlıkları da Conventional Commits biçimindedir (ortak iş akışı
+# Bu deponun PR başlıkları da Conventional Commits biçimindedir (ADR-0103; ortak iş akışı
 # burada yerel yoldan çağrılır; ürün depoları tam SHA'yla çağırır).
 on:
   pull_request:

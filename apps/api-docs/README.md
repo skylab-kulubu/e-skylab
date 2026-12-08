@@ -1,6 +1,6 @@
 # API belge sayfası
 
-`api.yildizskylab.com/` (ADR-0102). Kaynak listesi ve sözleşme:
+`api.yildizskylab.com/` ([ADR-0102](../../docs/adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)). Kaynak listesi ve sözleşme:
 [`docs/api`](../../docs/api/README.md).
 
 | Yer | Ne |

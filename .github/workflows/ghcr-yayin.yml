@@ -1,7 +1,7 @@
 name: GHCR yayını (ortak)
 
 # ADR-0103 ve ADR-0089: bir ürün imajının tek derlemesi (main) ve terfisi (production). Ürün
-# deposu bu iş akışını tam commit SHA'sıyla çağırır (ADR-0103 karar 12):
+# deposu bu iş akışını tam commit SHA'sıyla çağırır (ADR-0103):
 #
 #   on:
 #     push:
@@ -27,13 +27,13 @@ name: GHCR yayını (ortak)
 #
 # main: her platform kendi koşucusunda derlenir (linux/amd64 ubuntu-24.04'te, linux/arm64
 #   ubuntu-24.04-arm'da; emülasyon yok), özetle basılır (push-by-digest) ve tek OCI dizininde
-#   birleşir (karar 14). Etiketler: sha-<7> ve ek_etiketler; sandbox ayrı işte, yalnız daha yeni commit'e ilerler.
+#   birleşir (ADR-0103). Etiketler: sha-<7> ve ek_etiketler; sandbox ayrı işte, yalnız daha yeni commit'e ilerler.
 #   Var olan sha-<7> yeniden yazılmaz (iş durur). SBOM ve kaynak kanıtı
-#   (provenance mode=max) dizine girer (karar 9). latest main'de basılmaz; yalnız sürüm etiketiyle
-#   ilerler (surum-etiketi.yml, karar 5).
+#   (provenance mode=max) dizine girer (ADR-0103). latest main'de basılmaz; yalnız sürüm etiketiyle
+#   ilerler (surum-etiketi.yml).
 #   Dizin özeti ayrıca GitHub artifact attestation alır (kanit işi; SLSA provenance, Sigstore imzalı;
-#   kayıt defterine de basılır). İmzalayan bu iş akışıdır, kaynak deposu çağıran üründür (ADR-0105 G24,
-#   ADR-0103 eki: sapma 4 kapandı). Bu yüzden çağıran id-token: write ve attestations: write verir.
+#   kayıt defterine de basılır). İmzalayan bu iş akışıdır, kaynak deposu çağıran üründür (ADR-0103 eki
+#   2026-12-07). Bu yüzden çağıran id-token: write ve attestations: write verir.
 # production: ağacı main'de test edilmiş imaj yeniden derlenmez, olduğu gibi terfi eder (dizin
 #   aynı özetle kalır): production ve sha-<7>. Ağaç main'in geçmişindeyse (git) test edilmiş imaj aranır; yeşil gate ya da
 #   imaj yoksa iş açık hatayla DURUR (en çok 30 dk süren main koşusunu bekler), derlemez. Yalnız main'in hiç görmediği ağaç
@@ -48,9 +48,9 @@ name: GHCR yayını (ortak)
 #     agac-etiketi  tree-<ağaç> imajı var (core-backend; testi çağıranın kendi işi bekler).
 #   Aday imajlı ürünler (account-center, core-frontend) kendi derlemelerini korur; bu iş akışını
 #   değil, yalnız surum-etiketi.yml'yi çağırır.
-# Tarama: derlenen dizin Trivy ile taranır, SARIF code scanning'e yüklenir; iş kırmaz (ek
+# Tarama: derlenen dizin Trivy ile taranır, SARIF code scanning'e yüklenir; iş kırmaz (ADR-0103 eki
 #   2026-12-04). Haftalık tarama imaj-tarama.yml'dedir.
-# Dokploy kancası isteğe bağlıdır: imaj alanı özete sabitlenmiş ortamda (production, karar 6)
+# Dokploy kancası isteğe bağlıdır: imaj alanı özete sabitlenmiş ortamda (production)
 #   dağıtımı yayın sihirbazı yapar; o ortamın kancası verilmez.
 # deneme: true yalnız bu deponun kendi denetimi içindir (yayin-akislari.yml): iki platform derlenir,
 #   hiçbir yere basılmaz.
@@ -168,7 +168,7 @@ jobs:
           [[ $IMAJ =~ ^ghcr\.io/[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$ ]] || { echo "imaj ghcr.io/<kuruluş>/<ad> biçiminde olmalı: $IMAJ" >&2; exit 1; }
           kisa_ad=${IMAJ##*/}
 
-          # Platform → koşucu. arm64 GitHub'ın arm64 koşucusunda derlenir, QEMU yok (karar 14).
+          # Platform → koşucu. arm64 GitHub'ın arm64 koşucusunda derlenir, QEMU yok.
           matris='[]'; n=0; goruldu=' '
           IFS=, read -ra pl <<<"$PLATFORMLAR"
           for p in "${pl[@]}"; do
@@ -213,7 +213,7 @@ jobs:
               esac
             done
           }
-          # Commit'e bağlı etiketler (sha-<7>, tam SHA) değişmezdir: varsa yeniden yazılmaz (ADR-0103 karar 5).
+          # Commit'e bağlı etiketler (sha-<7>, tam SHA) değişmezdir: varsa yeniden yazılmaz (ADR-0103).
           degismez_bos() {
             local e
             for e in "$IMAJ:sha-${GITHUB_SHA::7}" "$IMAJ:$GITHUB_SHA"; do
@@ -457,7 +457,7 @@ jobs:
             while IFS= read -r e; do echo "- $e"; done <<<"$ETIKETLER"
           } >>"$GITHUB_STEP_SUMMARY"
 
-  # Dizin özetine (bütün platformlar tek öznede) SLSA provenance; terfi bunu doğrular (ADR-0105 G24).
+  # Dizin özetine (bütün platformlar tek öznede) SLSA provenance; terfi bunu doğrular (ADR-0103 eki 2026-12-07).
   # Ayrı iş: düşerse yalnız bu iş yeniden koşturulur (birlestir'in özet çıktısı kalır; 1 günlük özet
   # artifact'larına gerek yok).
   kanit:
@@ -507,7 +507,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # ADR-0105 G24: terfiden önce test edilmiş özetin kanıtı. Kaynak deposu bu ürün ve main dalı (gate-kosusu'nda
+      # Terfiden önce test edilmiş özetin kanıtı doğrulanır (ADR-0103 eki 2026-12-07). Kaynak deposu bu ürün ve main dalı (gate-kosusu'nda
       # ayrıca test edilen commit), imzalayan bu ortak iş akışı (reusable workflow imzalar; --repo tek başına
       # yetmez), GitHub'ın koşucusu. Özet hazirlik'te bir kez çözüldü. Tutmazsa iş burada düşer: terfi adımı
       # koşmaz, derlemeye de düşülmez.

@@ -1,4 +1,4 @@
-# git-cliff ayarı (ADR-0103 karar 8): yayın sihirbazı önceki vX.Y.Z ile yayınlanan commit arasındaki
+# git-cliff ayarı (ADR-0103): yayın sihirbazı önceki vX.Y.Z ile yayınlanan commit arasındaki
 # commit'lerden GitHub Release notunu üretir (ops tarafında git-cliff yoksa aynı gruplamayı kendisi
 # yapar). Conventional Commits başlıkları; biçime uymayan eski commit'ler "Diğer" altında kalır.
 # Kırıcı değişiklikler en üstte, ayrı başlıkta. Sürüm hesabı: kırıcı → MAJOR, feat → MINOR, öbürü → PATCH.

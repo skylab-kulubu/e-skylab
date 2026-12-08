@@ -4,7 +4,7 @@
   "info": {
     "title": "Forms olayları (forms.events)",
     "version": "1.1.0",
-    "description": "Forms'un `forms.events` exchange'ine giden kutusundan, publisher confirms ile yayımladığı olaylar (ADR-0071, ADR-0075). Her mesaj CloudEvents 1.0, JSON yapılı kip (`application/cloudevents+json`), kalıcı (`delivery-mode 2`), en çok 64 KiB. Olayda yalnız kimlik ve karar alanları var: misafirin adı ve e-postası, cevaplar ve notlar yok (ADR-0071 karar 5 ve 11).\n\n**Bu belge üreticinin sözleşmesidir ve yeri Forms'un deposudur** (forms-backend Fatih'in); Forms taşıyana kadar e-skylab'da durur.\n\n**Hedef adlar (ADR-0071 eki 2026-12-04).** Bugün Forms `source` `/forms`, `type` `forms.response.created`, `dataschema` `urn:skylab:schema:forms.response.created:1` yayımlıyor. Hedef: `source` `https://forms.yildizskylab.com` (mutlak URI), `type` `com.yildizskylab.forms.response.created` (ters DNS), `dataschema` `tag:yildizskylab.com,2026:schema:forms.response.created:1`. Routing key değişmez. core iki adı da okur; Forms'un yayını core'un iki adı okuyan sürümünden sonra çıkar.\n\nKapsam dışı (ADR-0075, core henüz okumuyor; Forms yayımlarsa bu belgeye eklenir): `forms.workflow_run.reopened`, `forms.attempt.updated`.",
+    "description": "Forms'un `forms.events` exchange'ine giden kutusundan, publisher confirms ile yayımladığı olaylar (ADR-0071, ADR-0075). Her mesaj CloudEvents 1.0, JSON yapılı kip (`application/cloudevents+json`), kalıcı (`delivery-mode 2`), en çok 64 KiB. Olayda yalnız kimlik ve karar alanları var: misafirin adı ve e-postası, cevaplar ve notlar yok (ADR-0071 ve 11).\n\n**Bu belge üreticinin sözleşmesidir ve yeri Forms'un deposudur** (forms-backend Fatih'in); Forms taşıyana kadar e-skylab'da durur.\n\n**Hedef adlar (ADR-0071 eki 2026-12-04).** Bugün Forms `source` `/forms`, `type` `forms.response.created`, `dataschema` `urn:skylab:schema:forms.response.created:1` yayımlıyor. Hedef: `source` `https://forms.yildizskylab.com` (mutlak URI), `type` `com.yildizskylab.forms.response.created` (ters DNS), `dataschema` `tag:yildizskylab.com,2026:schema:forms.response.created:1`. Routing key değişmez. core iki adı da okur; Forms'un yayını core'un iki adı okuyan sürümünden sonra çıkar.\n\nKapsam dışı (ADR-0075, core henüz okumuyor; Forms yayımlarsa bu belgeye eklenir): `forms.workflow_run.reopened`, `forms.attempt.updated`.",
     "contact": {
       "name": "SKY LAB",
       "url": "https://github.com/skylab-kulubu/e-skylab"
@@ -18,7 +18,7 @@
       "protocolVersion": "0.9.1",
       "pathname": "/skylab",
       "title": "Production RabbitMQ",
-      "description": "Ortamın events iç ağındaki RabbitMQ 4.x, vhost `skylab`; Forms'un kullanıcısı yalnız `forms.events`'e `forms.` önekli routing key'le yazar, hiçbir şey kurmaz (ADR-0071 karar 7).",
+      "description": "Ortamın events iç ağındaki RabbitMQ 4.x, vhost `skylab`; Forms'un kullanıcısı yalnız `forms.events`'e `forms.` önekli routing key'le yazar, hiçbir şey kurmaz (ADR-0071).",
       "variables": {
         "host": {
           "description": "RabbitMQ'nun events ağındaki servis adı."
@@ -312,7 +312,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071 karar 5)."
+            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071)."
           },
           "source": {
             "type": "string",
@@ -391,7 +391,7 @@
           },
           "hasGuest": {
             "type": "boolean",
-            "description": "Adlı misafir cevabı: core adı Forms'un tek cevap ucundan okur (claim check, ADR-0071 karar 11)."
+            "description": "Adlı misafir cevabı: core adı Forms'un tek cevap ucundan okur (claim check, ADR-0071)."
           },
           "submittedAt": {
             "type": "string",
@@ -399,14 +399,14 @@
           },
           "hiddenFields": {
             "type": "object",
-            "description": "Gizli alanlar; yalnız kısa kodlar (ADR-0071 karar 5).",
+            "description": "Gizli alanlar; yalnız kısa kodlar (ADR-0071).",
             "additionalProperties": {
               "type": "string",
               "pattern": "^[A-Za-z0-9_-]{1,100}$"
             }
           },
           "version": {
-            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071 karar 5).",
+            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071).",
             "oneOf": [
               {
                 "type": "integer",
@@ -441,7 +441,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071 karar 5)."
+            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071)."
           },
           "source": {
             "type": "string",
@@ -515,7 +515,7 @@
             ]
           },
           "version": {
-            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071 karar 5).",
+            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071).",
             "oneOf": [
               {
                 "type": "integer",
@@ -550,7 +550,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071 karar 5)."
+            "description": "Giden kutusu satırının kimliği; yeniden yayımda değişmez (ADR-0071)."
           },
           "source": {
             "type": "string",
@@ -619,7 +619,7 @@
             ]
           },
           "version": {
-            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071 karar 5).",
+            "description": "Kaydın sürümü: satır sürümü (tam sayı) ya da `UpdatedAt` (RFC 3339). Tüketici eski ya da eşit sürümü yok sayar; sıra garanti değil (ADR-0071).",
             "oneOf": [
               {
                 "type": "integer",

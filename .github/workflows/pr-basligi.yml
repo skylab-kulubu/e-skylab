@@ -1,6 +1,6 @@
 name: PR başlığı (ortak)
 
-# ADR-0103 karar 8: main'e squash'la giren PR'ın başlığı Conventional Commits biçimindedir;
+# main'e squash'la giren PR'ın başlığı Conventional Commits biçimindedir (ADR-0103);
 # değişiklik notu ve sürüm bu başlıklardan hesaplanır. İngilizce tür öneki, Türkçe açıklama:
 #   feat(olaylar): …   fix: …   perf: …   kırıcı değişiklikte feat!: … (ya da gövdede BREAKING CHANGE:)
 # Ürün deposu tam SHA'yla çağırır:
