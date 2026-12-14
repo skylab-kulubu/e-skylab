@@ -163,7 +163,7 @@ Bir Event'e ortak düzenleyen olarak eklenen kişi K1'e aykırı değildir: Keyc
 
 ## Ek (2026-12-14): Grup kodlarında alt çizgi yok, YK görev grupları tireye geçer
 
-Grup kodları ekip kodu kuralına uyar: ASCII büyük harf, rakam ve tire, harfle başlar, en çok 24 karakter (core'un denetimi `^[A-Z][A-Z0-9-]{1,23}$`). Ayırıcı olarak tire kullanmak sektörün ortak biçimidir: RFC 1123 adları ve Kubernetes nesne adları alt çizgiye izin vermez; GitHub takım slug'ları da sözcükleri tireyle ayırır. Kuraldan önce açılmış ve alt çizgi taşıyan dört YK görev grubu bu yüzden kuralın dışında kalmaz, yeniden adlandırılır:
+Grup kodları ekip kodu kuralına uyar: ASCII büyük harf, rakam ve tire, harfle başlar, en çok 24 karakter (core'un denetimi `^[A-Z][A-Z0-9-]{1,23}$`). Ayırıcı olarak tire kullanmak sektörün ortak biçimidir: RFC 1123 host adları (DNS etiketleri) ve Kubernetes nesne adları alt çizgiye izin vermez; GitHub takım slug'ları da sözcükleri tireyle ayırır. Kuraldan önce açılmış ve alt çizgi taşıyan dört YK görev grubu bu yüzden kuralın dışında kalmaz, yeniden adlandırılır:
 
 | Eski kod | Yeni kod |
 |---|---|
@@ -173,5 +173,5 @@ Grup kodları ekip kodu kuralına uyar: ASCII büyük harf, rakam ve tire, harfl
 | `ORGANIZASYON_LIDERI` | `ORGANIZASYON-LIDERI` |
 
 1. **Düşen cümle.** Karar 10'daki "YK görev gruplarının adı değişmez (`BASKAN_YARDIMCISI`'ndaki alt çizgi kalır)" maddesi geçmez. Görev gruplarının görünen adı yine ayrı alandadır.
-2. **Karar 10'un geri kalanı değişmez.** Ekip kodları, `LIDERLER`/`KOORDINATORLER`, `UYELER`, alan adları ve var olan client rolleri yeniden adlandırılmaz.
+2. **Tek istisna bu dört addır.** Karar 10'daki kuraldan önceki adların kalması ilkesine tek istisna bu dört YK görev grubudur; karar 10'un geri kalanı değişmez. Ekip kodları, `LIDERLER`/`KOORDINATORLER`, `UYELER`, alan adları ve var olan client rolleri yeniden adlandırılmaz.
 3. **Eski kod emekli olur.** Değiştirilen dört kod bir daha kullanılmaz (ekip kodu tekliği kuralı).
