@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-11-24): K1 ve K4, panelin "Uygulamalar" özelliğiyle değişti: uygulama rolü kişiye ve ekip gruplarına da atanabilir; yönetici rolü yine yalnız Privileged kökte, `/ROLLER`'de ve en üst ekiplerin Leader gruplarında. Ayrıntı aşağıdaki ekte._
 
+_Güncelleme (2026-12-14): Karar 10'daki "YK görev gruplarının adı değişmez" maddesi düştü. Grup kodları alt çizgi değil tire kullanır; alt çizgili dört YK görev grubu tireli adlarına geçer. Ayrıntı aşağıdaki ekte._
+
 ADR-0006 realm rollerinin kalkacağını, ADR-0059 yetkinin Microsoft modelinde olacağını yazdı. Production'daki rol ölçümü (2026-10-12) bunun yarıda kaldığını gösterdi:
 
 - **Kişiye doğrudan rol.** 19 insan hesabında doğrudan client rolü vardı (25 rol, 36 atama). Panel kişiye "ekstra rol" vermeye izin veriyordu. Kimin neden bir yetkisi olduğu gruptan okunamıyordu.
@@ -158,3 +160,18 @@ Karar (Yusuf, 2026-10-23, ekip-yetkileri bilet 15; sektör denetimiyle 2026-11-2
 ## Ek (2026-11-25): Event'in ortak kişisi rol değil kaynak erişim listesidir (ADR-0092)
 
 Bir Event'e ortak düzenleyen olarak eklenen kişi K1'e aykırı değildir: Keycloak'ta rol eşlemesi ya da grup üyeliği değişmez, kişi bir uygulama izni almaz. Bu, tek bir kaynağa erişim listesidir (ACL); kapı görevlisi, Competition staff, Forms collaborator'ları ve kısa linkin sahibi aynı sınıftadır. Liste core'da durur, Event'te görünür, her değişikliği denetim kaydına girer, sayısı sınırlıdır ve süresi kendiliğinden biter. Ortak ekip de Keycloak'a yazılmaz; token'daki grup yolu okunur (ADR-0059). Bkz. ADR-0092.
+
+## Ek (2026-12-14): Grup kodlarında alt çizgi yok, YK görev grupları tireye geçer
+
+Grup kodları ekip kodu kuralına uyar: ASCII büyük harf, rakam ve tire, harfle başlar, en çok 24 karakter (core'un denetimi `^[A-Z][A-Z0-9-]{1,23}$`). Ayırıcı olarak tire kullanmak sektörün ortak biçimidir: RFC 1123 host adları (DNS etiketleri) ve Kubernetes nesne adları alt çizgiye izin vermez; GitHub takım slug'ları da sözcükleri tireyle ayırır. Kuraldan önce açılmış ve alt çizgi taşıyan dört YK görev grubu bu yüzden kuralın dışında kalmaz, yeniden adlandırılır:
+
+| Eski kod | Yeni kod |
+|---|---|
+| `ARGE_LIDERI` | `ARGE-LIDERI` |
+| `BASKAN_YARDIMCISI` | `BASKAN-YARDIMCISI` |
+| `IGT_LIDERI` | `IGT-LIDERI` |
+| `ORGANIZASYON_LIDERI` | `ORGANIZASYON-LIDERI` |
+
+1. **Düşen cümle.** Karar 10'daki "YK görev gruplarının adı değişmez (`BASKAN_YARDIMCISI`'ndaki alt çizgi kalır)" maddesi geçmez. Görev gruplarının görünen adı yine ayrı alandadır.
+2. **Tek istisna bu dört addır.** Karar 10'daki kuraldan önceki adların kalması ilkesine tek istisna bu dört YK görev grubudur; karar 10'un geri kalanı değişmez. Ekip kodları, `LIDERLER`/`KOORDINATORLER`, `UYELER`, alan adları ve var olan client rolleri yeniden adlandırılmaz.
+3. **Eski kod emekli olur.** Değiştirilen dört kod bir daha kullanılmaz (ekip kodu tekliği kuralı).
