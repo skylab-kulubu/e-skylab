@@ -67,8 +67,8 @@ We keep **one media service in core**. Every Media has a **Media purpose**: prof
 Bağlanmayan Media 24 saat sonra silinir. CMS ise görsellerini henüz core'a bağlamıyor; içerik görseli yalnız adresiyle tutuyor ve core bu kullanımı göremiyor. Kural olduğu gibi uygulansa sitede duran görseller bir gün sonra silinirdi. Bu yüzden `cms_image` için geçici bir istisna var:
 
 - **Bugün:** `cms_image` yüklemeye açıktır. CMS'in bağlama yapan bir servis hesabı tanımlanana kadar bu görsellere silinme tarihi verilmez. Görsel öteki herkese açık görseller gibi yeniden kodlanır, `card` ve `page` boyları üretilir.
-- **Bağlama başlayınca:** yeni görseller 24 saat kuralına döner. O güne kadar birikenler önce CMS'in kullandığı kayıtlara bağlanır. Bağlanmamış kalanlar raporlanır ve 30 gün sonra silinir.
+- **Bağlama başlayınca:** yeni görseller 24 saat kuralına döner. O güne kadar birikenler önce CMS'in kullandığı kayıtlara bağlanır. Bağlanmamış kalanlar raporlanır ve 30 gün sonra silinir. Bağlanmamış kalanları raporlayıp 30 günlük süre verecek araç henüz yok; servis hesabı tanımlanmadan önce yazılacak.
 - **Sıra:** CMS'in bağlama adımı canlıda çalışmadan servis hesabı core'a tanımlanmaz. Tersi sırada yeni yüklenen görseller bir gün sonra silinir.
-- **Yükleme yetkisi:** bugün oturum açmış herkes `cms_image` yükleyebilir, çünkü core CMS'in editör rollerini görmüyor. Bağlama ile birlikte bu yetki CMS editörlerine daraltılacak.
+- **Yükleme yetkisi:** bugün oturum açmış herkes `cms_image` yükleyebilir; core yüklemede CMS editörlüğünü henüz denetlemiyor. Bu yetki en geç bağlama ile birlikte CMS editörlerine daraltılacak.
 
 `cms_file` (PDF) bu istisnaya girmez; CMS bağlama yapana kadar yüklemeye kapalıdır.
