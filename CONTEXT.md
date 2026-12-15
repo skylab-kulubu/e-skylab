@@ -821,7 +821,7 @@ The declared reason a Media exists, such as Event cover, profile picture or Answ
 _Avoid_: category; bucket; preset; a Media without a purpose
 
 **Media attachment**:
-The link between a Media and the record that uses it, in core or in another product (an Event, a Skyforms response, a CMS page). A Media with no Media attachment is pending and expires; nothing is kept "just in case".
+The link between a Media and the record that uses it, in core or in another product (an Event, a Skyforms response, a CMS page). A Media with no Media attachment is pending and expires; nothing is kept "just in case". One temporary exception: a CMS image is kept without an expiry until the CMS starts attaching its images.
 _Avoid_: attachment on its own (a Form slot is also called a form attachment); reference
 
 **Answer file**:
