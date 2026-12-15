@@ -69,6 +69,6 @@ Bağlanmayan Media 24 saat sonra silinir. CMS ise görsellerini henüz core'a ba
 - **Bugün:** `cms_image` yüklemeye açıktır. CMS'in bağlama yapan bir servis hesabı tanımlanana kadar bu görsellere silinme tarihi verilmez. Görsel öteki herkese açık görseller gibi yeniden kodlanır, `card` ve `page` boyları üretilir.
 - **Bağlama başlayınca:** yeni görseller 24 saat kuralına döner. O güne kadar birikenler önce CMS'in kullandığı kayıtlara bağlanır. Bağlanmamış kalanlar raporlanır ve 30 gün sonra silinir. Bağlanmamış kalanları raporlayıp 30 günlük süre verecek araç henüz yok; servis hesabı tanımlanmadan önce yazılacak.
 - **Sıra:** CMS'in bağlama adımı canlıda çalışmadan servis hesabı core'a tanımlanmaz. Tersi sırada yeni yüklenen görseller bir gün sonra silinir.
-- **Yükleme yetkisi:** bugün oturum açmış herkes `cms_image` yükleyebilir; core yüklemede CMS editörlüğünü henüz denetlemiyor. Bu yetki en geç bağlama ile birlikte CMS editörlerine daraltılacak.
+- **Yükleme yetkisi:** `cms_image` yalnız bir sitenin CMS editörüne açıktır: o sitenin istemcisinde `cms:access` rolü olan kişi.
 
 `cms_file` (PDF) bu istisnaya girmez; CMS bağlama yapana kadar yüklemeye kapalıdır.
