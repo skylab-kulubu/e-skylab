@@ -443,7 +443,7 @@ services:
   # --- İsteğe bağlı: sertifika ve bilet PDF'leri, profil "belge" ----------------------------------
   # core Gotenberg'i gotenberg:3000'de arar; pdf-tools için .env'de QS_PDF_TOOLS_URL=http://pdf-tools:8080.
   gotenberg:
-    image: gotenberg/gotenberg:8.37.0
+    image: gotenberg/gotenberg:9.14.0@sha256:8edd96f0388e01c5f6b1ea84fe53d5f98abcd68a444030260004551f84433cf9
     profiles: ["belge"]
     restart: unless-stopped
 
