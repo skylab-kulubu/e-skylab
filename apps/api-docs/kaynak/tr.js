@@ -231,11 +231,11 @@ window.SKYLAB_TR = {
     },
     addressBarHistory: { requestHistory: 'İstek geçmişi' },
     oauth2: {
-      accessToken: 'Erişim belirteci', refreshUrl: 'Yenileme adresi', refresh: 'Yenile', authUrl: 'Yetkilendirme adresi',
-      tokenUrl: 'Belirteç adresi', redirectUrl: 'Dönüş adresi', username: 'Kullanıcı adı', password: 'Parola',
+      accessToken: 'Erişim token’ı', refreshUrl: 'Yenileme adresi', refresh: 'Yenile', authUrl: 'Yetkilendirme adresi',
+      tokenUrl: 'Token adresi', redirectUrl: 'Dönüş adresi', username: 'Kullanıcı adı', password: 'Parola',
       clientID: 'İstemci kimliği', clientSecret: 'İstemci sırrı', usePKCE: 'PKCE kullan', credentialsLocation: 'Kimlik bilgilerinin yeri',
-      authorize: 'Giriş yap', clear: 'Temizle', failedToauthorize: 'Giriş yapılamadı', failedToRefreshToken: 'Belirteç yenilenemedi',
-      optionalRedirectUrl: 'İsteğe bağlı dönüş adresi', clearTokens: 'Belirteçleri temizle',
+      authorize: 'Giriş yap', clear: 'Temizle', failedToauthorize: 'Giriş yapılamadı', failedToRefreshToken: 'Token yenilenemedi',
+      optionalRedirectUrl: 'İsteğe bağlı dönüş adresi', clearTokens: 'Token’ları temizle',
       waitingForAuthorization: 'Onay bekleniyor…', cancelDeviceAuthorization: 'Vazgeç',
     },
     oauthScopesInput: {
@@ -244,7 +244,7 @@ window.SKYLAB_TR = {
     },
     requestAuthDataTable: { noauthenticationSelected: 'Kimlik doğrulama seçilmedi' },
     requestAuthTab: {
-      token: 'Belirteç', bearerToken: 'Bearer belirteci', getAToken: 'Belirteç al', refresh: 'Yenile', username: 'Kullanıcı adı',
+      token: 'Token', bearerToken: 'Bearer token', getAToken: 'Token al', refresh: 'Yenile', username: 'Kullanıcı adı',
       password: 'Parola', name: 'Ad', value: 'Değer', cancel: 'Vazgeç', authorize: 'Giriş yap', authorizeVia: '{name} ile giriş yap',
       failedToauthorize: 'Giriş yapılamadı', failedToRefresh: 'Yenilenemedi', configure: '{name} ayarla',
     },
