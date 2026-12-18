@@ -1,6 +1,6 @@
 # API belge sayfası imajı. Derleme bağlamı deponun köküdür (kaynak listesi docs/api/'de):
 #   docker build -f apps/api-docs/Dockerfile .
-FROM node:22.22.1-alpine AS derle
+FROM node:26.14.0-alpine AS derle
 WORKDIR /e/apps/api-docs
 COPY apps/api-docs/package.json apps/api-docs/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error
