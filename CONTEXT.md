@@ -76,6 +76,10 @@ _Avoid_: routing it through `my.`; putting the target URL, the proof or a token 
 A Keycloak client that a Web handoff may land on, named by its `client_id` (first `account-center` and `skyforms`) and enabled by attributes on that client: on/off, sign-in entry path, return parameter name. Only members of the `/ADMIN` group change them, through superadmin (the SPI accepts only the superadmin client's token); the origin is always `https://*.yildizskylab.com`.
 _Avoid_: a free-form URL allowlist; storing the list in env vars; giving core or superadmin `manage-clients`
 
+**Panel module** (Panel modülü):
+A product's admin-only screens, built in the product's own repository and loaded into the admin panel at runtime (ADR-0108): the product's section of the sidebar and the pages under the one path prefix the panel gives it. The panel is the shell: sign-in, session, BFF, top bar, sidebar frame, club and console switcher, core's own screens. The panel hands the module React, skylcn-ui and the contract package; the module bundles none of them. Core lists the modules a person may see in `GET /v1/users/me/shell`; the product's API still checks every action. A product that members use is a separate app, not a Panel module.
+_Avoid_: writing a product's admin screens into `core-frontend`; a module that brings its own React; loading a module from another origin or one built outside the club's repositories; treating a hidden module as a closed one; micro frontend as the domain term
+
 **Verified YTÜ account**:
 A User whose Keycloak identity has a federated link to the YTÜ Microsoft identity provider (alias `OBS`). Its name and School e-mail are locked; an unverified account (for example one opened by Self-registration) may link YTÜ later, from Account center or right after Self-registration, and becomes locked then.
 _Avoid_: inferring verification from `emailVerified` or from the presence of a school-looking address; unlocking the name for support cases outside superadmin
