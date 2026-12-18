@@ -11,8 +11,14 @@ const axeSrc = fs.readFileSync(path.join(here, '../node_modules/axe-core/axe.min
 // lang="tr" altında İngilizce teknik sözcük büyük harfe çevrilirse "i" "İ" olur (SPEC §3).
 const YANLIS_BUYUK = /\b(STR[İ]NG|[İ]NTEGER|OPT[İ]ONAL|REQU[İ]RED|OPT[İ]ONS|B[İ]NARY|UR[İ]|EMA[İ]L|UU[İ]D|DATE-T[İ]ME|NULLABLE|L[İ]M[İ]T|[İ]DS?)\b/;
 
+// Herkese açık bir alan adı gibi görünen, ama bu makineye çözülen ad: Scalar bazı düğmeleri yalnız
+// dışarıdan erişilebilir adreste çizer (127.0.0.1'de çizmez).
+export const ACIK_AD = 'api-docs.example.com';
 export async function tarayici() {
-  return chromium.launch({ executablePath: process.env.CHROME_YOLU || undefined, headless: true });
+  return chromium.launch({
+    executablePath: process.env.CHROME_YOLU || undefined, headless: true,
+    args: [`--host-resolver-rules=MAP ${ACIK_AD} 127.0.0.1`],
+  });
 }
 
 // Sayfayı açar; yerel olmayan her isteği engeller ve sayar.
