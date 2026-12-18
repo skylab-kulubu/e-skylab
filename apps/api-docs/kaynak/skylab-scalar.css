@@ -265,6 +265,10 @@ body { -webkit-font-smoothing: antialiased; }
 .scalar-app .hljs-attr, .scalar-app .hljs-attribute, .scalar-app .hljs-property, .scalar-app .hljs-variable { color: var(--sl-code-attr); }
 .scalar-app .hljs-meta, .scalar-app .hljs-symbol { color: var(--sl-code-number); }
 
+/* İşlemin "Open in" menüsü (ChatGPT, Claude, Perplexity…) gösterilmez: sayfada yapay zekâ asistanı yok.
+   Scalar'da kapatan bir ayar yok; düğme yalnız belge dışarıdan erişilebilir bir adresteyse çizilir. */
+.scalar-app .operation-open-in { display: none !important; }
+
 /* Uygulama izni rozeti (spec: x-badges; .badge-colored; sürüm çipleri
    yalnız .badge taşır). Spec'teki sabit renk yerine tema rengi. */
 .scalar-app .badge-colored {

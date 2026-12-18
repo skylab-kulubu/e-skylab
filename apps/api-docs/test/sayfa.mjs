@@ -2,6 +2,7 @@
 // açık/koyu × 1440/375 açar. Kırmızı: dış istek, konsol hatası (CSP ihlali dahil), axe kritik,
 // "İ"li İngilizce teknik sözcük, göreli sunucunun sayfa kökenine çözülmemesi, servis seçicinin
 // çalışmaması, Uygulama izni işaretinin görünmemesi, giriş bölümünde kimlik doğrulama notunun olmaması.
+// Herkese açık adreste "Open in" (yapay zekâ uygulamaları) menüsünün görünmesi de kırmızıdır.
 // Kullanım: node test/sayfa.mjs [--ekran <dizin>] [--belgeler <dizin>]   (önce: node derle.mjs; yerelde CHROME_YOLU)
 // --belgeler: core.json ve skynotify.json'ın dizini (varsayılan test/ornek). Gerçek sandbox belgeleriyle de koşar:
 //   curl -o x/core.json https://sandbox-api.yildizskylab.com/v1/openapi.json (SkyNotify için /api/skynotify/docs/openapi.json).
@@ -9,7 +10,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ac, axeKritik, sleep, tarayici, uygulamaIzniGorunur, uygulamaIzniIslemi, yanlisBuyukHarf } from './ortak.mjs';
+import { ACIK_AD, ac, axeKritik, sleep, tarayici, uygulamaIzniGorunur, uygulamaIzniIslemi, yanlisBuyukHarf } from './ortak.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, '../dist');
@@ -89,6 +90,17 @@ try {
       kontrol(konsol.length === 0, `${ad}: konsol hatası ${JSON.stringify(konsol)}`);
       await ctx.close();
     }
+  }
+
+  // Canlıdaki gibi herkese açık adreste: Scalar'ın "Open in" menüsü (yapay zekâ uygulamaları) çizilir ama görünmez.
+  {
+    const { ctx, page } = await ac(browser, `http://${ACIK_AD}:${sunucu.address().port}/?api=skynotify`);
+    await uygulamaIzniGorunur(page, izinli);
+    const menu = page.locator('.scalar-app .operation-open-in-button');
+    const cizildi = await menu.first().waitFor({ state: 'attached', timeout: 15000 }).then(() => true, () => false);
+    kontrol(cizildi, '"Open in" düğmesi bulunamadı: Scalar sınıf adını değiştirmiş olabilir (skylab-scalar.css §operation-open-in)');
+    kontrol((await menu.filter({ visible: true }).count()) === 0, '"Open in" düğmesi görünüyor');
+    await ctx.close();
   }
 } finally {
   await browser.close();

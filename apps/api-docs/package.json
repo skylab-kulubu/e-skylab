@@ -11,10 +11,10 @@
   "dependencies": {
     "@fontsource/space-grotesk": "5.3.1",
     "@fontsource/space-mono": "5.3.1",
-    "@scalar/api-reference": "1.87.1"
+    "@scalar/api-reference": "1.88.0"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
-    "playwright-core": "1.65.2"
+    "playwright-core": "1.66.0"
   }
 }
