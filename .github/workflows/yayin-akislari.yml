@@ -1,7 +1,7 @@
 name: Ortak yayın iş akışları
 
 # Ürün depolarının tam SHA'yla çağırdığı yayın iş akışlarının (ADR-0103) kendi denetimi:
-# - actionlint (shellcheck'le): ortak yayın iş akışları.
+# - actionlint (shellcheck'le): ortak yayın iş akışları ve çevrimdışı etiket denemesi.
 # - git-cliff: .github/cliff.toml bu deponun geçmişinde not üretebiliyor.
 # - deneme: ghcr-yayin.yml iki platformu kendi koşucularında (arm64 emülasyonsuz) derliyor;
 #   deneme kipinde hiçbir yere basılmaz.
@@ -51,6 +51,9 @@ jobs:
             .github/workflows/ghcr-yayin.yml .github/workflows/surum-etiketi.yml \
             .github/workflows/pr-basligi.yml .github/workflows/imaj-tarama.yml \
             .github/workflows/yayin-akislari.yml .github/workflows/pr.yml
+
+      - name: GHCR etiket okuma denemesi (çevrimdışı)
+        run: ruby .github/ghcr-deneme/check-tags.rb
 
   git-cliff:
     runs-on: ubuntu-24.04

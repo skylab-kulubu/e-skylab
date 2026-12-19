@@ -187,17 +187,19 @@ jobs:
 
           tree=$(git rev-parse 'HEAD^{tree}')
 
-          # imaj_var REF: 0 var, 1 yok (404). Başka bir GHCR hatası "yok" sayılmaz: üç denemeden sonra iş durur.
+          # imaj_var REF: 0 var, 1 yok. Yalnız Buildx'in bu etikete verdiği yanıtı kabul et.
+          # Örneğin erişim belirteci alınırken de 404 dönebilir.
           # Hep bir koşul içinde çağrılır.
           imaj_var() {
             local i hata
             for i in 1 2 3; do
               if hata=$(docker buildx imagetools inspect --raw "$1" 2>&1 >/dev/null); then return 0; fi
-              if grep -qiE 'not found|manifest unknown|404' <<<"$hata"; then return 1; fi
+              if [[ $hata == "ERROR: $1: not found" ]]; then return 1; fi
+              (( i < 3 )) || break
               echo "::warning::$1 okunamadı (deneme $i/3): $hata"
               sleep 15
             done
-            echo "$1 okunamadı (404 değil, GHCR hatası); 'yok' sayılmadı: $hata" >&2
+            echo "$1 üç denemede okunamadı, yayın durdu: $hata" >&2
             exit 1
           }
           ozet() { docker buildx imagetools inspect --raw "$1" | sha256sum | cut -d' ' -f1; }
@@ -614,11 +616,12 @@ jobs:
           ham=''
           for i in 1 2 3; do
             if ham=$(docker buildx imagetools inspect --raw "$IMAJ:sandbox" 2>"$RUNNER_TEMP/hata"); then break; fi
-            if grep -qiE 'not found|manifest unknown|404' "$RUNNER_TEMP/hata"; then ham=''; break; fi
-            (( i < 3 )) || { echo "$IMAJ:sandbox okunamadı (404 değil): $(cat "$RUNNER_TEMP/hata")" >&2; exit 1; }
+            hata=$(<"$RUNNER_TEMP/hata")
+            if [[ $hata == "ERROR: $IMAJ:sandbox: not found" ]]; then ham='{}'; break; fi
+            (( i < 3 )) || { echo "$IMAJ:sandbox üç denemede okunamadı, etiket taşınmadı: $hata" >&2; exit 1; }
             sleep 15
           done
-          [[ -n $ham ]] || ham='{}'
+          [[ $ham == *[![:space:]]* ]] || { echo "$IMAJ:sandbox boş yanıt verdi, etiket taşınmadı." >&2; exit 1; }
           simdiki=$(jq -r '.annotations["org.opencontainers.image.revision"] // empty' <<<"$ham")
           if [[ $simdiki =~ ^[0-9a-f]{40}$ && $simdiki != "$GITHUB_SHA" ]]; then
             durum=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$simdiki" --jq .status)
