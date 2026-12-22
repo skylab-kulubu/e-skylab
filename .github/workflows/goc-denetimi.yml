@@ -1,6 +1,6 @@
 name: Göç denetimi (ortak)
 
-# ADR-0105 (CI-2): veritabanı göçlerinin PR'da ve main'de denetimi. Yayın treni (TR-3) onay
+# Veritabanı göçlerinin PR'da ve main'de denetimi (ADR-0105). Toplu yayın (release train) onay
 # ekranına göç listesini, sha256'larını ve lint sonucunu bu iş akışının yapıtından yazar; yapıt
 # yoksa ya da sonuç "kaldi" ise göçlü yayın DURUR. Ürün deposu tam SHA'yla çağırır:
 #
@@ -9,7 +9,7 @@ name: Göç denetimi (ortak)
 #       branches: [main]
 #       paths: ['db/migrations/**']        # account-center: 'migrations/**'
 #     push:
-#       branches: [main]                   # her main commit'inin yapıtı olur (tren kaynak SHA'yla arar)
+#       branches: [main]                   # her main commit'inin yapıtı olur (toplu yayın kaynak SHA'yla arar)
 #     workflow_dispatch:
 #   permissions: {}
 #   jobs:
@@ -46,7 +46,7 @@ name: Göç denetimi (ortak)
 #    <dizin>/verify/<sürüm>.verify.sql. Statik denetim: tek deyim, biçimi
 #    "SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END", parantez dışında FROM/WHERE/ORDER … yok (tek satır,
 #    0 ya da 1); yazma/DDL/kilit sözcüğü, tırnaklı ad, dolar tırnağı, ters bölü, pg_get_* dışında
-#    pg_*() ve query_to_*() çağrısı yok. Statik denetim en iyi çabadır: ajan (bilet 15) dosyayı
+#    pg_*() ve query_to_*() çağrısı yok. Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
 #    BEGIN READ ONLY içinde, statement_timeout ve lock_timeout ile koşar, tam bir satır 0/1 bekler:
 #    göçten önce 0, sonra 1.
 # PR'da yalnız PR'ın değiştirdiği göçlerin lint/başlık/doğrulama hataları kırmızıdır (main'deki
@@ -59,7 +59,7 @@ name: Göç denetimi (ortak)
 #     geri {dosya, sha256} | null, lint {sonuc, ihlaller [{kural, satir, mesaj}], istisnalar
 #     [{satir, tur, kurallar, gerekce}], istisna_hatalari [..]}, kilit [..] | null, kilit_hatasi,
 #     dogrulama {dosya, sha256, sonuc, hata} | null, pr_degisti}; lint.sonuc gecti | kaldi | oncesi
-#     (lint_disi'ndaki, bu koşuda değişmemiş göç: lint'ten geçmedi, tren inceleme etiketine bakar);
+#     (lint_disi'ndaki, bu koşuda değişmemiş göç: lint'ten geçmedi, toplu yayın inceleme etiketine bakar);
 #   degismezlik {sonuc, hatalar [{dosya, neden}]}; sira {sonuc, hatalar [..]};
 #   tanınmayan dosyalar sira.hatalar'da.
 # deneme yalnız bu deponun kendi denetimi içindir (goc-denetimi-deneme.yml): .github/goc-deneme/<ad>

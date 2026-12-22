@@ -1,5 +1,5 @@
 'use strict';
-// SKY LAB OpenAPI belge sözleşmesi (ADR-0102 karar 7). Redocly CLI eklentisi;
+// SKY LAB OpenAPI belge sözleşmesi (ADR-0102). Redocly CLI eklentisi;
 // kurallar redocly.yaml'da "sozlesme/<ad>" adıyla açılır.
 
 const ROZET = 'Uygulama izni (yalnız servis hesabı)';

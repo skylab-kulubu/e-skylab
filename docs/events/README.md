@@ -1,6 +1,6 @@
 # Olay kataloğu (RabbitMQ)
 
-Servisler arası olayların dizini (ADR-0071; katalog ve zarf kuralı: ADR-0071
+Servisler arası olayların dizini ([ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md); katalog ve zarf kuralı: [ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md)
 eki 2026-12-04). Sözleşmenin kendisi makinece okunur AsyncAPI 3.0 belgeleridir
 ve **olayı yayımlayanın deposunda** durur; bu sayfa onları ve broker
 topolojisini bir arada gösterir.
@@ -10,14 +10,16 @@ topolojisini bir arada gösterir.
 | Exchange | Yayıncı (sahip) | Üretici sözleşmesi | Tüketici kuyrukları |
 | --- | --- | --- | --- |
 | `keycloak.events` | Keycloak, `keycloak-to-rabbitmq` sağlayıcısı | [`e-skylab-keycloak/rabbitmq-provider/asyncapi.json`](https://github.com/skylab-kulubu/e-skylab-keycloak/blob/main/rabbitmq-provider/asyncapi.json) | `core.keycloak` |
-| `forms.events` | Forms (Fatih) | [`forms.asyncapi.json`](forms.asyncapi.json) — Forms'un deposuna taşınana kadar burada | `core.forms` |
-| `core.events` | core | [`core-backend/asyncapi.json`](https://github.com/skylab-kulubu/core-backend/blob/main/asyncapi.json) (`send`) | `skymail.core` |
-| `skymail.commands` (direct) | SkyMail | [`skymail-backend/asyncapi.json`](https://github.com/skylab-kulubu/skymail-backend/blob/main/asyncapi.json) (`sendAliasCommands`) | `skymail.exchange` (Exchange işçisi; ADR-0104: komut adres taşımaz) |
+| `forms.events` | Forms | [`forms.asyncapi.json`](forms.asyncapi.json) — Forms'un deposuna taşınana kadar burada | `core.forms` |
+| `core.events` | core | [`core-backend/asyncapi.json`](https://github.com/skylab-kulubu/core-backend/blob/main/asyncapi.json) (`sendMemberEvents`) | `skymail.core`, `skynotify.core` |
+| `skymail.commands` (direct) | SkyMail | [`skymail-backend/asyncapi.json`](https://github.com/skylab-kulubu/skymail-backend/blob/main/asyncapi.json) (`sendAliasCommands`) | `skymail.exchange` (Exchange işçisi; [ADR-0104](../adr/0104-skymail-alias-commands-go-to-an-exchange-worker-over-rabbitmq-as-claim-checks-with-least-privilege.md): komut adres taşımaz) |
 | `skymail.events` | SkyMail'in Exchange işçisi | [`skymail-backend/exchange-worker/asyncapi.json`](https://github.com/skylab-kulubu/skymail-backend/blob/main/exchange-worker/asyncapi.json) (`sendAliasResults`) | `skymail.alias` |
 
 Tüketici de okuduğunu kendi belgesinde `receive` olarak yazar:
 [`core-backend/asyncapi.json`](https://github.com/skylab-kulubu/core-backend/blob/main/asyncapi.json)
-(`core.keycloak`, `core.forms` ve DLQ'ları),
+(`core.keycloak`, `core.forms`),
+[`skynotify-backend/asyncapi.json`](https://github.com/skylab-kulubu/skynotify-backend/blob/main/asyncapi.json)
+(`skynotify.core`),
 [`skymail-backend/asyncapi.json`](https://github.com/skylab-kulubu/skymail-backend/blob/main/asyncapi.json)
 (`skymail.core`, `skymail.alias`),
 [`skymail-backend/exchange-worker/asyncapi.json`](https://github.com/skylab-kulubu/skymail-backend/blob/main/exchange-worker/asyncapi.json)
@@ -25,33 +27,68 @@ Tüketici de okuduğunu kendi belgesinde `receive` olarak yazar:
 CI'ı iki yönde denetler. Tüketicinin şeması yalnız okuduğu
 alanlardır; bilmediği alanı yok sayar (tolerant reader).
 
-## Topoloji (vhost `skylab`, ADR-0071 karar 4 ve 7)
+## Topoloji (vhost `skylab`)
 
-Kaynak dosya ops'un `topology.json`'udur; servisler hiçbir şey kurmaz.
+Kaynak dosya ops'un `topology.json`'udur; servisler hiçbir şey kurmaz ([ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md)).
 
 | Nesne | Tür | Ne yapar |
 | --- | --- | --- |
-| `keycloak.events`, `forms.events`, `core.events` | topic exchange, durable | Yayıncının exchange'i; routing key olay türünün `com.yildizskylab.` öneksiz hâli (Keycloak: kendi `KK.EVENT.…` biçimi) |
+| `keycloak.events`, `forms.events`, `core.events`, `skymail.events`, `skynotify.events` | topic exchange, durable | Yönlendirme anahtarı olay türünün `com.yildizskylab.` öneksiz hâlidir. Keycloak kendi `KK.EVENT.…` biçimini kullanır. |
 | `unrouted` | fanout exchange + quorum kuyruk (1 gün, en çok 10000) | `*.events` exchange'lerinin alternate exchange'i (policy `events`): hiçbir bağa uymayan mesaj buraya düşer, izleme uyarır |
-| `core.keycloak`, `core.forms` | quorum kuyruk | Teslim sınırı 5, at-least-once dead-letter, `reject-publish`, en çok 50000 (policy `consumers` ve kuyruk argümanları) |
+| `core.keycloak`, `core.forms`, `core.erasure`, `forms.core` | quorum kuyruk | Teslim sınırı 5, at-least-once dead-letter, `reject-publish`, en çok 50000 (policy `consumers` ve kuyruk argümanları) |
 | `dlx` | direct exchange | Ölü mektup exchange'i: her tüketici kuyruğu kendi adıyla `<kuyruk>.dlq`'ya bağlı |
-| `core.keycloak.dlq`, `core.forms.dlq` | quorum kuyruk (14 gün, en çok 10000) | Geri alma ops'ta (shovel); tekrarı tüketici eler |
-| `core.retry` | direct exchange | Gecikmeli yeniden deneme (ADR-0071 sapma 5'i kapatan iş): core'un tek `write`'ı. Kopya bekleme kuyruğuna adıyla gider; süresi dolunca `core.retry` üzerinden kuyruğun adıyla ana kuyruğa döner. Kopya olayın gövdesini, kimliğini ve `cloudEvents_*` başlıklarını korur, `skylab-retry-count` ve `skylab-retry-routing-key` ekler |
-| `core.keycloak.retry.10s`, `.1m`, `.10m`, `.1h`; `core.forms.retry.…` aynı | quorum kuyruk, tüketicisiz | Bekleme: kuyruk geneli `x-message-ttl`, dead-letter `core.retry` → kuyruğun adı, at-least-once, `reject-publish`, en çok 50000 (policy `retries`). Dördüncü beklemeden sonraki hata DLQ'ya |
-| `KK.EVENT.ADMIN.<realm>.SUCCESS.GROUP_MEMBERSHIP.*` → `core.keycloak` | bağ | Keycloak `GROUP_MEMBERSHIP` (ADR-0071'in core.events eki): `resourcePath` ve `subject` `users/<id>/groups/<id>`; bağ ops topolojisiyle sağlayıcıdan önce kurulur, sağlayıcı yayımlayana dek boştur |
+| `core.keycloak.dlq`, `core.forms.dlq`, `core.erasure.dlq`, `forms.core.dlq` | quorum kuyruk (14 gün, en çok 10000) | Geri alma ops'ta (shovel). Tekrarı tüketici eler. |
+| `core.retry`, `forms.retry` | direct exchange | Bekleme süresi dolunca kopya aynı exchange üzerinden ana kuyruğa döner. [Gecikmeli yeniden denemede](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md) kopya olayın gövdesini, kimliğini ve `cloudEvents_*` başlıklarını korur, `skylab-retry-count` ve `skylab-retry-routing-key` ekler. |
+| `core.keycloak`, `core.forms`, `core.erasure` ve `forms.core` için `.retry.10s`, `.retry.1m`, `.retry.10m`, `.retry.1h` | quorum kuyruk, tüketicisiz | Süreyi `x-message-ttl` belirler. `forms.core` için `forms.retry`, diğer üçü için `core.retry` kullanılır. Her kuyrukta at-least-once, `reject-publish`, en çok 50000 mesaj (policy `retries`). Dördüncü beklemeden sonraki hata DLQ'ya gider. |
+| `KK.EVENT.ADMIN.<realm>.SUCCESS.GROUP_MEMBERSHIP.*` → `core.keycloak` | bağ | Keycloak `GROUP_MEMBERSHIP` ([ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md)'in core.events eki): `resourcePath` ve `subject` `users/<id>/groups/<id>`; bağ ops topolojisiyle sağlayıcıdan önce kurulur, sağlayıcı yayımlayana dek boştur |
 | `core.events` → `skymail.core` (+ DLQ, `skymail.retry` ve bekleme kuyrukları) | bağ, quorum kuyruk | core'un yayımladığı üyelik olayları (`core.member.*`, `core.yk.*`, `core.account.*`), SkyMail'in kuyruğu (aynı ek) |
-| `skymail.commands` → `skymail.exchange` (+ DLQ; `skymail-exchange.retry` ve bekleme kuyrukları) | direct exchange (alternate exchange yok: yönlendirilemeyen komut geri döner, giden kutusunda kalır), quorum kuyruk | SkyMail'in takma ad komutları (`skymail.alias.add`, `skymail.alias.remove`), Exchange işçisinin kuyruğu (ADR-0104). Komutta adres yok: işçi kaydı `GET /v1/exchange-commands/{id}`'den okur |
-| `skymail.events` → `skymail.alias` (+ DLQ, `skymail.retry` ve bekleme kuyrukları) | topic exchange (policy `events`), quorum kuyruk | İşçinin sonuçları (`skymail.alias.added`, `.removed`, `.failed`), SkyMail'in kuyruğu (ADR-0104) |
+| `core.events` → `skynotify.core` (+ DLQ, `skynotify.retry` ve bekleme kuyrukları) | bağ, quorum kuyruk | SkyNotify yalnız `core.account.*` olaylarını alır. |
+| `skymail.commands` → `skymail.exchange` (+ DLQ; `skymail-exchange.retry` ve bekleme kuyrukları) | direct exchange (alternate exchange yok: yönlendirilemeyen komut geri döner, giden kutusunda kalır), quorum kuyruk | SkyMail'in takma ad komutları (`skymail.alias.add`, `skymail.alias.remove`), Exchange işçisinin kuyruğu ([ADR-0104](../adr/0104-skymail-alias-commands-go-to-an-exchange-worker-over-rabbitmq-as-claim-checks-with-least-privilege.md)). Komutta adres yok: işçi kaydı `GET /v1/exchange-commands/{id}`'den okur |
+| `skymail.events` → `skymail.alias` (+ DLQ, `skymail.retry` ve bekleme kuyrukları) | topic exchange (policy `events`), quorum kuyruk | İşçinin sonuçları (`skymail.alias.added`, `.removed`, `.failed`), SkyMail'in kuyruğu ([ADR-0104](../adr/0104-skymail-alias-commands-go-to-an-exchange-worker-over-rabbitmq-as-claim-checks-with-least-privilege.md)) |
+
+### Hesap silme için hazırlanan kuyruklar
+
+SkyNotify ve SkyMail bugün `core.account.erasure_started` olayını alınca
+hesaba erişimi engeller. [Silme işlemini başlatacak](../adr/0106-account-erasure-reaches-services-over-rabbitmq-as-an-event-with-a-claim-check-and-core-tracks-their-replies.md)
+`core.account.erasure_requested` olayını da mevcut `core.account.*`
+bağlarından alacaklar.
+
+| Exchange | Yönlendirme anahtarı | Kuyruk | Bağ |
+| --- | --- | --- | --- |
+| `skynotify.events` | `skynotify.account.erasure_completed` | `core.erasure` | Kurulu |
+| `skymail.events` | `skymail.account.erasure_completed` | `core.erasure` | Kurulu |
+| `forms.events` | `forms.account.erasure_completed` | `core.erasure` | Kurulu |
+| `core.events` | `core.account.erasure_requested` | `forms.core` | Forms tüketicisi yayımlandığında kurulacak |
+
+`core.erasure` kuyruğuna giden bağlar kuruldu. Servisler henüz silme
+yanıtı yayımlamıyor. `forms.core` kuyruğu da kuruldu. Tüketici hazır
+olana kadar silme istekleri birikmesin diye `core.events` bağı bekletiliyor.
+
+`core.account.erasure_requested` olayının `data` alanında yalnız `request_id`
+ve `sub` taşınacak. Gerekli e-posta adreslerini yalnız `account-erasures:read`
+yetkisine sahip `skynotify-backend` ve `forms` servis hesapları
+`GET /v1/account-erasures/{request_id}` ile core'dan okuyabilecek. Core,
+olayı yayımladıktan sonra yalnızca istek açıkken ve çağıran servisin
+`event` ya da `both` yolundaki adımı henüz onaylanmamışken adresleri
+döndürecek. SkyMail silme işlemi için adres istemeyecek.
+
+Servis, silme tamamlandığında yanıt olayının `data` alanında yalnız
+`request_id`, `completed_at` ve `counts` gönderecek. Yanıtın `id` değeri,
+servise özgü sabit ad alanında `request_id`, `/` ve tetikleyen olayın
+`id` değeri birleştirilerek UUIDv5 ile üretilecek. Aynı olay tekrar
+teslim edilirse yanıtın kimliği değişmeyecek. Core aynı silme isteğini
+yeni bir olay olarak yayımlarsa `request_id` korunacak, hem olay hem
+yanıt yeni birer kimlik alacak.
 
 ## Zarf kuralı (CloudEvents 1.0)
 
-ADR-0071 eki 2026-12-04'ün kısa hâli; CI her belgenin her örneğini buna karşı
+[ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md) eki 2026-12-04'ün kısa hâli; CI her belgenin her örneğini buna karşı
 denetler.
 
 | Öznitelik | Kural | Örnek |
 | --- | --- | --- |
 | `specversion` | `1.0` | |
-| `id` | Yayıncı kapsamında tekil; yeniden yayımda değişmez (giden kutusu satırı) | UUID |
+| `id` | Yayıncı kapsamında tekildir. Aynı giden kutusu satırı tekrar gönderildiğinde değişmez. | UUID |
 | `source` | Yayıncının sabit, mutlak URI'si; ortama göre değişmez | `https://forms.yildizskylab.com`, `https://api.yildizskylab.com` (core), `https://e.yildizskylab.com/realms/e-skylab` (Keycloak realm issuer) |
 | `type` | Ters DNS, `com.yildizskylab.<servis>.<kayıt>.<olay>`, küçük harf | `com.yildizskylab.forms.response.created` |
 | `time` | RFC 3339, UTC | `2026-12-04T12:00:00Z` |
@@ -69,7 +106,7 @@ tüketici ikisini de okur). `content-encoding` yalnız gzip gibi bir içerik
 kodlaması uygulanınca yazılır, karakter kümesi değildir.
 
 Açık, karar bekliyor: CloudEvents'in gizlilik ve güvenlik bölümündeki iki
-SHOULD, broker bağlantısında TLS ve alan verisinin şifrelenmesi (ADR-0071 eki
+SHOULD, broker bağlantısında TLS ve alan verisinin şifrelenmesi ([ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md) eki
 2026-12-04).
 
 ## Doğrulama
@@ -86,7 +123,7 @@ SHOULD, broker bağlantısında TLS ve alan verisinin şifrelenmesi (ADR-0071 ek
   5. ikili kipte her öznitelik başlığı 256 baytın altındadır (RabbitMQ daha
      uzun 0-9-1 dizesini AMQP 1.0'a `binary` olarak verir).
 - Denetleyici burada kanoniktir; Dependabot yalnız bunu izler, ürün kopyaları
-  onunla birlikte bayt bayt güncellenir (gece işi denetler). ADR-0064'ün
+  onunla birlikte bayt bayt güncellenir (gece işi denetler). [ADR-0064](../adr/0064-public-sites-take-only-tokens-and-interactive-components-from-skylcn-ui.md)'ün
   Dependabot kuralı skylcn-ui bağımlılıkları içindir, CI araçları dışındadır.
 - Üretici testi örnekleri kendi koduyla birebir üretir (Keycloak
   `AsyncApiContractTest`). Belge, kod ve test aynı PR'da değişir.
@@ -131,10 +168,13 @@ Yerelde: `npm ci --prefix tools/asyncapi --ignore-scripts && node tools/asyncapi
 
 ## Yeni olay ya da tür
 
-1. ADR-0071'e ek (yeni tür ya da anlam değişikliği; alan eklemek şema sürümünü
+1. [ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md)'e ek (yeni tür ya da anlam değişikliği; alan eklemek şema sürümünü
    değiştirmez, alan çıkarmak ya da anlamını değiştirmek artırır).
 2. Yayıncının `asyncapi.json`'una mesaj, şema ve örnek; üretici testi.
 3. Tüketicinin belgesine `receive`, tüketici testi.
-4. ops topolojisine bağ (yayıncıdan önce kurulur; yoksa mesaj `unrouted`'a
-   düşer).
+4. Yayın başlamadan her tüketicinin bağını ops topolojisinde doğrulayın.
+   `*.events` üzerinden yayımlanan olay yalnızca hiçbir bağ eşleşmezse
+   `unrouted`'a düşer. Başka bir bağ eşleşirse eksik bağın olduğu tüketici
+   olayı alamaz ve `unrouted` bunu göstermez. `skymail.commands` için
+   yönlendirilemeyen komut yayıncıya döner ve giden kutusunda kalır.
 5. Bu sayfadaki tablo.

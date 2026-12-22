@@ -1,6 +1,6 @@
 # SKY LAB admin paneli — durum, boşluk, yıl planı
 
-Bu belge **kulüp yönetim paneli** (`superadmin`, prod: `https://admin.yildizskylab.com`) için bir yıl planlama haritasıdır. Kaynaklar birincildir; uydurma ürün yok. Sıralama Yusuf’un işi: bölüm 6 seçenekleri önceliksizdir. Operatör geri bildirimi (2026-09-19) ve aynı sınıftan bulunanlar **bölüm 8**; kod o dilimde yazılmaz.
+Bu belge **kulüp yönetim paneli** (`superadmin`, prod: `https://admin.yildizskylab.com`) için bir yıl planlama haritasıdır. Kaynaklar birincildir; uydurma ürün yok. Sıralama ayrı bir karardır: bölüm 6 seçenekleri önceliksizdir. Operatör geri bildirimi (2026-09-19) ve aynı sınıftan bulunanlar **bölüm 8**; kod o dilimde yazılmaz.
 
 **Bu dosya ne değildir.** Kod değişikliği, PR, sprint backlog, Account Console tasarımı, sky-app Dart rewire checklist’i (o ayrı: `docs/sky-app-api-cutover.md`).
 
@@ -553,7 +553,7 @@ Kural Event’te kaydolur (ADR 0026/0027). Issue/recompute/revoke/PDF core’da.
 
 ## 6. Yapılabilir fırsatlar
 
-Öncelik yok. Her madde: **ne / neden / sektörde kim nasıl**. Yusuf sıralar.
+Öncelik yok. Her madde: **ne / neden / sektörde kim nasıl**. Sıralama ayrıca yapılır.
 
 ### A. Event “afiş paketi” (Event QR)
 
@@ -768,7 +768,7 @@ Forms/Skymail SA mapper’ları “bir kez Keycloak” işi. Unutulursa admin �
 
 ## 8. Operatör geri bildirimi ve aynı sınıftan boşluklar
 
-Yusuf (2026-09-19). Kod bu bölümde **yazılmaz**; düzeltme sonraki dilim. **Kilit 2026-09-19 Q1–Q8:** CONTEXT + ADR 0035–0037 (`notes/admin-operator-gaps-grill.md`). Kaynak: `UserCardView`, `identityApi` (kullanıcı PATCH yok), `/sessions`, `/qr`, Event hub, `tickets-ui` alanı `Bilet` = UUID, `/urls` QR drawer (`shortQrUrl` logosuz), Oturum QR drawer. Fırsatlar **T–X**.
+Operatör geri bildirimi, 2026-09-19. Kod bu bölümde **yazılmaz**; düzeltme sonraki dilim. **Kilit 2026-09-19 Q1–Q8:** CONTEXT + ADR 0035–0037 (`notes/admin-operator-gaps-grill.md`). Kaynak: `UserCardView`, `identityApi` (kullanıcı PATCH yok), `/sessions`, `/qr`, Event hub, `tickets-ui` alanı `Bilet` = UUID, `/urls` QR drawer (`shortQrUrl` logosuz), Oturum QR drawer. Fırsatlar **T–X**.
 
 Üye **Apply extra** (plaka, etkinliğe özel üniversite — 5.8) ile **User shadow profil** (üniversite/bölüm kulüp kaydı) karışmaz. İlki Ticket’ta; ikincisi kullanıcı kartında.
 
@@ -820,7 +820,7 @@ Event/Oturum’a **yeni katılımcı** (Ticket bas): roster’da “ekle” yok;
 
 Staff scanner (kamera) hâlâ sky-app; bu **masa başı yoklama**, turnike değil.
 
-### 8.4 Aynı sınıftan bulunanlar (Yusuf demedi, aynı hastalık)
+### 8.4 Aynı sınıftan bulunanlar (geri bildirimde yoktu, aynı hastalık)
 
 UUID / ham id operatöre:
 

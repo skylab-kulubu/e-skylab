@@ -1,8 +1,7 @@
 name: API belge sayfası terfi
 
-# main'de derlenmiş sha-<7> imajını production olarak etiketler; yeniden derlemez (ADR-0103
-# karar 4). Barındırma sihirbazı sandbox'ta doğrulanan commit'le çağırır. Terfiden önce imajın
-# kanıtı (artifact attestation) doğrulanır; tutmazsa terfi durur (ADR-0105 G24).
+# main'de derlenmiş sha-<7> imajını production olarak etiketler; yeniden derlemez (ADR-0103). Barındırma sihirbazı sandbox'ta doğrulanan commit'le çağırır. Terfiden önce imajın
+# kanıtı (artifact attestation) doğrulanır; tutmazsa terfi durur (ADR-0103 eki 2026-12-07).
 on:
   workflow_dispatch:
     inputs:
@@ -45,7 +44,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # ADR-0105 G24: kaynak bu depo, main dalı ve verilen commit; imzalayan ortak ghcr-yayin.yml;
+      # Kanıt doğrulaması (ADR-0103 eki 2026-12-07): kaynak bu depo, main dalı ve verilen commit; imzalayan ortak ghcr-yayin.yml;
       # GitHub'ın koşucusu. Tutmazsa iş düşer, terfi olmaz, derlemeye düşülmez.
       - name: Kanıtı doğrula (attestation)
         id: kanit

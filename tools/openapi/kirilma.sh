@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kırılan değişiklik raporu (ADR-0102 karar 8): oasdiff breaking ve operationId
+# Kırılan değişiklik raporu (ADR-0102): oasdiff breaking ve operationId
 # değişimleri. Kırmızı yapmaz; bulguları uyarı satırı, iş özeti ve (istenirse)
 # PR yorumu olarak yazar. Her durumda 0 ile çıkar.
 #
@@ -30,7 +30,7 @@ while IFS= read -r s; do [[ -n "$s" ]] && satirlar+=("$s"); done <<< "$opid"
   if [[ ${#satirlar[@]} -eq 0 ]]; then
     echo "Kırılan değişiklik yok."
   else
-    echo "Uyarıdır, PR'ı kırmızı yapmaz (ADR-0102 karar 8). İstemcileri etkileyebilir:"
+    echo "Uyarıdır, PR'ı kırmızı yapmaz (ADR-0102). İstemcileri etkileyebilir:"
     echo
     for s in "${satirlar[@]}"; do echo "- ${s//$'\r'/}"; done
   fi

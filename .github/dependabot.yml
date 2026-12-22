@@ -48,3 +48,22 @@ updates:
       api-docs:
         patterns:
           - "*"
+  # API belge sayfasının taban imajları (apps/api-docs/Dockerfile): haftalık; büyük sürümler ayrı PR'da.
+  - package-ecosystem: "docker"
+    directory: "/apps/api-docs"
+    schedule:
+      interval: "weekly"
+    groups:
+      api-docs-images:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      api-docs-images-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
+    commit-message:
+      prefix: "build"

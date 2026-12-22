@@ -4,6 +4,8 @@ status: accepted
 
 # Hesap silme servislere RabbitMQ'dan gider: core silme olayını giden kutusundan yayımlar, olay adres taşımaz, adresi gereken servis core'dan okur (claim check); her servis kendi verisini silip bittiğini kendi olayıyla bildirir, core cevapları saga olarak izler
 
+_Güncelleme (2026-12-12) — SkyNotify için eşleşen yedek çifti olmadan silme tekrarı başlatılmaz. Boş adres listesinin hangi durumlarda kullanılabileceği sondaki ekte açıklanıyor._
+
 ADR-0051 hesap silmeyi core'un silme işçisine verdi: işçi her servise bir Erasure command gönderir, her servisin onayını bekler, kimliği en son siler. Komut bugün HTTP'dir: core `core-erasure` istemcisinin servise özel token'ıyla her servise `PUT …/account-erasures/{request_id}` atar; gövdede kişinin `sub`'ı ve en çok üç adresi vardır. ADR-0071 karar 2 komutları HTTP'de bıraktı, sapma 9 bunu yazdı.
 
 Bugünkü durum (2026-12-07):
@@ -147,3 +149,29 @@ Karşılaştırılan: Azure Architecture Center (Saga, Asynchronous Request-Repl
 - RabbitMQ, Reliability Guide: https://www.rabbitmq.com/docs/reliability
 - RabbitMQ, Consumer Acknowledgements and Publisher Confirms: https://www.rabbitmq.com/docs/confirms
 - RabbitMQ, Dead Letter Exchanges: https://www.rabbitmq.com/docs/dlx
+
+## Ek (2026-12-12): Geri yüklemeden sonra SkyNotify için önce eşleşen yedeklerden adresler okunur
+
+Yukarıdaki “döküm çifti yoksa” ifadesi SkyNotify için geçerli değildir.
+SkyNotify aynı `request_id` ile tekrar çağrıldığında önceki makbuzu döndürür.
+Önce boş listeyle makbuz alınırsa daha sonra doğru adresler gönderilse bile
+e-posta adresine bağlı kayıtlar kalabilir.
+
+[Core'un mevcut HTTP tekrarında](https://github.com/skylab-kulubu/core-backend/blob/3c3bc508f3b6c7e4a6df1ad309242f7dd2c45134/docs/account-lifecycle.md#L184-L190)
+ilk adım kuru koşudur. [Adresler eşleşen Core ve Keycloak yedeklerinden yalnız belleğe okunur](0053-erasure-is-replayed-after-a-restore-from-matching-backups.md).
+Geri yükleme sırasında bu yedeklerin servis dökümüyle aynı turda ve en geç
+servis dökümünün başlangıcında alındığı doğrulanır. Komut bu eşleşmeyi kendi
+başına saptayamaz. Çift eksikse, eşleşmiyorsa veya ön denetimde kaynaklardan
+biri okunamıyorsa hiçbir silme komutu gönderilmez.
+
+| İki yedek açıldıktan sonra | SkyNotify için yapılacak işlem |
+| --- | --- |
+| Özne en az bir yedekte bulundu ve iki kaynaktan 0–3 farklı adres çözüldü | Bulunan adresleri `emails` dizisinde gönder. Gerçekten hiç adres çıkmadıysa `emails: []` geçerlidir. |
+| Özne iki yedekte de bulunamadı (`subject_missing`) | Bu isteği otomatik gönderme. Yalnız bu hatadan sonra operatör ayrı bir adımda o istek için `emails: []` kullanabilir. Bu işlem yalnızca özne kimliğine bağlı verileri kapsar. |
+| İstek için okuma hatası oluştu veya adres sınırı aşıldı (`addresses_unreadable`) | Bu isteği gönderme. Sorunu giderip adresleri yeniden çöz. |
+
+Planlanan olay yolunda da aynı kurallar geçerlidir. SkyNotify'a borudan
+aktarılacak her satır `request_id`, `subject_id` ve `emails` dizisini içerecek.
+Gönderilmeyen istekler için satır üretilmeyecek. SkyMail silme için adres
+kullanmadığından kendi tekrar satırında yalnız `request_id` ve `subject_id`
+yeterlidir. `emails` alanı verilirse boş dizi olmalıdır.

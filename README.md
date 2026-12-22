@@ -32,7 +32,7 @@ deposundadır; bu depo ürünler arasındaki ortak sözleşmeyi tutar.
 | Bir kavramın platformdaki tek anlamı | [Ortak alan dili](CONTEXT.md) |
 | Bir kararın gerekçesi | [Mimari kararlar (ADR)](docs/adr/README.md) |
 | Servisler arası olaylar ve sözleşmeleri | [Olay kataloğu](docs/events/README.md) |
-| HTTP API'leri | [API kataloğu](docs/api/README.md); belge sayfası `api.yildizskylab.com` kökünde (ADR 0102) |
+| HTTP API'leri | [API kataloğu](docs/api/README.md); belge sayfası `api.yildizskylab.com` kökünde ([ADR 0102](docs/adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)) |
 | Yönetim panelinin kapsamı ve bilinen eksikleri | [Admin panel boşluk raporu](docs/admin-panel-gap-report.md) |
 | Platformu kendi bilgisayarında kurmak | [Hızlı kurulum](deploy/quickstart/README.md) |
 | Katkı vermek, ADR yazmak | [Katkı rehberi](CONTRIBUTING.md) |
@@ -213,7 +213,7 @@ gitmez. Yerel CA'yı tarayıcıya tanıtma, yönetim paneli profili ve yerelde
 [deploy/quickstart/README.md](deploy/quickstart/README.md).
 
 **Sürüm seçimi.** Ürünler her yayında bir SemVer sürümü (`vX.Y.Z`) ve GitHub
-Release çıkarır (ADR 0103). Kendi kurulumunda sabit bir `vX.Y.Z` seç (önerilen;
+Release çıkarır ([ADR 0103](docs/adr/0103-products-are-versioned-with-semver-and-a-release-tags-the-image-built-once-on-main.md)). Kendi kurulumunda sabit bir `vX.Y.Z` seç (önerilen;
 `.env`'de `QS_TAG_*`); `latest`, sürüm yayımlayan üründe son kararlı yayındır.
 `production` ve `sandbox` platformun kendi ortamlarının işaretçileridir, dış
 kurulum için önerilmez. Ürünlerin ilk sürümleri çıkana kadar hızlı kurulum
@@ -269,7 +269,7 @@ realm'i yerine kendi realm ayarına geçilir.
 
 Uygulama kodu, gizli bilgi, ortama özel ayar ve tek bir servise ait çalıştırma
 kılavuzu bu depoya girmez; o servisin deposuna girer. Tek istisna API belge
-sayfasının statik imajıdır (ADR 0102).
+sayfasının statik imajıdır ([ADR 0102](docs/adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)).
 
 ## Kullanılmayan imajlar
 

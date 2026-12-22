@@ -187,7 +187,7 @@ Karar (Yusuf, 2026-10-31): biten yönetim görevinin kaydı, ekip denetim kaydı
 
 ## Ek (2026-11-24): servis olaylarının kayıtları (ADR-0071); Forms yanıtı ile Answer file
 
-**Süreler tablosuna eklenen satırlar.** ADR-0071 karar 6'nın saklama maddesi tabloya girer. Olaylarda ad, e-posta, telefon ve IP yoktur, yalnız kimlikler vardır (ADR-0071 karar 5).
+**Süreler tablosuna eklenen satırlar.** ADR-0071 karar 6'nın saklama maddesi (DLQ 14 gün, `unrouted` 1 gün, tüketicinin olay kimliği kaydı 30 gün, onaysız giden kutusu satırı 7 gün) tabloya girer. Olaylarda ad, e-posta, telefon ve IP yoktur, yalnız kimlikler vardır (ADR-0071 karar 5).
 
 | Veri | Süre |
 |---|---|

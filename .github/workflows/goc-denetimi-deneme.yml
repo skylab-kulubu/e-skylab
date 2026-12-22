@@ -1,6 +1,6 @@
 name: Göç denetimi denemesi
 
-# goc-denetimi.yml'nin (ADR-0105 CI-2) kendi denetimi: actionlint ve .github/goc-deneme/ altındaki
+# goc-denetimi.yml'nin (ADR-0105) kendi denetimi: actionlint ve .github/goc-deneme/ altındaki
 # fikstürler. Her fikstür sahte bir depo kurar (production, main, isteğe bağlı PR katmanı); rapor
 # fikstürün beklenen.jq'sunu sağlamalıdır. Kırmızı beklenen senaryolar (riskli göç, birleşmiş göçü
 # değiştiren PR …) burada yeşil görünür: beklenen kırmızıdır.

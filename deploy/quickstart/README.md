@@ -30,7 +30,7 @@ realm'i kurmasıyla birkaç dakika sürer.
 | `bash`, `openssl`, `sed` | macOS'taki hazır `/bin/bash` 3.2 ve LibreSSL yeterli. Windows'ta WSL2 içinden çalıştır. |
 | Boş 443 portu (yalnız `127.0.0.1`) | Doluysa [sorun giderme](#sorun-giderme). |
 | Yaklaşık 6 GB disk | İmajlar ve veritabanları. |
-| Apple Silicon'da amd64 emülasyonu | SKY LAB imajları bugün yalnız `linux/amd64` yayımlanır (ADR 0103 ile arm64 de gelecek). Docker Desktop → Settings → General → "Use Rosetta for x86_64/amd64 emulation" açık olsun; açılış yine de yavaştır. |
+| Apple Silicon'da amd64 emülasyonu | SKY LAB imajları bugün yalnız `linux/amd64` yayımlanır ([ADR 0103](../../docs/adr/0103-products-are-versioned-with-semver-and-a-release-tags-the-image-built-once-on-main.md) ile arm64 de gelecek). Docker Desktop → Settings → General → "Use Rosetta for x86_64/amd64 emulation" açık olsun; açılış yine de yavaştır. |
 
 ## Adım adım
 
@@ -111,7 +111,7 @@ grep -E 'QS_(DEMO|KEYCLOAK_ADMIN|RABBITMQ)_' deploy/quickstart/.env
 
 | Kullanıcı | Gruplar | Ne yapabilir |
 | --- | --- | --- |
-| `demo-yonetici` (`QS_DEMO_ADMIN_PASSWORD`) | `/ADMIN`, `/UYELER`, `/UYELER/YK` | Privileged (ADR 0059): core'da yönetici, SkyNotify'da gönderim ve onay, SkyMail'de kulüp kutusu (`skymail:use`, `skymail:manage`), panelde (profil açıksa) her şey |
+| `demo-yonetici` (`QS_DEMO_ADMIN_PASSWORD`) | `/ADMIN`, `/UYELER`, `/UYELER/YK` | Privileged ([ADR 0059](../../docs/adr/0059-authorization-follows-the-microsoft-model.md)): core'da yönetici, SkyNotify'da gönderim ve onay, SkyMail'de kulüp kutusu (`skymail:use`, `skymail:manage`), panelde (profil açıksa) her şey |
 | `demo-uye` (`QS_DEMO_MEMBER_PASSWORD`) | `/UYELER` | Sıradan üye: hesap merkezi; SkyNotify ve SkyMail rol istediği için onlara giremez |
 | `QS_KEYCLOAK_ADMIN_USERNAME` (`QS_KEYCLOAK_ADMIN_PASSWORD`) | master realm | Keycloak yönetim konsolu (<https://e.localhost/admin>) |
 
@@ -133,7 +133,7 @@ kullanıcıyı Keycloak konsolundan ekleyip bu gruplara koyabilirsin.
 | SkyNotify | `ghcr.io/skylab-kulubu/skynotify-backend` ve `skynotify-frontend` `:production` | Arayüz, listeler, gönderim; postalar Mailpit'e. Şablonlar boş başlar (production'daki tohum şablonları yok). |
 | SkyMail | `ghcr.io/skylab-kulubu/skymail-backend` ve `skymail-frontend` `:latest` | Bellek içi sahte Microsoft Graph ile (`SKYMAIL_GRAPH=fake`): kutu ve gönderim yereldir, yeniden başlatınca kutu sıfırlanır. |
 | CMS (inscribed) | `ghcr.io/fatiihnaz/inscribed:2` | API ayakta ve Keycloak token'larını doğrular; site istemcisi tanımlı olmadığından içerik yoktur. |
-| Altyapı | `postgres:17-alpine`, `redis:7-alpine`, `rabbitmq:4.2-management-alpine`, `ghcr.io/axllent/mailpit:v1.28`, `caddy:2-alpine` | Tek Postgres içinde uygulama başına veritabanı (ADR 0002); RabbitMQ topolojisi production'ınkiyle aynı (ADR 0071). |
+| Altyapı | `postgres:17-alpine`, `redis:7-alpine`, `rabbitmq:4.2-management-alpine`, `ghcr.io/axllent/mailpit:v1.28`, `caddy:2-alpine` | Tek Postgres içinde uygulama başına veritabanı ([ADR 0002](../../docs/adr/0002-single-postgres-instance.md)); RabbitMQ topolojisi production'ınkiyle aynı ([ADR 0071](../../docs/adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md)). |
 
 Yerelde **çalışmayanlar** (production'a özgü dış bağımlılıklar kapalı ya da boş):
 

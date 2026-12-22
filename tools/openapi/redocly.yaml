@@ -1,4 +1,4 @@
-# SKY LAB OpenAPI belge sözleşmesi (ADR-0102 karar 7). Ortak eylem
+# SKY LAB OpenAPI belge sözleşmesi (ADR-0102). Ortak eylem
 # .github/actions/openapi-gate bu dosyayla `redocly lint` koşar.
 plugins:
   - ./sozlesme.cjs

@@ -1,6 +1,6 @@
 'use strict';
-// İki OpenAPI belgesi arasında operationId değişimlerini listeler (ADR-0102 karar 7.2:
-// operationId değişimi kırılan değişikliktir). Kırmızı yapmaz; satırları yazar.
+// İki OpenAPI belgesi arasında operationId değişimlerini listeler (operationId değişimi
+// kırılan değişikliktir, ADR-0102). Kırmızı yapmaz; satırları yazar.
 // Kullanım: node operation-ids.cjs <taban.json> <aday.json>
 const fs = require('node:fs');
 

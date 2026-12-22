@@ -61,3 +61,14 @@ We keep **one media service in core**. Every Media has a **Media purpose**: prof
 - **`news_image`:** News'in kapak, galeri ve gövde görseli. JPEG, PNG, WebP, GIF; en çok 10 MiB; herkese açık; yüklemede yeniden kodlanır (üst veri ve konum atılır); `card` ve `page` boyları üretilir.
 - **`news_file`:** News'in eki. PDF; en çok 50 MiB; herkese açık; virüs taramasından temiz geçmeden açılmaz (Direct upload yolu).
 - **Tavan dışında kalanlar.** Herkese açık bir purpose DOCX, PPTX ve XLSX kabul etmez; herkese açık ZIP yalnız kulüp dosyasındadır. News eki olarak bunlar istenirse sert tavanın değişmesi ayrı bir karardır.
+
+## Ek (2026-12-15): CMS görseli, CMS bağlama yapana kadar süresiz saklanır
+
+Bağlanmayan Media 24 saat sonra silinir. CMS ise görsellerini henüz core'a bağlamıyor; içerik görseli yalnız adresiyle tutuyor ve core bu kullanımı göremiyor. Kural olduğu gibi uygulansa sitede duran görseller bir gün sonra silinirdi. Bu yüzden `cms_image` için geçici bir istisna var:
+
+- **Bugün:** `cms_image` yüklemeye açıktır. CMS'in bağlama yapan bir servis hesabı tanımlanana kadar bu görsellere silinme tarihi verilmez. Görsel öteki herkese açık görseller gibi yeniden kodlanır, `card` ve `page` boyları üretilir.
+- **Bağlama başlayınca:** yeni görseller 24 saat kuralına döner. O güne kadar birikenler önce CMS'in kullandığı kayıtlara bağlanır. Bağlanmamış kalanlar raporlanır ve 30 gün sonra silinir. Bağlanmamış kalanları raporlayıp 30 günlük süre verecek araç henüz yok; servis hesabı tanımlanmadan önce yazılacak.
+- **Sıra:** CMS'in bağlama adımı canlıda çalışmadan servis hesabı core'a tanımlanmaz. Tersi sırada yeni yüklenen görseller bir gün sonra silinir.
+- **Yükleme yetkisi:** `cms_image` yalnız bir sitenin CMS editörüne açıktır: o sitenin istemcisinde `cms:access` rolü olan kişi.
+
+`cms_file` (PDF) bu istisnaya girmez; CMS bağlama yapana kadar yüklemeye kapalıdır.
