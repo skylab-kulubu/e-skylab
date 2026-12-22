@@ -61,3 +61,51 @@ cases = {
     end
   end
 end
+
+# Basılan etiketin okunması: "not found" yeniden denenir, başka hata ve özet uyuşmazlığı hemen durdurur.
+index = '{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[{"platform":{"os":"linux","architecture":"amd64"}}]}'
+digest = "sha256:#{Digest::SHA256.hexdigest(index)}"
+stubs = <<~'BASH'
+  sleep() { echo sleep >> "$RUNNER_TEMP/calls"; }
+  docker() {
+    echo "$3" >> "$RUNNER_TEMP/calls"
+    if [[ $3 == create ]]; then touch "$RUNNER_TEMP/created"; return; fi
+    if [[ $5 == *@sha256:* ]]; then printf '%s' "$INDEX"; return; fi
+    if [[ ! -f $RUNNER_TEMP/created ]]; then echo "ERROR: $5: not found" >&2; return 1; fi
+    echo read >> "$RUNNER_TEMP/reads"
+    if (( $(wc -l < "$RUNNER_TEMP/reads") <= FAILS )); then echo "${ERROR//REF/$5}" >&2; return 1; fi
+    printf '%s' "$PUSHED"
+  }
+BASH
+missing = "ERROR: REF: not found"
+
+{"birlestir" => "dizin", "terfi" => "terfi", "sandbox" => "sandbox"}.each do |job, id|
+  script = jobs.fetch(job).fetch("steps").find { |step| step["id"] == id }.fetch("run")
+  {
+    "hemen okunuyor" => [0, missing, index, true, 0],
+    "ikinci okumada geliyor" => [1, missing, index, true, 1],
+    "beşinci okumada geliyor" => [4, missing, index, true, 4],
+    "hiç gelmiyor" => [99, missing, index, false, 4],
+    "başka hata" => [1, "ERROR: REF: denied", index, false, 0],
+    "özet başka" => [0, missing, "{}", false, 0]
+  }.each do |name, (fails, error, pushed, success, sleeps)|
+    Dir.mktmpdir do |dir|
+      Dir.mkdir("#{dir}/ozetler")
+      File.write("#{dir}/ozetler/#{'c' * 64}", "")
+      env = {
+        "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
+        "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+        "GITHUB_SHA" => "a" * 40, "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app",
+        "ETIKETLER" => "ghcr.io/example/app:sha-aaaaaaa\n", "PLATFORMLAR" => "linux/amd64", "SAYI" => "1",
+        "KAYNAK_ADRESI" => "https://github.com/example/app", "KAYNAK" => "ghcr.io/example/app:sha-bbbbbbb",
+        "DOGRULANAN" => digest, "OZET" => digest,
+        "INDEX" => index, "PUSHED" => pushed, "FAILS" => fails.to_s, "ERROR" => error
+      }
+      log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true)
+      slept = File.readlines("#{dir}/calls", chomp: true).count("sleep")
+      unless status.success? == success && slept == sleeps
+        abort "#{job} / #{name}: çıkış #{status.exitstatus}, bekleme #{slept} (beklenen #{sleeps})\n#{log}"
+      end
+    end
+  end
+end
