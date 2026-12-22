@@ -23,7 +23,7 @@ Kapıda bileti okutulan ya da oturum yoklamasına katılan kişi bir haber almı
 
 6. **Geri alınan okutmanın postası gitmez.** Gönderimden hemen önce giriş ya da yoklama, bilet, etkinlik ve anahtar yeniden okunur; geçerli değilse posta düşer. Gitmiş posta geri alınmaz. Geri alınıp yeniden yazılan yoklama, postası gitmişse ikinci kez haber vermez.
 
-7. **Katılımcı notu herkese açık değildir.** Düzenleyen Wi-Fi bilgisini ve salon tarifini bu nota yazar. Not yalnız hoş geldin postasında ve panelde, etkinliği düzenleyebilene ve biletlerini okuyabilene görünür. Herkese açık etkinlik yanıtında, listelerde, kapı ekranında ve mobil uygulamanın yanıtında yer almaz. Etkinlik kopyalanınca gelmez.
+7. **Katılımcı notu herkese açık değildir.** Düzenleyen Wi-Fi bilgisini ve salon tarifini bu nota yazar. Not hoş geldin postasında gider. core onu yalnız etkinliği düzenleyebilenin ve biletlerini okuyabilenin yanıtına koyar; hangi uygulamayla sorduğu fark etmez. Öteki herkesin yanıtında, herkese açık uçlarda ve kapı ekranında yer almaz. Etkinlik kopyalanırken yalnız istenirse ve kopyalayan notu okuyabiliyorsa gelir; panelde bu kutu işaretli açılır.
 
 8. **Kapı düzeni seçilmezse kendiliğinden belirlenir.** Canlı oturumu olmayan etkinlikte okutma alana giriş yazar, oturumu olanda o oturuma yoklama yazar. Düzenleyen açıkça seçerse o geçerlidir; yalnız canlı oturumu olmayan etkinlik her durumda alana girişle çalışır. Okutma etkinliğin kapısından da yapılabilir, oturum seçmek gerekmez. Bu, "seçilmeyen düzen oturum bazındadır" varsayılanının ([ADR-0082](0082-the-ticket-qr-is-signed-and-static-the-ticket-page-is-a-link-and-core-renders-the-pdf.md)) yerine geçer.
 

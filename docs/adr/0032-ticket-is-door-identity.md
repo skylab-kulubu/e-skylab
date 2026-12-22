@@ -9,3 +9,7 @@ Karar (Yusuf, 2026-11-22; ADR-0082). Etkinliğin kapı düzeni (`entryMode`) gö
 - **`per_session` (varsayılan):** yukarıdaki kural aynen geçerli; görevlinin SkyPass ya da Ticket QR okutması o oturuma Check-in yazar.
 - **`venue`:** görevlinin okutması o güne Alana giriş (Venue entry) yazar, Check-in yazmaz. Check-in yalnız katılımcının okuttuğu Oturum QR'ı ve masayla gelir. Alana giriş yoklama değildir, sertifikada sayılmaz.
 - **Oturum QR'ı döner ve imzalıdır, bilet yazmaz.** Biletsiz kişinin bilet alma yolu yine Walk-in'dir (Event QR).
+
+## Ek (2026-12-22): seçilmeyen kapı düzeni otomatiktir
+
+`per_session` artık varsayılan değildir: düzen seçilmezse canlı oturumu olmayan etkinlik `venue`, olan `per_session` çalışır ([kapı düzeni kendiliğinden belirlenir](0110-a-door-scan-mails-the-attendee-as-transactional-mail-and-only-the-organizer-turns-it-off.md)).
