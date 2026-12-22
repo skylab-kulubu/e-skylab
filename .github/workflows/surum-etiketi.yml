@@ -101,6 +101,23 @@ jobs:
           ozet() { docker buildx imagetools inspect --raw "$1" | sha256sum | cut -d' ' -f1; }
           var() { docker buildx imagetools inspect "$1" >/dev/null 2>&1; }
 
+          # basilan REF: az önce basılan etiketin ham dizini. GHCR etiketi birkaç saniye "not found" gösterebilir;
+          # yalnız bu yanıt yeniden denenir, başka hata hemen durdurur.
+          basilan() {
+            local i
+            for i in 1 2 3 4 5; do
+              if docker buildx imagetools inspect --raw "$1" >"$RUNNER_TEMP/ham" 2>"$RUNNER_TEMP/hata"; then
+                cat "$RUNNER_TEMP/ham"
+                return 0
+              fi
+              if (( i == 5 )) || [[ $(<"$RUNNER_TEMP/hata") != "ERROR: $1: not found" ]]; then break; fi
+              echo "$1 basıldı ama henüz okunmuyor (deneme $i/5)" >&2
+              sleep $(( i * 2 ))
+            done
+            echo "$1 basıldıktan sonra okunamadı: $(<"$RUNNER_TEMP/hata")" >&2
+            return 1
+          }
+
           # Kayan etiketler yalnız kararlı sürümde ve kendi dizisinin en yükseğiyse ilerler.
           kayan=()
           if [[ -z $on ]]; then
@@ -146,7 +163,7 @@ jobs:
             # Tek kaynak bayt bayt kopyalanır (dizin dizin kalır, özet değişmez).
             docker buildx imagetools create --prefer-index=false "${args[@]}" "$k"
             for t in "$ETIKET" ${kayan[@]+"${kayan[@]}"}; do
-              [[ $(ozet "$imaj:$t") == "$d" ]] || { echo "$imaj:$t özeti kaynakla aynı değil" >&2; exit 1; }
+              [[ $(basilan "$imaj:$t" | sha256sum | cut -d' ' -f1) == "$d" ]] || { echo "$imaj:$t özeti kaynakla aynı değil" >&2; exit 1; }
             done
             printf -- '- %s: %s (sha256:%s) → %s %s\n' "$imaj" "$k" "$d" "$ETIKET" "${kayan[*]:-}" >>"$GITHUB_STEP_SUMMARY"
           done
