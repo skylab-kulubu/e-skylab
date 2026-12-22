@@ -79,16 +79,18 @@ stubs = <<~'BASH'
 BASH
 missing = "ERROR: REF: not found"
 
+examples = {
+  "hemen okunuyor" => [0, missing, index, true, 0],
+  "ikinci okumada geliyor" => [1, missing, index, true, 1],
+  "beşinci okumada geliyor" => [4, missing, index, true, 4],
+  "hiç gelmiyor" => [99, missing, index, false, 4],
+  "başka hata" => [1, "ERROR: REF: denied", index, false, 0],
+  "özet başka" => [0, missing, "{}", false, 0]
+}
+
 {"birlestir" => "dizin", "terfi" => "terfi", "sandbox" => "sandbox"}.each do |job, id|
   script = jobs.fetch(job).fetch("steps").find { |step| step["id"] == id }.fetch("run")
-  {
-    "hemen okunuyor" => [0, missing, index, true, 0],
-    "ikinci okumada geliyor" => [1, missing, index, true, 1],
-    "beşinci okumada geliyor" => [4, missing, index, true, 4],
-    "hiç gelmiyor" => [99, missing, index, false, 4],
-    "başka hata" => [1, "ERROR: REF: denied", index, false, 0],
-    "özet başka" => [0, missing, "{}", false, 0]
-  }.each do |name, (fails, error, pushed, success, sleeps)|
+  examples.each do |name, (fails, error, pushed, success, sleeps)|
     Dir.mktmpdir do |dir|
       Dir.mkdir("#{dir}/ozetler")
       File.write("#{dir}/ozetler/#{'c' * 64}", "")
@@ -106,6 +108,57 @@ missing = "ERROR: REF: not found"
       unless status.success? == success && slept == sleeps
         abort "#{job} / #{name}: çıkış #{status.exitstatus}, bekleme #{slept} (beklenen #{sleeps})\n#{log}"
       end
+    end
+  end
+end
+
+# Sürüm etiketi: kaynak basmadan önce bir kez okunur; basılan her etiket aynı biçimde beklenir.
+tagging = YAML.safe_load(File.read(File.join(__dir__, "../workflows/surum-etiketi.yml"))).fetch("jobs").fetch("etiketle")
+script = tagging.fetch("steps").find { |step| step["id"] == "etiket" }.fetch("run")
+stubs = <<~'BASH'
+  sleep() { echo sleep >> "$RUNNER_TEMP/calls"; }
+  gh() {
+    case "$*" in
+      *releases/tags/*) echo '{"draft":false,"prerelease":false}' ;;
+      *commits/*) echo "{\"sha\":\"$COMMIT\",\"commit\":{\"tree\":{\"sha\":\"$COMMIT\"}}}" ;;
+      *) printf 'v1.2.3\nv1.2.2\n' ;;
+    esac
+  }
+  docker() {
+    if [[ $3 == create ]]; then
+      touch "$RUNNER_TEMP/created"
+      while (( $# )); do
+        if [[ $1 == --tag ]]; then echo "$2" >> "$RUNNER_TEMP/tags"; fi
+        shift
+      done
+      return
+    fi
+    local ref=${*: -1}
+    if [[ $ref == *:sha-* ]]; then printf '%s' "$INDEX"; return; fi
+    if [[ ! -f $RUNNER_TEMP/created ]]; then echo "ERROR: $ref: not found" >&2; return 1; fi
+    echo read >> "$RUNNER_TEMP/reads"
+    if (( $(wc -l < "$RUNNER_TEMP/reads") <= FAILS )); then echo "${ERROR//REF/$ref}" >&2; return 1; fi
+    printf '%s' "$PUSHED"
+  }
+BASH
+
+examples.each do |name, (fails, error, pushed, success, sleeps)|
+  Dir.mktmpdir do |dir|
+    File.write("#{dir}/calls", "")
+    env = {
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
+      "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+      "GITHUB_REPOSITORY" => "example/app", "IMAJLAR" => "ghcr.io/example/app", "ETIKET" => "v1.2.3",
+      "AGAC_YEDEGI" => "false", "COMMIT" => "a" * 40,
+      "INDEX" => index, "PUSHED" => pushed, "FAILS" => fails.to_s, "ERROR" => error
+    }
+    log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true)
+    slept = File.readlines("#{dir}/calls", chomp: true).count("sleep")
+    tags = File.readlines("#{dir}/tags", chomp: true).map { |tag| tag.split(":").last }
+    output = File.exist?("#{dir}/out") ? File.read("#{dir}/out") : ""
+    unless status.success? == success && slept == sleeps && tags == %w[v1.2.3 v1.2 v1 latest] &&
+           output == (success ? "digest=#{digest}\n" : "")
+      abort "sürüm etiketi / #{name}: çıkış #{status.exitstatus}, bekleme #{slept} (beklenen #{sleeps}), etiketler #{tags.inspect}\n#{log}"
     end
   end
 end
