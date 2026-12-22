@@ -53,7 +53,8 @@ numaralar doldurulmaz.
 1. Frontmatter: `status: accepted` (yerine yenisi geldiyse `superseded`).
 2. Başlık kararın kendisidir, tek cümle.
 3. Bağlam: neden şimdi, ne sorun.
-4. `## Karar`: numaralı maddeler; kararı kimin, hangi tarihte verdiği.
+4. `## Karar`: numaralı maddeler; kuralın kendisi ve gerekçesi. Kararı kimin
+   verdiği yazılmaz.
 5. `## Consequences`: değişen ürünler, bağlı ADR'ler, geçiş.
 6. `## Endüstri uygulamasıyla karşılaştırma`: **Uyanlar** ve **Sapmalar**;
    her sapma adıyla ve gerekçesiyle.
