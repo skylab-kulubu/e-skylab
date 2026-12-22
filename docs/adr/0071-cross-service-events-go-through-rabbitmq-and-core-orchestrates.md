@@ -441,3 +441,28 @@ Karar (Yusuf, 2026-12-07; sektör uyum denetimi M8 ve M9; RabbitMQ sektörle tam
 **Kaynaklar:**
 - Microsoft Learn, Interservice communication in microservices (synchronous versus asynchronous messaging): https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication
 - Microsoft Learn, Materialized View pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/materialized-view
+
+## Ek (2026-12-22): Keycloak giriş bilgisi değişikliklerini yayımlar; amaç kişiye haber vermektir
+
+Önceki kararlar ve ekler, aşağıda değişenler dışında aynen geçerlidir.
+
+1. **Kataloğa iki kullanıcı olayı girer: `UPDATE_CREDENTIAL` ve `REMOVE_CREDENTIAL`.** Kişi parolasını koyunca ya da değiştirince, doğrulama uygulaması ya da geçiş anahtarı ekleyince ya da kaldırınca Keycloak bir olay yayımlar (sağlayıcı 3.7.0). Türler `com.yildizskylab.keycloak.update_credential` ve `com.yildizskylab.keycloak.remove_credential`'dır.
+2. **Gövdeye tek alan eklenir: `credentialType`.** Değeri `password`, `otp`, `webauthn-passwordless`, `webauthn` ya da `other`'dır. Listede olmayan tür `other` olur, ham değeri yazılmaz. Anahtarın kimliği, etiketi ve cihaz adı, kişinin adı, e-postası ve IP adresi olayda yoktur.
+3. **Bir değişiklik bir olaydır.** Keycloak'ın aynı değişiklik için ürettiği eskimiş eşler (`UPDATE_PASSWORD`, `UPDATE_TOTP`, `REMOVE_TOTP`) ve başarısız denemeler yayımlanmaz.
+4. **Bu olaylar eşitleme uyandırıcısı değildir.** Öbür Keycloak olayları core'a "yeniden oku" der ve kaçanı periyodik tur yakalar. Giriş bilgisi değişikliğini yakalayan bir tur yoktur; teslimin güvencesi giden kutusu, publisher confirms, gecikmeli yeniden deneme ve DLQ'dur. Aynı olay iki kez gelebilir, haber veren tüketici olay kimliğiyle eler.
+5. **Haberi core verir.** Kime, hangi kanaldan ne söyleneceği core'un işidir; Keycloak posta atmaz. İlk parola ile parola değişikliği olayda ayrılmaz, yeni hesabı ayıklamak da core'dadır. core bu türleri henüz işlemez: mesajı alır, onaylar ve yok sayar.
+6. **Şema sürümü `:1` kalır.** Tür ve alan eklemek eski tüketiciyi kırmaz. Önce `core.keycloak`'a iki bağ kurulur, sonra sağlayıcı yayına çıkar; ters sırada olaylar `unrouted`'a düşer ve alarm çalar.
+
+**Sonuçlar:**
+- Yöneticinin konsoldan ya da Admin API'siyle koyduğu parola ve sildiği giriş bilgisi olay üretmez: Keycloak bunları kullanıcı olayı değil, katalogda olmayan bir yönetici olayı olarak yazar.
+- Microsoft hesabıyla giren kişinin parolası Keycloak'ta olmadığından, o parolanın değişmesi de olay üretmez.
+- Olay dizini, sözleşme sabiti ve quickstart topolojisi bu ekle güncellendi.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:** Doğrulama yöntemi eklenince ya da değişince kişiye ayrıca haber verilmesini OWASP ve NIST ister; bu olaylar onun kaynağıdır. Eskimiş türler yerine Keycloak'ın önerdiği iki tür kullanılır. Olay veri değil, kimlik ve sınıf taşır.
+- **Sapmalar:** Keycloak konsolundan ya da yönetim API'siyle yapılan değişiklik bu olaylarla kişiye haber verilemez, çünkü olayı yayımlanmaz.
+
+**Kaynaklar:**
+- OWASP, Multifactor Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+- NIST SP 800-63B-4, Account Notifications: https://pages.nist.gov/800-63-4/sp800-63b.html
+- Keycloak, `EventType` (eskimiş ve yeni türler): https://github.com/keycloak/keycloak/blob/26.8.3/server-spi-private/src/main/java/org/keycloak/events/EventType.java
