@@ -8,7 +8,7 @@ Etkinliğin kontenjan alanı vardı ama kayıt sırasında hiçbir yol ona bakm�
 
 ## Karar
 
-1. **Biletin üç durumu vardır:** `active` (etkin), `waitlisted` (bekleme listesinde), `cancelled` (iptal). Bilet iptal için silinmez, durumu değişir. Kapı, QR, PDF, sertifika, yarışma, sayılar ve etkinlik postaları yalnız etkin bileti okur. Bekleyen bilet kapıdan geçirmez. Okuyan her sorgu "iptal değil" diye değil "etkin" diye süzer; böylece bekleme listesi kendiliğinden dışarıda kalır.
+1. **Biletin üç durumu vardır:** `active` (etkin), `waitlisted` (bekleme listesinde), `cancelled` (iptal). Bilet iptal için silinmez, durumu değişir. Kapı, QR, PDF, sertifika, yarışma, sayılar ve etkinlik postaları yalnız etkin bileti okur. Posta kuralının istisnası, bekleme ve iptal haberleri ile düzenleyenin bekleme listesine de yazabildiği etkinlik mesajıdır. Bekleyen bilet kapıdan geçirmez. Okuyan her sorgu "iptal değil" diye değil "etkin" diye süzer; böylece bekleme listesi kendiliğinden dışarıda kalır.
 
 2. **Kontenjanı yalnız etkin bilet doldurur.** `0` sınırsız demektir. Bileti etkin yapan her yazım, sayımı ve yazımı etkinliğin satırını kilitleyerek aynı işlemde yapar; aynı anda gelen iki kayıt son yeri birlikte alamaz. Kontenjan düşürülürse kimsenin bileti alınmaz, yeni kayıtlar bekler.
 
@@ -18,10 +18,12 @@ Etkinliğin kontenjan alanı vardı ama kayıt sırasında hiçbir yol ona bakm�
    | --- | --- | --- |
    | Kişinin kendi kaydı | Beklemeyi kabul ettiyse listeye yazılır | Reddedilir |
    | Formdan gelen, kabul edilmiş yanıt | Listeye yazılır | Bilet yazılmaz |
-   | Panelden ekleme | Kontenjan aşılarak yazılır, panel uyarır | Aynı |
+   | Biletsiz form yanıtlayanına bilet gönderme | Listeye yazılır | Bilet yazılmaz |
+   | Panelden tek kişi ekleme | Kontenjan aşılarak yazılır, panel uyarır | Aynı |
+   | Panelden toplu içe aktarma | Listeye yazılır; düzenleyen seçerse kontenjan aşılır | Bilet yazılmaz; düzenleyen seçerse kontenjan aşılır |
    | Kapıda kayıt | Reddedilir, listeye yazılmaz ([ADR-0093](0093-door-staff-register-a-walk-in-at-the-door-and-the-ticket-mail-goes.md)) | Reddedilir |
 
-   Panel kontenjanı aşabilir, çünkü konuşmacıyı ve ekibi düzenleyen ekler. Forms kontenjanı bilmez; sonucu core yazar ve kişiye haberi core gönderir.
+   Tek kişi eklemek kontenjanı aşar, çünkü konuşmacıyı ve ekibi düzenleyen böyle ekler. Forms kontenjanı bilmez; sonucu core yazar ve kişiye haberi core gönderir.
 
 4. **Boşalan yer sıradakine kendiliğinden geçer.** Yeri boşaltan işlemin içinde, boş yer kadar en uzun bekleyen bilet etkin olur ve kişiye haber gider. Yer şu durumlarda açılır: etkin bir bilet iptal edilir, kontenjan yükselir ya da kalkar, bekleme listesi açılır, taslak yayımlanır, iptal edilmiş etkinlik geri alınır. Yalnız yayındaki ve başlamamış etkinlikte olur. Etkinlik başlayınca liste olduğu gibi kalır, silinmez. Düzenleyen bekleyen birini elle öne alabilir, gerekirse kontenjanı aşar.
 
@@ -35,7 +37,7 @@ Etkinliğin kontenjan alanı vardı ama kayıt sırasında hiçbir yol ona bakm�
 
 9. **Yeniden kaydolan kişi aynı bileti geri alır.** Yeni satır yazılmaz: iptal edilmiş bilet, kontenjan yeniden denetlenerek açılır.
 
-10. **Hatırlatma etkinlikten önceki gün saat 18.00'de (İstanbul) gider,** o anda etkin bileti olan herkese bir kez. Kişinin kendi bileti hakkında bir işlem postasıdır: e-posta kapatılamaz, çıkış bağlantısı taşımaz. Telefon bildirimini kişi kapatabilir. Çok günlü etkinlikte yalnız ilk günden önce gider. Etkinlik başka bir güne alınırsa yeni gün için yeniden gider. Core o saatte çalışmıyorsa başlangıca 3 saat kalana kadar gönderir, sonra göndermez.
+10. **Hatırlatma etkinlikten önceki gün saat 18.00'de (İstanbul) gider,** o anda etkin bileti olan herkese bir kez. Kişinin kendi bileti hakkında bir işlem postasıdır: e-posta kapatılamaz, çıkış bağlantısı taşımaz. Telefon bildirimini kişi kapatabilir. Çok günlü etkinlikte yalnız ilk günden önce gider. Etkinlik başka bir güne alınırsa yeni gün için yeniden gider. Core o saatte çalışmıyorsa hatırlatmayı aynı akşam sonradan planlar; başlangıca 3 saatten az kalmışsa planlamaz. Posta "yarın" dediği için gece yarısına kadar gitmeyen hatırlatma düşer, etkinlik günü gönderilmez.
 
 ## Consequences
 
