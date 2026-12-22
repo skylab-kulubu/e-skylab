@@ -112,7 +112,8 @@ examples = {
   end
 end
 
-# Sürüm etiketi: kaynak basmadan önce bir kez okunur; basılan her etiket aynı biçimde beklenir.
+# Sürüm etiketi: basmadan önce yalnız tam "not found" yok sayılır, başka hata hiçbir etiket basmadan durdurur;
+# basılan her etiket aynı biçimde beklenir.
 tagging = YAML.safe_load(File.read(File.join(__dir__, "../workflows/surum-etiketi.yml"))).fetch("jobs").fetch("etiketle")
 script = tagging.fetch("steps").find { |step| step["id"] == "etiket" }.fetch("run")
 stubs = <<~'BASH'
@@ -134,29 +135,47 @@ stubs = <<~'BASH'
       return
     fi
     local ref=${*: -1}
-    if [[ $ref == *:sha-* ]]; then printf '%s' "$INDEX"; return; fi
-    if [[ ! -f $RUNNER_TEMP/created ]]; then echo "ERROR: $ref: not found" >&2; return 1; fi
+    if [[ $ref == *:sha-* && -z $SOURCE_ERROR ]]; then printf '%s' "$INDEX"; return; fi
+    if [[ $ref == *:sha-* ]]; then echo "${SOURCE_ERROR//REF/$ref}" >&2; return 1; fi
+    if [[ $ref == *:tree-* ]]; then printf '%s' "$INDEX"; return; fi
+    if [[ ! -f $RUNNER_TEMP/created && -n $EXISTING ]]; then printf '%s' "$EXISTING"; return; fi
+    if [[ ! -f $RUNNER_TEMP/created ]]; then echo "${TAG_ERROR//REF/$ref}" >&2; return 1; fi
     echo read >> "$RUNNER_TEMP/reads"
     if (( $(wc -l < "$RUNNER_TEMP/reads") <= FAILS )); then echo "${ERROR//REF/$ref}" >&2; return 1; fi
     printf '%s' "$PUSHED"
   }
 BASH
 
-examples.each do |name, (fails, error, pushed, success, sleeps)|
+tagged = examples.map { |name, example| [name, example, {}] }
+denied = "ERROR: REF: denied"
+{
+  "etiket okunamıyor" => [false, 2, {"TAG_ERROR" => denied}],
+  "etiket yanıtı başka etiketin" => [false, 2, {"TAG_ERROR" => "ERROR: REF-other: not found"}],
+  "etiket aynı imajda" => [true, 0, {"EXISTING" => index}],
+  "etiket başka imajda" => [false, 0, {"EXISTING" => "{}"}],
+  "kaynak okunamıyor" => [false, 2, {"SOURCE_ERROR" => denied, "AGAC_YEDEGI" => "true"}],
+  "kaynak yok" => [false, 0, {"SOURCE_ERROR" => missing}],
+  "kaynak yok, ağaç yedeği var" => [true, 0, {"SOURCE_ERROR" => missing, "AGAC_YEDEGI" => "true"}]
+}.each { |name, (success, sleeps, extra)| tagged << [name, [0, missing, index, success, sleeps], extra] }
+
+tagged.each do |name, (fails, error, pushed, success, sleeps), extra|
   Dir.mktmpdir do |dir|
     File.write("#{dir}/calls", "")
+    File.write("#{dir}/tags", "")
     env = {
       "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
       "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
       "GITHUB_REPOSITORY" => "example/app", "IMAJLAR" => "ghcr.io/example/app", "ETIKET" => "v1.2.3",
       "AGAC_YEDEGI" => "false", "COMMIT" => "a" * 40,
-      "INDEX" => index, "PUSHED" => pushed, "FAILS" => fails.to_s, "ERROR" => error
-    }
+      "INDEX" => index, "PUSHED" => pushed, "FAILS" => fails.to_s, "ERROR" => error,
+      "SOURCE_ERROR" => "", "TAG_ERROR" => missing, "EXISTING" => ""
+    }.merge(extra)
     log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true)
     slept = File.readlines("#{dir}/calls", chomp: true).count("sleep")
     tags = File.readlines("#{dir}/tags", chomp: true).map { |tag| tag.split(":").last }
     output = File.exist?("#{dir}/out") ? File.read("#{dir}/out") : ""
-    unless status.success? == success && slept == sleeps && tags == %w[v1.2.3 v1.2 v1 latest] &&
+    expected = extra.empty? || success ? %w[v1.2.3 v1.2 v1 latest] : []
+    unless status.success? == success && slept == sleeps && tags == expected &&
            output == (success ? "digest=#{digest}\n" : "")
       abort "sürüm etiketi / #{name}: çıkış #{status.exitstatus}, bekleme #{slept} (beklenen #{sleeps}), etiketler #{tags.inspect}\n#{log}"
     end
