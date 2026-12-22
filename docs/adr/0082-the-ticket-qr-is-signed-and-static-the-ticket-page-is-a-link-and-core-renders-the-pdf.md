@@ -4,6 +4,8 @@ status: accepted
 
 # Bilet QR'ı imzalı ve statiktir; bilet sayfası girişsiz bir bağlantıdır; PDF bileti core üretir ve SkyMail ek olarak gönderir; etkinlik iki kapı düzeniyle işler, yoklama ekrandaki dönen QR'la alınır
 
+> **Güncelleme (2026-12-22):** düzenleyen kapı düzenini seçmezse düzen otomatiktir; `per_session` artık tek varsayılan değildir (sondaki ek).
+
 "Biletin hazır" postası (`event.ticket-created`, core `docs/ticket-created-notification.md`) bugün yalnız etkinliğin adını, tarihini ve yerini taşıyor. Şablonda QR görseli, bilet kodu ve etkinlik bağlantısı için koşullu bloklar hazır, ama core onları dolduramıyor: biletin QR'ı da kodu da yok. Kapıda üye SkyPass QR'ını gösteriyor. Misafir kapıdaki ekranın QR'ını kendi telefonuyla okutup e-postasını yazıyor, ya da masada adıyla bulunuyor. CONTEXT "Ticket QR"ı tanımlıyor (görevli tarayıcısı onu SkyPass QR'la aynı kamerada tanır; imzalıysa cihazda doğrulama ve Queued check-in), ama nasıl üretildiğini söylemiyor ve onu "per-User" diye anlatıyor; misafirin User'ı yok. ADR-0022 de "Ticket QR if signed" diyerek kararı açık bırakıyor.
 
 Yusuf'un isteği (2026-11-22): bilet, Biletix ve Obilet'teki gibi posta ekinde PDF olarak gelsin; ayrıca QR'ı gösteren bir bilet sayfası açılsın. Bilet, Forms'taki form teması gibi etkinliğe göre temalansın.
@@ -193,3 +195,7 @@ Kaynaklar: Yusuf (v5 tasarımı, program için en çok iki sütun, harita için 
 ## Ek (2026-12-01): posta ekinin sınırı toplam 2 MB
 
 Karardaki "toplam 512 KB" sınırı SkyNotify'da toplam 2 MB'a (çözülmüş, en çok iki dosya) çıktı (skynotify-backend #155). Gerekçe: arka planlı sertifika PDF'leri 512 KB'ı aşıyordu ve core onları eksiz, yalnız doğrulama bağlantısıyla gönderiyordu. 2 MB, base64'lenmiş ek ve postanın HTML'i Microsoft Graph'ın 4 MB'lık istek sınırına sığacak biçimde seçildi; daha büyük ek Graph'ın yükleme oturumunu ister ve ayrı iştir. Öbür kurallar (yalnız tek alıcılı işlem postası, yalnız e-posta kanalı, PDF ya da PNG, en çok iki dosya, gönderimden sonra silinir) aynen kalır. CONTEXT.md'deki Mail attachment tanımı buna göre düzeldi.
+
+## Ek (2026-12-22): seçilmeyen kapı düzeni otomatiktir
+
+Düzenleyen kapı düzenini seçmezse artık her zaman `per_session` geçmez: canlı oturumu olmayan etkinlik `venue`, olan `per_session` ile çalışır. Kapıda okutulan kişiye giden postaların kuralları da aynı kayıttadır ([ADR-0110](0110-a-door-scan-mails-the-attendee-as-transactional-mail-and-only-the-organizer-turns-it-off.md)).
