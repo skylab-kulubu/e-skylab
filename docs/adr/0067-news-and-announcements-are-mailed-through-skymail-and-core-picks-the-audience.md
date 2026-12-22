@@ -8,6 +8,8 @@ _Güncelleme (2026-11-24): 2026-11-08 ekindeki "Gönderen alıcı listesini gör
 
 _Güncelleme (2026-12-02): karar 1'deki yazma yerleri ve "yetkiye inscribed karar verir" kısmı ile karar 4 değişti: News core'da yazılır ve YK onaylar, inscribed'a yalnız core'un yayıncısı yazar, e-posta isteği News onayının parçasıdır (ADR-0099, aşağıdaki 2026-12-02 eki)._
 
+_Güncelleme (2026-12-22): doğrudan gönderme YK ve ADMIN'indir, DK gönderemez; SkyNotify gönderiminin zamanlanması ayrı bir karara bağlandı (aşağıdaki 2026-12-22 eki)._
+
 ADR-0011'de kulüp duyuruları CMS'in News koleksiyonu oldu ve sitelerde gösterimi "sonra" bırakıldı. ADR-0056'da News stock inscribed'a taşındı; SkyApp de News'i kendi token'ıyla yazmaya başladı. Bugünkü durumun sorunları:
 
 - **Yazma yüzeyleri uyuşmuyor.** Yönetim paneli News'i düz metinle yazıyor. inscribed'ın gövdesi ise zengin metin: editörün ürettiği bir HTML metni. SkyApp gövdeyi düz metne çevirerek gösteriyor ve düzenleyip kaydettiğinde HTML'i düz metne çeviriyor.
@@ -242,3 +244,9 @@ Kaynaklar:
 ## Ek (2026-12-03): kişinin ekipleri ucu `/v1`'dedir (ADR-0101)
 
 - "Nasıl"daki core iç ucu `GET /v1/users/{sub}/teams` olur; yalnız servis hesabı çağırır, roller aynen, kişinin token'ı reddedilir. "Kenardan 404" cümlesi düşer.
+
+## Ek (2026-12-22): haberi doğrudan YK ve ADMIN gönderir; gönderim zamanlanabilir
+
+- **Karar 5 daralır.** Doğrudan gönderme `skynotify:mails:write` ve `skynotify:mails:send` rollerini birlikte ister; bu roller YK ve ADMIN'dedir. DK gönderemez: [DK her şeyi okur, hiçbir şey yazmaz](0077-dk-reads-everything-and-writes-nothing.md). Ayrı bir duyuru gönderme rolü yoktur.
+- **Zamanlama.** "Açık" bölümündeki "SkyMail gönderimi ayrıca zamanlanabilir" önerisi kabul edilir: kitle saatinde çözülür, içerik kurulduğu hâliyle gider ([toplu gönderimin zamanlanması ve hataları](0111-bulk-sends-can-be-scheduled-only-transient-failures-are-retried-and-an-uncertain-bulk-mail-is-never-resent-by-itself.md)). Henüz yazılmadı. Haberin yayın saati core'da kalır.
+- **Haber postasının onayı değişmez.** E-posta isteği core'daki haber onayının parçasıdır ve Mail onayına sunulmaz (yukarıdaki 2026-12-02 eki).
