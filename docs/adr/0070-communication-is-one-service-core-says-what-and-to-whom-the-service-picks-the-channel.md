@@ -25,7 +25,7 @@ Karar (Yusuf, 2026-10-12):
 7. **Cihaz kaydı ve kutu iletişim servisindedir.** sky-app ve Hesap Merkezi kişinin kendi token'ıyla (`aud=skymail`) servise yazar ve okur. Hesap silmede servisin silme adımı cihazları, kutuyu ve teslim satırlarını da siler (ADR-0051). Uygulama içi bildirim 90 gün tutulur.
 8. **Arayüz ayrı uygulama kalır: bugünkü skymail-frontend (`mail.yildizskylab.com`) iletişim arayüzüne dönüşür,** skylcn-ui geçişinin (ADR-0055) üstüne kurulur; ürün adı "İletişim" olur. **Alan adı şimdilik `mail.` kalır.** Yeni bir ada (`iletisim.` ya da `notification.`; ad o adımda seçilir) geçiş, eski adresin yol korunarak kalıcı 301'i ve Keycloak redirect URI'leri **sonraki ayrı adımdır.** Keycloak istemci kimliği `skymail`, `skymail:*` rolleri, depo ve imaj adları ve `/v1/mail_tasks` yolları değişmez. Panel (ADR-0058) derin bağlantı verir (ADR-0020, ADR-0031 ve ADR-0067 karar 4 aynen).
 9. **SMS'in önkoşulu kimliktir.** İşlem SMS'i (giriş kodu, etkinlik iptali) onay kontrolüne girmez. SMS aboneliği ve başlık kurumsal bir sahip ister. Abonelik YTÜ ya da bir dernek üzerinden olmadan SMS açılmaz. Sağlayıcı yerlidir. İlk SMS türleri yalnız işlem iletileridir; duyuru SMS'i yoktur; sponsor tanıtımı hiçbir kanalda yoktur (ADR-0067 ile aynı). Telefon kişinin kendisinin kodla doğruladığı bir adres olur (ADR-0035 bu noktada değişir).
-10. **Push'un önkoşulları.** Bir Firebase projesi, sky-app'in App Store hesabında bir APNs anahtarı ve Mobile Lab'e verilen sözleşme. Firebase projesi ve Apple Developer hesabı kulüp adına açılır (kişi adına değil); cevap gelmeden ve hesaplar açılmadan push başlamaz.
+10. **Push'un önkoşulları.** Bir Firebase projesi, sky-app'in App Store hesabında bir APNs anahtarı ve Mobile Lab'e verilen sözleşme. Firebase projesi ve Apple Developer hesabı kulüp adına açılır (kişi adına değil); cevap gelmeden ve hesaplar açılmadan push başlamaz. _Apple kısmı ve push'un tercih kuralı değişti: aşağıdaki 2026-12-22 eki._
 
 Nasıl:
 
@@ -99,3 +99,21 @@ Nasıl:
 _Güncelleme (2026-11-24): ADR-0087 ile Forms postasına ilişkin kısımlar geri çekildi._
 
 Karar 3'teki "Keycloak, Forms ve core'un mevcut çağrıları değişmez" cümlesinin ve Consequences'taki "Keycloak SPI, Forms ve core `/single` ile göndermeye devam eder" cümlesinin Forms kısmı ADR-0075 ile değişir. Forms SkyMail'e göndermez. Forms olay yayımlar, postanın kime ve hangi Bildirim türüyle gideceğine core karar verir. core postayı kendi kuyruğundan gönderir: hesabı olan alıcıya `POST /v1/notifications` ile, misafire `/v1/mail_tasks/single` ile. Karar 2 bu yönü zaten söylüyordu. Keycloak'ın sistem postası SkyMail'e doğrudan gitmeye devam eder (ADR-0045). `forms.*` şablon anahtarları ve değişkenleri aynı kalır; sözleşmelerinin sahibi core olur.
+
+## Ek (2026-12-22): push yalnız kişinin izniyle gider, metni kutu metnidir; Apple anahtarını hesabın sahibi yükler
+
+Push gönderimi henüz yazılmadı. Cihaz kaydı, core'daki push tercihi ve core'un izinli kanalları bildirmesi hazırdır; tercihin Hesap Merkezi'ndeki anahtarı henüz yoktur.
+
+1. **Karar 2 push'ta daralır: zorunlu tür de tercihe bakar.** Push yalnız core kişinin izinli kanallarında (`allowed_channels`) `push` gönderdiyse gider. Alan gelmezse push gitmez. Telefonu rahatsız eden kanalda son söz kişinindir; zorunlu türün e-postası ve kutusu bugünkü gibi her durumda gider.
+2. **Push metni kutu metnidir.** Karar 4'teki ayrı push varyantı yazılmaz. Push gönderen tür kutuya da yazar; başlık ve kısaltılmış özet kişinin kendi kutu öğesinden alınır. Asıl kaynak kutudur, push en iyi çabayla gider.
+   - Etkinlik mesajında başlık, etkinliğin adı ve düzenleyenin yazdığı başlıktır. Dokununca mesajın tamamı kişinin kendi oturumuyla kutudan okunur.
+   - Öteki türlerde push metni ad, bilet kodu ya da iptal gerekçesi taşımaz. Bugün etkinlik iptalinin kutu özeti, yazılmışsa gerekçenin kendisidir; push açılmadan önce gerekçe kutu özetinden çıkarılır.
+3. **Push teslimleri ayrı tablodadır** (`push_deliveries`): kişinin her cihazı için bir satır. "Nasıl" bölümündeki "teslim satırına `channel`" kuralı push'a uygulanmaz, çünkü e-posta kuyruğunun bütçesi, takibi ve içerik saklaması adrese bağlıdır.
+4. **Apple anahtarı (karar 10 ve "Açık").** SkyApp App Store'da bireysel bir geliştirici hesabından yayımlanır; "Apple Developer hesabı kulüp adına açılır" cümlesi düşer. Hesabın sahibi yalnız SkyApp için geçerli APNs anahtarını kendisi oluşturur ve doğrudan Firebase'e yükler. Anahtar paylaşılmaz; SkyNotify'a ya da depoya girmez.
+
+**Uyanlar:** kişinin tür ve kanal bazında push'u kapatabilmesi; push'un uygulamayı kullanmanın şartı olmaması (Apple App Review 4.5.4); cihaz hedefleme ve geçersiz kaydın silinmesi (Firebase).
+
+**Sapma:** Apple hesabı kuruluş değil bireysel hesaptır.
+
+- [Apple App Review Guidelines, 4.5.4](https://developer.apple.com/app-store/review/guidelines/#apple-sites-and-services)
+- [Firebase: Best practices for FCM registration management](https://firebase.google.com/docs/cloud-messaging/manage-tokens)
