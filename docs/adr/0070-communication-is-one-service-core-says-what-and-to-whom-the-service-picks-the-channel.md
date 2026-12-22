@@ -4,6 +4,8 @@ status: accepted
 
 # İletişim tek servistir: SkyMail kanaldan bağımsız bir iletişim servisine genişler; core ne olduğunu ve kime gideceğini, servis hangi kanaldan, ne zaman ve hangi metinle gideceğini belirler
 
+_Bkz. (2026-12-22): türün kutu metninin ve kanallarının panelden düzenlenmesi ve elle gönderimin kutuya yazması [ayrı bir karardadır](0112-operators-edit-a-notification-types-inbox-text-and-channels-and-a-manual-send-can-also-write-inbox-items.md)._
+
 Bugün kulübün kişilere giden bütün iletileri e-postadır ve SkyMail'den çıkar: Keycloak'ın hesap postaları (ADR-0045), core'un hoş geldin, sertifika, ekip üyeliği ve davet onayı postaları, Forms'un postaları ve SkyMail arayüzünden elle gönderimler. ADR-0067 duyuru ve haber postalarını da SkyMail'e verdi; kitleye ve tercihe core karar veriyor. SkyMail'in motoru (alıcı başına kuyruk satırı, kira, deneme, öncelik şeridi, gönderim bütçesi), Mail onayı (ADR-0031) ve şablon sürümleri (ADR-0046, ADR-0047) e-postaya özgü değil. E-postaya bağlı olanlar şunlar: alıcının adresle tanımlanması, içeriğin konu + HTML + düz metin olması, SMTP göndericisi ve çıkış başlıkları.
 
 Gelecekte push (sky-app), SMS ve uygulama içi bildirim kutusu ("Bildirimlerim", sky-app ve Hesap Merkezi) gelecek. sky-app'te bildirim sayfası hazır ama boş; Mobile Lab'in istediği uçlar (liste, okunmamış sayısı, okundu, cihaz kaydı) sky-app#45'te yazılı. Hiçbir serviste cihaz kaydı, uygulama içi bildirim ya da doğrulanmış telefon yok. Telefon core'da yalnız admin'in yazdığı bir alan (ADR-0035). Şablonu olup göndericisi yazılmamış etkinlik bildirimleri var (bilet oluştu, hatırlatma, güncellendi, iptal).
