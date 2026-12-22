@@ -460,7 +460,7 @@ Karar (Yusuf, 2026-12-07; sektör uyum denetimi M8 ve M9; RabbitMQ sektörle tam
 
 **Endüstri uygulamasıyla karşılaştırma (bu ek).**
 - **Uyanlar:** Doğrulama yöntemi eklenince ya da değişince kişiye ayrıca haber verilmesini OWASP ve NIST ister; bu olaylar onun kaynağıdır. Eskimiş türler yerine Keycloak'ın önerdiği iki tür kullanılır. Olay veri değil, kimlik ve sınıf taşır.
-- **Sapmalar:** Yöneticinin yaptığı değişiklik kişiye haber verilemez, çünkü olayı yayımlanmaz.
+- **Sapmalar:** Keycloak konsolundan ya da yönetim API'siyle yapılan değişiklik bu olaylarla kişiye haber verilemez, çünkü olayı yayımlanmaz.
 
 **Kaynaklar:**
 - OWASP, Multifactor Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
