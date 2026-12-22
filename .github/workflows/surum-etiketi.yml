@@ -99,7 +99,22 @@ jobs:
           [[ $sha =~ ^[0-9a-f]{40}$ && $agac =~ ^[0-9a-f]{40}$ ]] || { echo "$ETIKET commit'i okunamadı" >&2; exit 1; }
 
           ozet() { docker buildx imagetools inspect --raw "$1" | sha256sum | cut -d' ' -f1; }
-          var() { docker buildx imagetools inspect "$1" >/dev/null 2>&1; }
+
+          # imaj_var REF: 0 var, 1 yok. Yalnız Buildx'in bu etikete verdiği yanıtı kabul et.
+          # Örneğin erişim belirteci alınırken de 404 dönebilir.
+          # Hep bir koşul içinde çağrılır.
+          imaj_var() {
+            local i hata
+            for i in 1 2 3; do
+              if hata=$(docker buildx imagetools inspect --raw "$1" 2>&1 >/dev/null); then return 0; fi
+              if [[ $hata == "ERROR: $1: not found" ]]; then return 1; fi
+              (( i < 3 )) || break
+              echo "::warning::$1 okunamadı (deneme $i/3): $hata"
+              sleep 15
+            done
+            echo "$1 üç denemede okunamadı, yayın durdu: $hata" >&2
+            exit 1
+          }
 
           # basilan REF: az önce basılan etiketin ham dizini. GHCR etiketi birkaç saniye "not found" gösterebilir;
           # yalnız bu yanıt yeniden denenir, başka hata hemen durdurur.
@@ -138,8 +153,8 @@ jobs:
           for imaj in "${imajlar[@]}"; do
             [[ $imaj =~ ^ghcr\.io/[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$ ]] || { echo "imaj adı beklenmedik: $imaj" >&2; exit 1; }
             k="$imaj:sha-${sha::7}"
-            if ! var "$k"; then
-              if [[ $AGAC_YEDEGI == true ]] && var "$imaj:tree-$agac"; then
+            if ! imaj_var "$k"; then
+              if [[ $AGAC_YEDEGI == true ]] && imaj_var "$imaj:tree-$agac"; then
                 k="$imaj:tree-$agac"
               else
                 echo "$imaj: $ETIKET commit'inin ($sha) imajı yok (sha-${sha::7}); derlenmez, durdu." >&2
@@ -147,7 +162,7 @@ jobs:
               fi
             fi
             d=$(ozet "$k")
-            if var "$imaj:$ETIKET"; then
+            if imaj_var "$imaj:$ETIKET"; then
               [[ $(ozet "$imaj:$ETIKET") == "$d" ]] || { echo "$imaj:$ETIKET zaten başka bir imajı gösteriyor; değişmez etiket yeniden yazılmaz." >&2; exit 1; }
             fi
             kaynaklar+=("$k")
