@@ -46,7 +46,7 @@ Eklentisiz yol denendi ve çalıştı: Next.js App Router'daki kabuk, derlemesin
    - Modül token görmez. Kendi ürününün API'sini panelin BFF'sinden çağırır (`/api/bff/<ürün>/…`). BFF o ürün için bilinen yolları ve o ürüne kesilmiş token'ı ekler (her API yalnız kendisine kesilmiş token'ı görür, [ADR-0058](0058-admin-panel-keeps-tokens-on-its-server.md)).
    - Çalışma anında yalnız kulübün kendi depolarında derlenmiş modül yüklenir. Başkasının yazdığı bir eklenti gerekirse çalışma anında yüklenmez, ayrı kökende `sandbox`'lı bir çerçevede çalışır.
 
-8. **Görünürlük core'un yetkisiyle.** Kişinin hangi konsolları açabileceğini bugün core söylüyor (`GET /v1/users/me/shell`). Modüller aynı cevaba girer: core her modülün katalogdaki görünürlük kuralını kişinin yetkisiyle eşler ve yalnız görebileceği modülleri verir. Görünmeyen modülün dosyası tarayıcıya hiç inmez: erişimi olmayan kişi modülün önekini açarsa dosya istenmez, "erişimin yok" görünür. Hiçbir modüle ait olmayan önek 404 verir. Görünürlük kolaylıktır, koruma değildir: her işlemi ürünün API'si token'la denetler. Modül kendi düğmelerini ürün API'sinin yetki cevabıyla gösterir.
+8. **Görünürlük core'un yetkisiyle.** Kişinin hangi konsolları açabileceğini bugün core söylüyor (`GET /v1/users/me/shell`). Modüller aynı cevaba girer: core her modülün katalogdaki görünürlük kuralını kişinin yetkisiyle eşler ve yalnız görebileceği modülleri verir. Görünmeyen modülün dosyası tarayıcıya hiç inmez: erişimi olmayan kişi modülün önekini açarsa dosya istenmez. Core ona modülden hiç söz etmediği için kabuk bu adresi hiçbir modüle ait olmayan adresten ayırmaz: ikisinde de 404 ve aynı ekran görünür ("Sayfa bulunamadı ya da erişimin yok"). Görünürlük kolaylıktır, koruma değildir: her işlemi ürünün API'si token'la denetler. Modül kendi düğmelerini ürün API'sinin yetki cevabıyla gösterir.
 
 9. **Hata yalıtımı.** Her modül kendi hata sınırının (error boundary) ve yükleme durumunun içinde çizilir. Modülün dosyası gelmezse, zaman aşımına uğrarsa ya da modül çökerse kabuk ve öbür modüller çalışmaya devam eder. Kenar çubuğunda ürünün başlığı ve "yüklenemedi, yeniden dene" kartı görünür. Kabuğun reddettiği modül (sözleşme sürümü, köken ya da özet tutmadığında) aynı kartı gösterir; ret nedeni yalnız hata kaydına yazılır. Hata panelin hata kaydına modülün adı ve sürümüyle gider.
 
@@ -74,10 +74,9 @@ Karşılaştırılan: Capital One'ın çağrı merkezi uygulaması, JPMorgan'ın
 - Kabuk ekiplerin ayrı yayımladığı ekranları çalışma anında yükler (Capital One, JPMorgan, Zalando portalı, Amex).
 - Kabuk hangi uygulamayı yükleyeceğini bir kayıttan ya da yapılandırmadan okur (Zalando portalının uygulama listesi ve `manifest.json`'u, Capital One'ın sayfayı kuran JSON ayarı, JPMorgan'ın uygulama kaydı ve manifesti). Menü satırlarının ve gereken yetkinin de bu kayıttan gelmesi Zalando'nun portalında belgelidir.
 - React tek sürüme sabitlenir ve tek kopya paylaşılır (JPMorgan, Zalando).
-- Giriş ve yetki kabukta ve merkezi bir arka uç vekilindedir; uzak uygulama token taşımaz (Zalando portalının vekili, IETF "OAuth 2.0 for Browser-Based Apps" BFF deseni).
+- Giriş merkezi bir arka uç vekilindedir ve tarayıcıdaki kod token taşımaz (IETF "OAuth 2.0 for Browser-Based Apps" BFF deseni).
 - Başkasının kodu çalışma anında aynı sayfaya alınmaz, sandbox'lı çerçevede çalışır (Stripe, Atlassian Forge).
 - Sürümlü, değişmez dosya yolları ve alt kaynak bütünlüğü (W3C Subresource Integrity); yapıt kanıtı (SLSA, GitHub artifact attestations).
-- Her mikro ön yüz kendi hata sınırında çizilir; biri çökünce öbürleri çalışır.
 
 **Sapmalar:**
 1. **Kabukta Module Federation derleme eklentisi yoktur;** yalnız çalışma anı API'si vardır. Zalando'nun kabuğu webpack eklentisiyle derlenir. Bedeli: kabuk paylaşılanı yalnız verir, modülden paylaşılan alamaz; modülü `import` sözdizimiyle değil `loadRemote` ile yükler; modülün tipleri Module Federation'ın tip üretiminden değil sözleşme paketinden gelir. Gerekçe: Next.js eklentisi App Router'ı desteklemiyor; kabuğu başka çatıya taşımak panelin oturum, BFF ve test katmanını baştan yazmak demek (Considered Options).

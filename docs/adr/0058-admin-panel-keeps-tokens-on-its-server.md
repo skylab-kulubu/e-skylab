@@ -103,4 +103,5 @@ Kaynaklar:
 Bu ADR panelin çağırdığı üç API'yi sayıyordu: core, Forms ve CMS. SkyNotify'ın yönetim ekranları panele modül olarak geldiği için ([ADR-0108](0108-the-admin-panel-is-a-shell-that-loads-product-admin-modules-at-runtime-with-module-federation.md)) dördüncüsü SkyNotify API'sidir.
 
 - Kural değişmez: her API'ye ayrı token kesilir ve her API yalnız kendi token'ını görür. SkyNotify'ın token'ı da panelin sunucusunda kalır; ne tarayıcıya ne modüle verilir.
+- `admin` token'ı büyümez: `aud`'u ve rolleri yukarıdaki gibi kalır. SkyNotify'ın audience'ı ve kişinin SkyNotify rolleri, istemcinin isteğe bağlı kapsamlarıdır; panelin sunucusu onları yalnız SkyNotify için yaptığı exchange isteğinde adıyla ister.
 - Panelin sunucusu SkyNotify'a da yalnız bilinen yolları iletir.
