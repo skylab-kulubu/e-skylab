@@ -149,7 +149,7 @@ saglik_uclari() {
 
   baslik 'Sağlık uçları (yalnız konteyner ağında)'
   if compose exec -T keycloak bash -c \
-    "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && read -r durum <&3 && [[ \$durum == *' 200 '* ]]" \
+    "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && read -r durum <&3 && [[ \$durum == *' 200 '* ]]" \
     >/dev/null 2>&1; then
     gec 'keycloak: :9000/health/ready'
   else
