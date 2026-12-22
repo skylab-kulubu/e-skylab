@@ -22,13 +22,13 @@ Eklentisiz yol denendi ve çalıştı: Next.js App Router'daki kabuk, derlemesin
    - Modül kabuğun iç koduna dokunmaz. İkisi arasındaki tek bağ sürümlü bir sözleşme paketidir: modülün dışa açtığı iki giriş (`./menu`, `./app`), kabuğun modüle verdiği yönlendirme, oturum özeti, BFF çağrısı ve hata bildirimi. Sözleşmenin ana sürümü değişirse kabuk eski ana sürümü bir yayın boyunca birlikte taşır.
 
 3. **Teknoloji.**
-   - Kabuk Next.js App Router'da kalır. Modülleri Module Federation 2.0'ın çalışma anı API'siyle (`@module-federation/enhanced/runtime`, `createInstance`) yükler. Bu kod yalnız tarayıcıda, bir istemci bileşeninde çalışır. Kabuğun derlemesine Module Federation eklentisi girmez.
-   - Modül ürünün deposunda ayrı bir derleme hedefidir: Rsbuild ve `@module-federation/rsbuild-plugin`. Derleme bir `mf-manifest.json` ve sürüm başına değişmez dosyalar üretir.
+   - Kabuk Next.js App Router'da kalır. Modülleri Module Federation 2.0'ın çalışma anı API'siyle (`@module-federation/runtime`, `createInstance`) yükler. Bu kod yalnız tarayıcıda, bir istemci bileşeninde çalışır. Kabuğun derlemesine Module Federation eklentisi girmez.
+   - Modül ürünün deposunda ayrı bir derleme hedefidir: Rsbuild ve `@module-federation/rsbuild-plugin`. Derleme giriş dosyası `remoteEntry.js`'i ve parça dosyalarını üretir; yayımlanan sürümün dosyaları değişmez. Kabuk, kayıtta adresi yazan sürümlü `remoteEntry.js`'i doğrudan yükler.
 
 4. **React ve skylcn-ui tek kopyadır.**
    - Kabuk `react`, `react-dom`, `react/jsx-runtime`, skylcn-ui (kullandığı alt yollarıyla) ve sözleşme paketini paylaşılan modül olarak kendisi kaydeder.
    - Modül bunları `import: false` ile hiç paketlemez; ancak kabuğun verdiğini kullanır. Tek kopya böylece modülün derleme çıktısında görülür. Modülün CI'ı paketinde React olmadığını denetler.
-   - Paylaşılanların sürümünü kabuk belirler. Modülün CI'ı kabuğun main'deki sürümlerine karşı derler ve dener. Kayıt, kabuğun verdiği ana sürümle uyuşmayan modülü reddeder.
+   - Paylaşılanların sürümünü kabuk belirler. Modülün CI'ı kabuğun main'deki sürümlerine karşı derler ve dener. Kayıt modülün sözleşme sürümünü taşır; kabuk, sözleşmesinin ana sürümünü taşımadığı modülü yüklemez.
 
 5. **Kayıt ve sürüm.**
    - Hangi modülün hangi sürümünün yükleneceği kayıttadır: ad, SemVer sürümü (ürünler SemVer ile yayımlanır, [ADR-0103](0103-products-are-versioned-with-semver-and-a-release-tags-the-image-built-once-on-main.md)), giriş dosyasının adresi, bütünlük özeti, sözleşmenin ana sürümü, yol öneki ve görünürlük kuralı.
@@ -52,7 +52,7 @@ Eklentisiz yol denendi ve çalıştı: Next.js App Router'daki kabuk, derlemesin
 
 11. **Yerel geliştirme.** Ürünün deposunda `rsbuild dev` modülü yerel bir adresten sıcak yenilemeyle sunar. Panelin `next dev`'i yalnız geliştirmede kayıt satırını bu adresle değiştirir; bu dal imaja girmez (panelin bugünkü `/sandbox-api` deseni gibi). Modül kendi deposunda sözleşme paketinin test kabuğuyla panelsiz de çalışır ve denenir.
 
-12. **İlk modül SkyNotify yönetimidir.** SkyNotify'ın ayrı konsolu (`notify.`) modül production'da açılana kadar çalışır. Modül açılınca `notify.` panelin SkyNotify yoluna yönlenir.
+12. **İlk modül SkyNotify yönetimidir.** SkyNotify'ın ayrı konsolu (`notify.`) çalışmaya devam eder; `notify.`'nin ileride panele yönlenip yönlenmeyeceği ayrı bir karardır.
 
 ## Consequences
 
