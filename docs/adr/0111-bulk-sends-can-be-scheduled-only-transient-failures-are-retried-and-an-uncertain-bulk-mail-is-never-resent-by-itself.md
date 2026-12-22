@@ -9,17 +9,17 @@ SkyNotify toplu postayı öncelik şeridi, dakikalık ve günlük bütçe, sağl
 - **Zamanlama yok.** Gönderim kurulduğu anda başlıyor. Sabah gidecek posta için birinin sabah ekran başında olması gerekiyor.
 - **Başarısız satırın çaresi yok.** Beş otomatik denemeden sonra düşen alıcı, sebebi geçici olsa da bir daha denenmiyordu. Hangi satırın yeniden denenmeye değdiği de görünmüyordu.
 - **İki kez gidebilen posta.** Gönderimine başlanmış, ama sonucu yazılamadan süreci kapanmış toplu satır sessizce kuyruğa dönüyor ve aynı kişiye ikinci kez gidebiliyordu.
-- **Motorun hâli görünmüyor.** Kuyrukta kaç satırın beklediği, bütçenin ne kadarının kullanıldığı ve kısmanın sürüp sürmediği yalnız günlüklerden anlaşılıyor.
+- **Motorun hâli eksik görünüyor.** Panelin özeti kuyruktaki satır sayısını ve kısmanın sürüp sürmediğini gösteriyor; bütçenin ne kadarının kullanıldığını, hangi şeridin beklediğini ve en eski bekleyenin yaşını göstermiyor.
 
 ## Karar
 
 1. **Toplu gönderim ileri tarihe kurulabilir.** En erken 10 dakika, en geç 30 gün sonrasına. Liste, grup, haber, onaylı gönderim ve ekip postası aynı kurala uyar.
    - **İçerik kurulduğu anda sabitlenir:** şablonun sürümü ve haberin o anki kopyası.
    - **Kitle saatinde çözülür.** Arada üye olan alır; tercihini kapatan, adresi bastırılan ya da haberi görme hakkını yitiren almaz.
-   - **Başlamadan önce iptal edilebilir.** Saat ve içerik, başlamasına 2 dakikadan fazla varken düzenlenebilir. Kitle değişikliği iptal ve yeni gönderimdir.
+   - **Başlamadan önce iptal edilebilir.** Saat ve içerik, başlamasına 2 dakikadan fazla varken düzenlenebilir; onaylı gönderimin saatini yalnız onaycı değiştirir (madde 4). Kitle değişikliği iptal ve yeni gönderimdir.
 2. **Zamanlanmış gönderim kendiliğinden geç gitmez.** Başlatma tek işlemdir: ya bütün satırlar yazılır ya hiçbiri. Gereken bir servis yanıt vermezse en çok 2 saat yeniden denenir. Sonra gönderim "başlatılamadı" olur ve gönderene söylenir. Kaynak kayıt arşivlenmişse ya da gönderenin gönderme yetkisi kalkmışsa başlamaz.
 3. **Doğrudan zamanlanan haber kurulduğu hâliyle gider.** Kayıt sonradan değişirse panel "kayıt değişti" der; gönderen isterse yeni sürümü alır. Haberin yayın saati ve yayınla birlikte istenen postası bu kuralın dışındadır: ikisi de core'daki haber onayının parçasıdır ([haber core'da yazılır ve onaylanır](0099-news-is-written-and-approved-in-core-and-core-alone-publishes-it-to-inscribed.md)) ve SkyNotify'da ayrıca Mail onayına sunulmaz.
-4. **Mail onayından geçen zamanlanmış gönderimde yalnız onaylanan içerik gider.** İçerik onaydan sonra değişirse onay düşer, istek yeniden onaya gider ve onaycıya "değişti" postası gider. Saat yeniden onaylanmadan gelirse gönderim gitmez, sunana haber verilir.
+4. **Mail onayından geçen zamanlanmış gönderimde yalnız onaylanan içerik gider.** Saatini yalnız onaycı değiştirir; saat değişikliği onayı düşürmez. İçerik onaydan sonra değişirse onay düşer, istek yeniden onaya gider ve onaycıya "değişti" postası gider. Onaycının kendi düzenlemesi onayın parçasıdır, onayı düşürmez. Saat yeniden onaylanmadan gelirse gönderim gitmez, sunana haber verilir.
 5. **Her başarısız satırın bir sınıfı vardır ve yalnız geçici hata yeniden denenir.** Sınıflar: geçici, kalıcı ret, bastırılmış adres, tercih ya da çıkış, ayrılmış alan adı, şablonun kişi için üretilememesi, iptal, belirsiz.
    - "Başarısızları yeniden dene" yalnız geçici sınıfı kuyruğa döndürür: satır başına en çok 3 kez, gönderim kuyruğa girdikten sonraki 7 gün içinde.
    - Kalıcı ret, bastırma, tercih ve çıkış hiçbir yoldan yeniden denenmez.
