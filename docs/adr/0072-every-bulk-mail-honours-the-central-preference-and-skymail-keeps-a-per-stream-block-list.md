@@ -350,4 +350,4 @@ Karar 8'in iki yolu ADR-0075 ile değişir; akış sınıfları değişmez.
 - **Kişi kapatabilir.** İşlem postasının tercihe bakmaması kuralının istisnasıdır: hesabı olan kişi etkinlik mesajlarının e-postasını ve push'unu iletişim tercihlerinden ayrı ayrı kapatır. Uygulama içi kutuya her durumda yazılır. Haber ve duyurunun e-posta ana anahtarı bu mesajları kapatmaz.
 - **Hesabı olmayan alıcı** yalnız e-posta alır. Posta bilet sayfasına götürür; kişi oradan kaydını iptal edebilir ve sonraki mesajları almaz.
 
-Kod hazırdır ve varsayılan olarak kapalıdır ([core-backend `docs/event-messages.md`](https://github.com/skylab-kulubu/core-backend/blob/main/docs/event-messages.md)).
+core tarafı hazırdır ve varsayılan olarak kapalıdır; SkyNotify'daki `event.message` şablonu ve Hesap Merkezi'ndeki anahtarlar henüz yazılmadı ([core-backend `docs/event-messages.md`](https://github.com/skylab-kulubu/core-backend/blob/main/docs/event-messages.md)).
