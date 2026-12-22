@@ -298,3 +298,14 @@ Tabloya satırlar eklenir. Satırlarda yalnız kimlik (`sub`) ve ilişki bayrakl
 | RabbitMQ: `skymail.core.dlq`'daki olay | 14 gün |
 
 - ADR-0071 karar 6'nın "onaysız kalırsa 7 gün sonra bırakılır" satırı core'un giden kutusuna uygulanmaz.
+
+## Ek (2026-12-22): etkinlik mesajı, sorun bildirimi ve push tesliminin kayıtları
+
+Tabloya satırlar eklenir. Bildirim cihaz kaydının süresi (270 gün) değişmez.
+
+| Veri | Süre |
+|---|---|
+| core: etkinlik mesajı (başlık, metin, kitle, durum, sayılar, yazan) ve teslim kaydı | yazıldıktan 1 yıl sonra silinir; yazanın hesabı silinince kimliği hemen kalkar, mesaj kalır |
+| core: sorun bildirimi (açıklama, cihaz ve uygulama bilgisi, yanıt) ve ekran görüntüleri | oluşturulduktan 1 yıl sonra silinir, kapanmamış olsa da; hesap silinince hemen |
+| core: bir bildirime eklenmemiş ekran görüntüsü | yüklendikten 24 saat sonra silinir |
+| SkyNotify: push teslim satırı (metni dahil; henüz yazılmadı) | sonuçtan 7 gün sonra silinir; hesap silinince hemen |
