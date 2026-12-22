@@ -48,7 +48,7 @@ numaralar doldurulmaz.
 **Dosya.** `docs/adr/NNNN-<kararı-söyleyen-ingilizce-kebab-ad>.md`.
 
 **Biçim.** Son ADR'lerden birini örnek al
-([ADR 0101](docs/adr/0101-service-to-service-endpoints-are-public-v1-routes-guarded-by-application-permissions.md)):
+([ADR 0108](docs/adr/0108-the-admin-panel-is-a-shell-that-loads-product-admin-modules-at-runtime-with-module-federation.md)):
 
 1. Frontmatter: `status: accepted` (yerine yenisi geldiyse `superseded`).
 2. Başlık kararın kendisidir, tek cümle.

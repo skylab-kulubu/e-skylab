@@ -4,6 +4,8 @@ status: accepted
 
 # Admin paneli token'larını kendi sunucusunda tutar; token'ı yalnız çağırdığı API'lere açıktır
 
+_Güncelleme (2026-12-22): Panelin sunucusu core, Forms ve CMS'in yanında SkyNotify API'si için de token alır. Ayrıntı en alttaki ekte._
+
 _Güncelleme (2026-12-07): Olağan oturum 30 dakika boşta kalınca ya da en geç 12 saatte biter; panel girişi en geç 12 saatte yeniden ister. Geçiş planındaki 8 saat ve 28800 yerine aşağıdaki ek geçerlidir._
 
 Admin paneli (`admin.yildizskylab.com`, `core-frontend`) Keycloak access token'ını tarayıcı cookie'lerinde tutuyor ve tarayıcı JS'ine veriyordu; tarayıcı core, Forms ve CMS'e doğrudan `Bearer` ile gidiyordu. Token `admin` client'ının tam kapsamıyla kesildiği için 11 audience ve bütün client rollerini taşıyordu. 3,3 KB'a ulaştı, core'un 4 KiB başlık sınırını aştı (2026-09-28, core-backend#152) ve tarayıcıların cookie başına 4096 baytlık sınırına yaklaşık 0,8 KB kaldı. O sınır aşılınca tarayıcı cookie'yi sessizce düşürür, adminler giriş döngüsüne girer. Karar: admin paneli `my.` gibi bir BFF olur (ADR-0041'in admin paneline genişletilmesi) ve `admin` client'ının token'ı yalnız panelin çağırdığı API'lere açılır. Bu, RFC 10017'nin (BCP 212) kişisel veri işleyen uygulamalar için önerdiği desen ve RFC 9700'ün audience kısıtlama önerisidir (araştırma 2026-09-28).
@@ -95,3 +97,10 @@ Kaynaklar:
 - OWASP Session Management Cheat Sheet, Session Expiration: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
 - Microsoft 365, Idle session timeout: https://learn.microsoft.com/en-us/microsoft-365/admin/manage/idle-session-timeout-web-apps
 - Microsoft Entra, Conditional Access session lifetime: https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-session-lifetime
+
+## Ek (2026-12-22): panelin sunucusu SkyNotify API'si için de token alır
+
+Bu ADR panelin çağırdığı üç API'yi sayıyordu: core, Forms ve CMS. SkyNotify'ın yönetim ekranları panele modül olarak geldiği için ([ADR-0108](0108-the-admin-panel-is-a-shell-that-loads-product-admin-modules-at-runtime-with-module-federation.md)) dördüncüsü SkyNotify API'sidir.
+
+- Kural değişmez: her API'ye ayrı token kesilir ve her API yalnız kendi token'ını görür. SkyNotify'ın token'ı da panelin sunucusunda kalır; ne tarayıcıya ne modüle verilir.
+- Panelin sunucusu SkyNotify'a da yalnız bilinen yolları iletir.
