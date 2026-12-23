@@ -543,6 +543,9 @@
         },
         {
           "name": "skynotify:tracking:withdraw"
+        },
+        {
+          "name": "skynotify:news:send"
         }
       ],
       "skymail": [
@@ -786,7 +789,8 @@
           "skynotify:lists:read",
           "skynotify:lists:write",
           "skynotify:notifications:send",
-          "skynotify:tracking:withdraw"
+          "skynotify:tracking:withdraw",
+          "skynotify:news:send"
         ]
       }
     },
