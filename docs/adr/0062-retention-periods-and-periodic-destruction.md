@@ -356,5 +356,5 @@ Yarışmaya gönderim, jüri, CTF ve tahmin dosyası eklenecek. Bu veriler henü
 | core: hesaba bağlanmamış, iptal edilmiş kaydın adı ve e-postası | iptalden 90 gün sonra boşalır (önerilen, kesinleşmedi) |
 | core: kayıtta parayı alan, işleyen ya da iptal eden kişi | hesabı silinince Silinmiş kullanıcı olur |
 
-- Hesap silme, silinen hesabın doğrulanmış adresiyle eşleşen bağlanmamış kayıtların adını ve e-postasını da boşaltır.
+- Hesap silme, silinen hesabın doğrulanmış ya da doğrulanmamış bir adresiyle eşleşen bağlanmamış kayıtların adını ve e-postasını da boşaltır.
 - Silme işi, kaydın kendisiyle birlikte gelir.
