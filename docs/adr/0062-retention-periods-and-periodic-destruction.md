@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-11-24): Servis olaylarının saklama satırları ve Forms yanıtı ile Answer file arasındaki çelişki notu aşağıdaki ekte._
 
+_Güncelleme (2026-12-24): Yıllık üyelik kaydının süreleri aşağıdaki üçüncü 2026-12-24 ekinde._
+
 Gizlilik denetimi (2026-10-03) süresiz kalan kişisel veri buldu: konuk biletleri (telefon dahil), SkyMail alıcı satırları ve gövdeleri, sistem postalarındaki sıfırlama bağlantıları, form yanıtları, Place ve Guessr'daki IP'ler. Core `PERIODIC_DESTRUCTION_INTERVAL` (90 gün) değerini açılışta okuyor, ama onu kullanan bir iş yok. Saklama, verinin işlendiği amaç için gereken süreyle sınırlı olmalı; süresi dolan veri periyodik imhada yok edilir.
 
 Karar (Yusuf, 2026-10-03): her veri kategorisi **amacıyla savunulabilecek en uzun süre** tutulur. "Süresiz" ancak iki durumda yazılır: amaç sürüyorsa (hesap açık, rıza geri alınmamış, sertifika doğrulanıyor, sonuç yayında) ya da veri anonimse. Bu kapsama yeni amaçlar eklenir: gelecek etkinliklere davet, topluluk ve mezun ilişkileri, etkinlik geçmişi ve arşivi, sertifika doğrulama.
@@ -342,3 +344,17 @@ Yarışmaya gönderim, jüri, CTF ve tahmin dosyası eklenecek. Bu veriler henü
 - Çöpe atılmamış taslağın süresi yoktur. Hesap silinince kişinin hiç gönderilmemiş, başkasının yazmadığı taslakları da silinir; başkasının da yazdığı ya da bunun bilinmediği taslak kişisiz kalır.
 - Bir ekibin sitesi için verilen yanıt ve görsel kaldırma kaydı, bağlı olduğu sürümle ya da News ile silinir.
 - Çöp, yayımlanmamış sürüm, sürümsüz News, denetim kaydı ve sabitleme satırlarını core'un periyodik imha işi uygular; bu kurallar önce kuru koşuda başlar.
+
+## Ek (2026-12-24, üçüncü): yıllık üyelik kaydı
+
+[Kulüp üyeliği core'da ücretli ve yıllık bir kayıt olur](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Kayıt henüz tutulmuyor; süreleri şimdiden bellidir. Tabloya satırlar eklenir:
+
+| Veri | Süre |
+|---|---|
+| core: hesabı olan kişinin üyelik kaydı | hesapla birlikte; hesap silinince kişi boşalır, yıl, tutar, ödeme günü ve yolu kalır |
+| core: hesabını hiç açmayan üyenin adı ve e-postası | üyelik yılının bitişinden 6 ay sonra boşalır; kayıt hesaba bağlanınca hemen |
+| core: hesaba bağlanmamış, iptal edilmiş kaydın adı ve e-postası | iptalden 90 gün sonra boşalır |
+| core: kayıtta parayı alan, işleyen ya da iptal eden kişi | hesabı silinince Silinmiş kullanıcı olur |
+
+- Hesap silme, silinen hesabın doğrulanmış adresiyle eşleşen bağlanmamış kayıtların adını ve e-postasını da boşaltır.
+- Silme işi, kaydın kendisiyle birlikte gelir.

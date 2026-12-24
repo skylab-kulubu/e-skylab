@@ -10,6 +10,8 @@ _Güncelleme (2026-12-02): karar 1'deki yazma yerleri ve "yetkiye inscribed kara
 
 _Güncelleme (2026-12-22): doğrudan gönderme YK ve ADMIN'indir, DK gönderemez; SkyNotify gönderiminin zamanlanması ayrı bir karara bağlandı (aşağıdaki 2026-12-22 eki)._
 
+_Güncelleme (2026-12-24): kulüp genelinin yanına ikinci bir kitle gelir: bu yılın üyeleri (aşağıdaki 2026-12-24 eki; henüz yazılmadı)._
+
 ADR-0011'de kulüp duyuruları CMS'in News koleksiyonu oldu ve sitelerde gösterimi "sonra" bırakıldı. ADR-0056'da News stock inscribed'a taşındı; SkyApp de News'i kendi token'ıyla yazmaya başladı. Bugünkü durumun sorunları:
 
 - **Yazma yüzeyleri uyuşmuyor.** Yönetim paneli News'i düz metinle yazıyor. inscribed'ın gövdesi ise zengin metin: editörün ürettiği bir HTML metni. SkyApp gövdeyi düz metne çevirerek gösteriyor ve düzenleyip kaydettiğinde HTML'i düz metne çeviriyor.
@@ -250,3 +252,12 @@ Kaynaklar:
 - **Karar 5 daralır.** Doğrudan gönderme `skynotify:mails:write` ve `skynotify:mails:send` rollerini birlikte ister; bu roller YK ve ADMIN'dedir. DK gönderemez: [DK her şeyi okur, hiçbir şey yazmaz](0077-dk-reads-everything-and-writes-nothing.md). Ayrı bir duyuru gönderme rolü yoktur.
 - **Zamanlama.** "Açık" bölümündeki "SkyMail gönderimi ayrıca zamanlanabilir" önerisi kabul edilir: kitle saatinde çözülür, içerik kurulduğu hâliyle gider ([toplu gönderimin zamanlanması ve hataları](0111-bulk-sends-can-be-scheduled-only-transient-failures-are-retried-and-an-uncertain-bulk-mail-is-never-resent-by-itself.md)). Henüz yazılmadı. Haberin yayın saati core'da kalır.
 - **Haber postasının onayı değişmez.** E-posta isteği core'daki haber onayının parçasıdır ve Mail onayına sunulmaz (yukarıdaki 2026-12-02 eki).
+
+## Ek (2026-12-24): bu yılın üyeleri ayrı bir kitledir
+
+[Kulüp üyeliği ücretli ve yıllık bir kayıt olur](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Haber postasında "üye" iki ayrı kitleye ayrılır:
+
+- **Kayıtlı herkes.** Bugünkü kulüp geneli kitlesi. Kapsadığı kişiler ve API değeri değişmez, yalnız ekrandaki adı değişir.
+- **Bu yılın üyeleri.** O yılın ücreti işlenmiş kişiler. core gönderim anında çözer; hesabını henüz açmamış üye girmez. Aynı kategoriler, aynı tercih ve aynı çıkış bağlantısı geçerlidir.
+
+Bu kitle okunamazsa gönderim bekler, başka bir kitleye dönmez. Henüz yazılmadı.

@@ -10,6 +10,8 @@ _Güncelleme (2026-11-24): Kısmen yerini aldı: **ADR-0087**. Karar 5, 6 ve 8 (
 
 _Güncelleme (2026-11-24): Karar 3 SkyMail için geçmez: SkyMail ortak teslim hizmetidir (ADR-0071'in 2026-11-24 eki)._
 
+_Güncelleme (2026-12-24): Karar 6'daki "Member olmayan yanıtlayan" ölçütünün açık hâli [Forms postası kararının 2026-12-24 ekindedir](0087-forms-keeps-its-own-mail-and-sends-it-to-skymail-core-stays-out.md)._
+
 Bugün Forms kendi postalarını SkyMail'e doğrudan gönderiyor. ADR-0070 karar 3 ve ADR-0072 karar 8 bunu yazılı olarak bıraktı. Bunlar beş posta:
 
 - form kopyası (`forms.form-copy`);

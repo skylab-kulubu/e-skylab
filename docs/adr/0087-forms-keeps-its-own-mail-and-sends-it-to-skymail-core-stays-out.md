@@ -8,6 +8,8 @@ _Güncelleme (2026-11-24): Karar 3'teki "Gönderen alıcı listesini görmez, ya
 
 _Güncelleme (2026-11-24): Karar 5'in "iki yazılı istisna"sı ilkeye dönüştü (ADR-0071'in 2026-11-24 eki): SkyMail ortak teslim hizmetidir, her ürün kendi işlem postasını doğrudan SkyMail'e gönderir, core yalnız kendi kaydına dayanan kararda (tercih, rıza, kitle, ekip) girer. Forms → SkyMail `/single` bu ilkenin örneğidir; yalnız `form_mail_sources` ucu ADR-0075 karar 4'e istisna olarak kalır._
 
+_Güncelleme (2026-12-24): Karar 3'teki "Member olmayan" ölçütü netleşti: form duyurusunu ekipte olan ve bu yılın üyesi ayrı izin aranmadan alır, geri kalan herkes yalnız Davet onayıyla (aşağıdaki 2026-12-24 eki)._
+
 ADR-0075 karar 5, 6 ve 8, Forms'un kendiliğinden giden postalarını ve form yanıtlayanlarına toplu gönderimi core'a taşıyordu: Forms olay yayımlayacak, core posta kararını verip kendi kuyruğundan SkyMail'e gönderecek, 36 saatlik hatırlatmayı core zamanlayacak, toplu gönderimin kitlesini core'un `form_respondents` türü çözecekti. Bunların hiçbiri production'a çıkmadı.
 
 ADR-0075'in en somut gerekçesi "Forms yeniden başlarsa kuyruktaki posta kaybolur" idi. Bu gerekçe kapandı: Forms postayı artık bellek içi kuyruk yerine kendi veritabanındaki giden kutusuna yazıyor ve bir gün boyunca yeniden deniyor (forms-backend `OutboxMailDispatcher.cs`, `MailOutboxHandler`). Kalan gerekçe "bildirim kararı tek yerde olsun" idi. LinkedIn'in Air Traffic Controller'ı merkezi bir kararı destekler; ama orada merkez bir bildirim platformudur, bizde SkyMail'e denk gelir. Nick Tune üretici ile bildirim platformu arasında böyle bir ara bağlam önerir; neden sapıldığı Sapma 1'de.
@@ -75,3 +77,18 @@ ADR-0075'ten Forms postası dışında geçerli kalanlar: karar 1, 2, 4 ve 7. Ş
 - Microsoft Dynamics 365 Customer Insights – Journeys, rıza uygulaması: https://learn.microsoft.com/en-us/dynamics365/customer-insights/journeys/real-time-marketing-email-text-consent
 - forms-backend `origin/main` 86e2b5a: `src/Forms.Infrastructure/Mail/OutboxMailDispatcher.cs`, `src/Forms.Infrastructure/Integrations/SkyMail/SkyMailClient.cs`.
 - skymail-backend `origin/main`: `internal/handlers/form_mail_source.go` (form kaynağı gönderiminde core'un tercih kontrol noktası), `internal/mailer/consent_gate.go` (Davet onayı kapısı).
+
+## Ek (2026-12-24): form duyurusunda kimden izin aranır
+
+Karar 3 "Member olmayan yanıtlayan" diyordu. Member, SKY LAB hesabı olan herkestir; burada kastedilen o değildir. `duyuru` amaçlı gönderimde kural şudur:
+
+| Yanıtlayan | Duyuru |
+|---|---|
+| ekipte, alt ekipte, lider ya da yönetim grubunda | ayrı izin aranmadan gider |
+| [bu yılın ücretini ödemiş üye](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md), hesabı olsun olmasın | ayrı izin aranmadan gider |
+| geri kalan herkes, hesabı olsun olmasın | yalnız etkin Davet onayı varsa gider |
+| duyuruyu kapatmış kişi, yukarıdakilerden biri olsa da | gitmez |
+
+- Her ölçüte gönderim anında bakılır. Bilgi yoksa kimse izinden muaf sayılmaz.
+- `islem` amaçlı gönderimin ve tanıtım izninin kuralı değişmez.
+- Henüz tamamlanmadı: üyelik kaydı yazılana kadar yalnız ilk satırdakiler izinden muaf olur. SkyNotify'ın kapısı da bugün izni yalnız hesabı olmayan adreste arar.
