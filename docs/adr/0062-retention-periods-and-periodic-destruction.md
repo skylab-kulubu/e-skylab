@@ -6,7 +6,7 @@ status: accepted
 
 _Güncelleme (2026-11-24): Servis olaylarının saklama satırları ve Forms yanıtı ile Answer file arasındaki çelişki notu aşağıdaki ekte._
 
-_Güncelleme (2026-12-24): Yıllık üyelik kaydının süreleri aşağıdaki üçüncü 2026-12-24 ekinde._
+_Güncelleme (2026-12-24): Yıllık üyelik kaydının saklama kuralları ve önerilen süreleri aşağıdaki üçüncü 2026-12-24 ekinde._
 
 Gizlilik denetimi (2026-10-03) süresiz kalan kişisel veri buldu: konuk biletleri (telefon dahil), SkyMail alıcı satırları ve gövdeleri, sistem postalarındaki sıfırlama bağlantıları, form yanıtları, Place ve Guessr'daki IP'ler. Core `PERIODIC_DESTRUCTION_INTERVAL` (90 gün) değerini açılışta okuyor, ama onu kullanan bir iş yok. Saklama, verinin işlendiği amaç için gereken süreyle sınırlı olmalı; süresi dolan veri periyodik imhada yok edilir.
 
@@ -347,13 +347,13 @@ Yarışmaya gönderim, jüri, CTF ve tahmin dosyası eklenecek. Bu veriler henü
 
 ## Ek (2026-12-24, üçüncü): yıllık üyelik kaydı
 
-[Kulüp üyeliği core'da ücretli ve yıllık bir kayıt olur](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Kayıt henüz tutulmuyor; süreleri şimdiden bellidir. Tabloya satırlar eklenir:
+[Kulüp üyeliği core'da ücretli ve yıllık bir kayıt olur](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Kayıt henüz tutulmuyor. Tabloya eklenecek satırlar aşağıdadır; 6 ay ve 90 gün önerilen sürelerdir, kesinleşmedi:
 
 | Veri | Süre |
 |---|---|
 | core: hesabı olan kişinin üyelik kaydı | hesapla birlikte; hesap silinince kişi boşalır, yıl, tutar, ödeme günü ve yolu kalır |
-| core: hesabını hiç açmayan üyenin adı ve e-postası | üyelik yılının bitişinden 6 ay sonra boşalır; kayıt hesaba bağlanınca hemen |
-| core: hesaba bağlanmamış, iptal edilmiş kaydın adı ve e-postası | iptalden 90 gün sonra boşalır |
+| core: hesabını hiç açmayan üyenin adı ve e-postası | kayıt hesaba bağlanınca hemen boşalır; bağlanmazsa üyelik yılının bitişinden 6 ay sonra (önerilen, kesinleşmedi) |
+| core: hesaba bağlanmamış, iptal edilmiş kaydın adı ve e-postası | iptalden 90 gün sonra boşalır (önerilen, kesinleşmedi) |
 | core: kayıtta parayı alan, işleyen ya da iptal eden kişi | hesabı silinince Silinmiş kullanıcı olur |
 
 - Hesap silme, silinen hesabın doğrulanmış adresiyle eşleşen bağlanmamış kayıtların adını ve e-postasını da boşaltır.

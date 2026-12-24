@@ -10,32 +10,32 @@ status: accepted
 
 ## Karar
 
-1. **Üç küme birbirinden bağımsızdır.** Eski kümelerin anlamı değişmez, yenisi yanlarına eklenir.
+1. **Üyelik, var olan iki kümeden ayrı üçüncü bir kümedir.** Eski kümelerin anlamı değişmez. Üye olmak için hesap ya da ekip gerekmez; hesabı olmak ya da ekipte olmak da kişiyi üye yapmaz.
 
    | Ekranda | Kim | Nereden okunur |
    |---|---|---|
-   | Kayıtlı kişi | SKY LAB hesabı olan herkes (sözlükte Member) | Keycloak, `UYELER` ağacı |
+   | Kayıtlı kişi | hesabı `UYELER` ağacında olan herkes, kendi kaydolan da (sözlükte Member) | Keycloak, `UYELER` ağacı |
    | Ekip üyesi | bir ekipte, alt ekipte, lider ya da yönetim grubunda olan | Keycloak grupları |
    | Üye, "2026–2027 yılı üyesi" | o yılın ücreti işlenmiş kişi | core'daki üyelik kaydı |
 
 2. **Üyelik core'daki bir kayıttır, Keycloak'ta grubu ya da rolü yoktur.** Kayıt kişiyi, yılı, tutarı, ödeme yolunu, parayı kimin hangi gün aldığını ve sisteme kimin yazdığını tutar.
-3. **Üyelik yetki vermez.** Ödemeyen ekip üyesi ekibinde ve yetkileriyle kalır; ödeyen kişi bir ekibe ya da role girmiş olmaz. Bir etkinliğin katılım ayarı ileride üyeliğe bakabilir. O zaman bakılan şey etkinliğin kendi koşuludur, kişinin yetkisi değil. Böyle bir ayar gelene kadar etkinliğe kayıtta üye ile üye olmayan arasında fark yoktur.
-4. **Üyelik yalnız tarihe bakar.** Yönetim her yılın ilk gününü, son gününü ve ücretini girer. Kişi o aralıkta üyedir; son günün sonunda (Europe/Istanbul) üyelik kendiliğinden düşer, bunun için bir iş koşmaz.
-   - Bu tarihler Season kaydında durur, ama Season'ın etkin olup olmamasından ve bitiş tarihinden ayrıdır. Onlar yönetim görevlerinin süresini belirler ve yeni Season, eskisi bitmeden etkin yapılır. Üyelik onlara baksaydı devir günü herkes üyelikten düşerdi.
+3. **Üyelik yetki vermez.** Ödemeyen ekip üyesi ekibinde ve yetkileriyle kalır; ödeyen kişi bir ekibe ya da role girmiş olmaz. İlk sürümde etkinliğe kayıtta üye ile üye olmayan arasında fark yoktur. Sonraki bir sürümde etkinliği düzenleyen, kaydı yalnız üyelere açabilir; o zaman bakılan şey etkinliğin kendi koşuludur, kişinin yetkisi değil.
+4. **Üyelik yalnız tarihe bakar.** YK ya da ADMIN her yılın ilk gününü, son gününü ve ücretini girer. Kişi, kaydı yazıldığı andan yılın son gününe kadar üyedir; son günün sonunda (Europe/Istanbul) üyelik kendiliğinden düşer, bunun için bir iş koşmaz.
+   - Bu tarihler Season kaydına eklenecek yeni alanlardır; Season'ın bugünkü etkinlik işaretinden ve bitiş tarihinden ayrıdır. Bugünkü iki alan yönetim görevlerinin süresini belirler ve yeni Season, eskisi bitmeden etkin yapılır. Üyelik onlara baksaydı devir günü herkes üyelikten düşerdi.
    - İki yılın üyelik aralığı çakışamaz.
    - Başlamamış yıla üye yazılmaz. Geçmiş yıla yalnız o yıl içinde alınmış, geç yazılan ödeme yazılır.
 5. **Ödeme sistemin dışında alınır, yetkili kişi panelden işler.** YK ve ADMIN ile YK'nın bu iş için yetki verdiği kişiler kaydeder. Yıl ayarını ve iptali yalnız YK ve ADMIN yapar; DK okur. Tutar elle yazılmaz, yılın ayarından gelir ve kayda kopyalanır; ücret sonradan değişirse eski kayıt değişmez.
 6. **Ücret geri verilmez, kayıt silinmez.** Vazgeçen kişi yıl sonuna kadar üye kalır. İptal yalnız yanlış girilmiş kayıt içindir; iptal edilen kayıt listede öyle görünür.
 7. **Hesabı olmayan kişi de üye olabilir.** Kayıt ad ve e-postayla yazılır, kişi o an üyedir. Kayıt, adresi doğrulanmış olarak tutan tek hesaba bağlanır; kural [misafir biletinin hesaba bağlanmasıyla](0094-guest-tickets-and-certificates-are-linked-to-the-account-of-the-verified-address.md) aynıdır. Bağlanınca kayıttaki ad ve e-posta boşalır. Doğrulanmamış ya da iki hesapta olan adres bağlanmaz.
-8. **Kimin ödemediğini herkes görmez.** Kişi kendi durumunu, ekibin lideri ve yönetim ekip listesindeki "Üye değil" işaretini görür; ekip arkadaşları görmez. Üyelik kaydını, tutarı ve parayı alanı yalnız YK, DK, ADMIN ve kayıt yetkisi verilen kişi görür; kişi kendi tutarını görür. Üye olmayan ekip üyesine kendi ekranında ödeyene kadar kapatılamayan bir uyarı gösterilir.
-9. **Haberde iki ayrı kitle olur:** kayıtlı herkes (bugünkü kitle, aynı kişiler) ve bu yılın üyeleri. Yılın hangisi olduğuna gönderim anında bakılır. İkisinde de iletişim tercihi ve çıkış bağlantısı geçerlidir. Hesabını henüz açmamış üye haber kitlesine girmez.
+8. **Kimin ödemediğini herkes görmez.** Ekip listesindeki "Üye değil" işaretini yalnız ekibin lideri ile YK, DK ve ADMIN görür; ekip arkadaşları görmez, kayıt yetkisi de bu işareti açmaz. Üyelik kayıtlarını, tutarı ve parayı alanı yalnız YK, DK, ADMIN ve kayıt yetkisi verilen kişi görür. Kişi kendi ekranında kendi durumunu ve tutarını görür. Üyelik yılı açıkken üye olmayan ekip üyesi orada, ödemesi işlenene kadar kapatamadığı bir uyarı görür.
+9. **Haberde iki ayrı kitle olur:** kayıtlı herkes (bugünkü kitle, aynı kişiler) ve bu yılın üyeleri. Yılın hangisi olduğuna gönderim anında bakılır. İkisinde de iletişim tercihi ve çıkış bağlantısı geçerlidir. Hesabını henüz açmamış üyenin haber kitlesine girmemesi önerilen kuraldır, kesinleşmedi.
 10. **Form duyurusu ekipte olana ve bu yılın üyesine ayrı izin aranmadan gider.** Geri kalan herkes, hesabı olsun olmasın, yalnız Davet onayı verdiyse alır. Duyuruyu kapatan kişi hiçbir durumda almaz. Kişinin üyeliğine gönderim anında bakılır; üyelik bitince ya da iptal edilince yeniden izin aranır.
-11. **Yenileme postası kendiliğinden gitmez.** YK ya da ADMIN istediği gün panelden gönderir. Geçen yılın üyelerinden bu yıl yenilememiş, hesabı olan kişilere gider; duyuru sayılır ve kişinin tercihine uyar.
+11. **Yenileme postası kendiliğinden gitmez.** YK ya da ADMIN istediği gün panelden gönderir. Geçen yılın üyelerinden bu yıl yenilememiş olanlara gider; duyuru sayılır ve kişinin tercihine uyar. Hesabını açmamış üyeye gitmemesi önerilen kuraldır, kesinleşmedi.
 12. **Ekranda "sezon" değil "yıl" yazar:** "2026–2027 yılı üyesi". `Season` kodda ve sözlükte kalır.
 
 ## Uygulama durumu (2026-12-24)
 
-Bu bir karardır; hiçbir maddesi henüz yazılmadı. Bugün core'da üyelik kaydı yoktur, haberin tek kulüp geneli kitlesi kayıtlı herkestir ve ekranlarda bu kümeye hâlâ "üye" denir.
+Bu bir karardır; hiçbir maddesi henüz yazılmadı. Bugün core'da üyelik kaydı yoktur, haberin tek kulüp geneli kitlesi kayıtlı herkestir ve ekranlarda bu kümeye hâlâ "üye" denir. Form duyurusunda izin bugün yalnız hesabı olmayan adreste aranır.
 
 ## Consequences
 
@@ -44,7 +44,7 @@ Bu bir karardır; hiçbir maddesi henüz yazılmadı. Bugün core'da üyelik kay
 - **SkyNotify.** Yeni kitleyi ve form duyurusunun yeni kuralını tanır. Yeni alanı göndermeyen bir core karşısında yalnız ekip üyesi izinden muaf olur; bilgi yokken kimse muaf sayılmaz.
 - **Panel ve Hesap Merkezi.** Üyelik sayfası, yıl ayarı, kişinin kendi durumu ve uyarı. Panelde bugünkü "üye" sayısının adı "kayıtlı kişi" olur, sayı değişmez; yılın üyeleri ayrı bir sayıdır.
 - **SkyApp.** Kişinin durumunu aynı uçtan okuyabilir.
-- **Ekler.** [Saklama süreleri](0062-retention-periods-and-periodic-destruction.md), [haber kitlesi](0067-news-and-announcements-are-mailed-through-skymail-and-core-picks-the-audience.md) ve [form duyurusu](0087-forms-keeps-its-own-mail-and-sends-it-to-skymail-core-stays-out.md) kararlarına bu kararın eki yazıldı.
+- **Ekler.** [Saklama kuralları ve önerilen süreler](0062-retention-periods-and-periodic-destruction.md), [haber kitlesi](0067-news-and-announcements-are-mailed-through-skymail-and-core-picks-the-audience.md) ve [form duyurusu](0087-forms-keeps-its-own-mail-and-sends-it-to-skymail-core-stays-out.md) kararlarına bu kararın eki yazıldı.
 - **CONTEXT.md.** Yeni: Registered person, Club membership, Year member, Season. Değişen: Member, Contact consent, Self-registration, SkyPass, Promote, Membership term, Season handover, News send, Form respondents audience, Active member.
 
 ## Endüstri uygulamasıyla karşılaştırma

@@ -258,6 +258,6 @@ Kaynaklar:
 [Kulüp üyeliği ücretli ve yıllık bir kayıt olur](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Haber postasında "üye" iki ayrı kitleye ayrılır:
 
 - **Kayıtlı herkes.** Bugünkü kulüp geneli kitlesi. Kapsadığı kişiler ve API değeri değişmez, yalnız ekrandaki adı değişir.
-- **Bu yılın üyeleri.** O yılın ücreti işlenmiş kişiler. core gönderim anında çözer; hesabını henüz açmamış üye girmez. Aynı kategoriler, aynı tercih ve aynı çıkış bağlantısı geçerlidir.
+- **Bu yılın üyeleri.** O yılın ücreti işlenmiş kişiler. core gönderim anında çözer. Aynı kategoriler, aynı tercih ve aynı çıkış bağlantısı geçerlidir.
 
-Bu kitle okunamazsa gönderim bekler, başka bir kitleye dönmez. Henüz yazılmadı.
+Bu kitle okunamazsa gönderim bekler, başka bir kitleye dönmez. Hesabını henüz açmamış üyenin bu kitleye girmemesi önerilen kuraldır, kesinleşmedi. Kitle henüz yazılmadı.

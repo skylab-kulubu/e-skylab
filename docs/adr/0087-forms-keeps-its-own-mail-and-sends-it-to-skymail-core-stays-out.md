@@ -8,7 +8,7 @@ _Güncelleme (2026-11-24): Karar 3'teki "Gönderen alıcı listesini görmez, ya
 
 _Güncelleme (2026-11-24): Karar 5'in "iki yazılı istisna"sı ilkeye dönüştü (ADR-0071'in 2026-11-24 eki): SkyMail ortak teslim hizmetidir, her ürün kendi işlem postasını doğrudan SkyMail'e gönderir, core yalnız kendi kaydına dayanan kararda (tercih, rıza, kitle, ekip) girer. Forms → SkyMail `/single` bu ilkenin örneğidir; yalnız `form_mail_sources` ucu ADR-0075 karar 4'e istisna olarak kalır._
 
-_Güncelleme (2026-12-24): Karar 3'teki "Member olmayan" ölçütü netleşti: form duyurusunu ekipte olan ve bu yılın üyesi ayrı izin aranmadan alır, geri kalan herkes yalnız Davet onayıyla (aşağıdaki 2026-12-24 eki)._
+_Güncelleme (2026-12-24): Karar 3'teki "Member olmayan" ölçütü netleşti: form duyurusunu ekipte olan ve bu yılın üyesi ayrı izin aranmadan alır, geri kalan herkes yalnız Davet onayıyla (aşağıdaki 2026-12-24 eki; henüz tamamlanmadı)._
 
 ADR-0075 karar 5, 6 ve 8, Forms'un kendiliğinden giden postalarını ve form yanıtlayanlarına toplu gönderimi core'a taşıyordu: Forms olay yayımlayacak, core posta kararını verip kendi kuyruğundan SkyMail'e gönderecek, 36 saatlik hatırlatmayı core zamanlayacak, toplu gönderimin kitlesini core'un `form_respondents` türü çözecekti. Bunların hiçbiri production'a çıkmadı.
 
@@ -91,4 +91,4 @@ Karar 3 "Member olmayan yanıtlayan" diyordu. Member, SKY LAB hesabı olan herke
 
 - Her ölçüte gönderim anında bakılır. Bilgi yoksa kimse izinden muaf sayılmaz.
 - `islem` amaçlı gönderimin ve tanıtım izninin kuralı değişmez.
-- Henüz tamamlanmadı: üyelik kaydı yazılana kadar yalnız ilk satırdakiler izinden muaf olur. SkyNotify'ın kapısı da bugün izni yalnız hesabı olmayan adreste arar.
+- Bugün tablo uygulanmıyor: SkyNotify'ın kapısı izni yalnız hesabı olmayan adreste arar, hesabı olan herkes, duyuruyu kapatmadıysa izin aranmadan alır. Kapı önce ekip ölçütüne geçer; o aşamada yalnız ilk satırdakiler muaftır. İkinci satır, üyelik kaydı yazılınca eklenir.
