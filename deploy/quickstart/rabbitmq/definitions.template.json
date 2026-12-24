@@ -497,6 +497,22 @@
       "vhost": "skylab",
       "destination": "core.keycloak",
       "destination_type": "queue",
+      "routing_key": "KK.EVENT.CLIENT.e-skylab.SUCCESS.*.FEDERATED_IDENTITY_LINK",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
+      "routing_key": "KK.EVENT.CLIENT.e-skylab.SUCCESS.*.REMOVE_FEDERATED_IDENTITY",
+      "arguments": {}
+    },
+    {
+      "source": "keycloak.events",
+      "vhost": "skylab",
+      "destination": "core.keycloak",
+      "destination_type": "queue",
       "routing_key": "KK.EVENT.ADMIN.e-skylab.SUCCESS.USER.*",
       "arguments": {}
     },
