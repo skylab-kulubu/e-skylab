@@ -309,3 +309,36 @@ Tabloya satırlar eklenir. Bildirim cihaz kaydının süresi (270 gün) değişm
 | core: sorun bildirimi (açıklama, cihaz ve uygulama bilgisi, yanıt) ve ekran görüntüleri | oluşturulduktan 1 yıl sonra silinir, kapanmamış olsa da; hesap silinince hemen |
 | core: bir bildirime eklenmemiş ekran görüntüsü | yüklendikten 24 saat sonra silinir |
 | SkyNotify: push teslim satırı (metni dahil; henüz yazılmadı) | sonuçtan 7 gün sonra silinir; hesap silinince hemen |
+
+## Ek (2026-12-24): yarışmanın yeni kayıtları
+
+Yarışmaya gönderim, jüri, CTF ve tahmin dosyası eklenecek. Bu veriler henüz toplanmıyor; süreleri şimdiden bellidir. Tabloya satırlar eklenir:
+
+| Veri | Süre |
+|---|---|
+| core: flag ve cevap denemeleri | etkinlik + 90 gün; sonra yalnız sayı kalır |
+| core: gönderim dosyası | etkinlik + 1 yıl; ödül alanınki Club archive'a girer (süresiz; istek üzerine kaldırılır) |
+| core: jüri yorumu | etkinlik + 1 yıl |
+| core: jüri puanı | sonuç durdukça |
+| core: tahmin dosyası | etkinlik + 90 gün; dosyadan hesaplanan puan kalır |
+
+- Her satırın silme işi, o veriyi toplayan özellikle birlikte gelir.
+
+## Ek (2026-12-24, ikinci): News kayıtlarının süreleri netleşir
+
+2026-12-02 ekindeki "hiç yayımlanmamış sürümler" ve "News denetim kaydı ve yayın senkronu kayıtları" satırlarının yerine aşağıdakiler geçer; ötekiler yeni satırlardır:
+
+| Veri | Süre |
+|---|---|
+| core: News'in karara gönderilip hiç yayımlanmamış sürümleri (geri gönderilen, reddedilen, geri çekilen, düşen) | son değişiklikten 1 yıl sonra silinir |
+| core: sürümü kalmayan, hiç yayımlanmamış News kaydı | son değişiklikten 30 gün sonra silinir |
+| core: News denetim kaydı (yayın senkronunun olayları dahil) | 3 yıl, sonra silinir; hesap silinince kişinin kimliği ve yazdığı not boşalır, satır kalır |
+| core: News'in yayın işi (biten ya da yerine yenisi geçen) | 30 gün sonra silinir; izi denetim kaydındadır |
+| core: yayın tutarlılık denetiminin sonucu (kişi yok) | 90 gün sonra silinir |
+| core: News e-postasının isteği (hangi News, hangi kitle, sayılar, isteyen ve onaylayan; alıcı yok) | bittikten 3 yıl sonra silinir; hesap silinince kişinin kimliği boşalır |
+| core: News iş akışının bildirimi (kime, hangi News) | bittikten 30 gün sonra silinir; hesap silinince hemen |
+| core: ekip sitesindeki sabitleme | bitişinden 30 gün sonra silinir; hesap silinince sabitleyenin kimliği boşalır |
+
+- Çöpe atılmamış taslağın süresi yoktur. Hesap silinince kişinin hiç gönderilmemiş, başkasının yazmadığı taslakları da silinir; başkasının da yazdığı ya da bunun bilinmediği taslak kişisiz kalır.
+- Bir ekibin sitesi için verilen yanıt ve görsel kaldırma kaydı, bağlı olduğu sürümle ya da News ile silinir.
+- Çöp, yayımlanmamış sürüm, sürümsüz News, denetim kaydı ve sabitleme satırlarını core'un periyodik imha işi uygular; bu kurallar önce kuru koşuda başlar.
