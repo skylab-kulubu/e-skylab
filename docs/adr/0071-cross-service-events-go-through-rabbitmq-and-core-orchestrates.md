@@ -466,3 +466,21 @@ Karar (Yusuf, 2026-12-07; sektör uyum denetimi M8 ve M9; RabbitMQ sektörle tam
 - OWASP, Multifactor Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
 - NIST SP 800-63B-4, Account Notifications: https://pages.nist.gov/800-63-4/sp800-63b.html
 - Keycloak, `EventType` (eskimiş ve yeni türler): https://github.com/keycloak/keycloak/blob/26.8.3/server-spi-private/src/main/java/org/keycloak/events/EventType.java
+
+## Ek (2026-12-25): Keycloak giriş hesabı bağlama ve kaldırmayı yayımlar
+
+Önceki kararlar ve ekler aynen geçerlidir; bu ek "giriş bilgisi değişiklikleri" ekinin kalıbını iki olaya daha uygular.
+
+1. **Kataloğa iki kullanıcı olayı girer: `FEDERATED_IDENTITY_LINK` ve `REMOVE_FEDERATED_IDENTITY`** (sağlayıcı 3.8.0). İlki var olan hesaba kimlik sağlayıcının (YTÜ Microsoft) bir giriş hesabı bağlanınca, ikincisi kişi bağı kaldırınca çıkar.
+2. **Gövde yalnız kimliklerdir.** Sağlayıcının adı ve bağlanan hesabın kullanıcı adı (okul adresi) olayda yoktur.
+3. **Yeni hesap ayrı olaydır.** Hesabı açan ilk giriş yalnız `REGISTER` üretir, bağlı hesapla yeniden giriş bu olayları üretmez. Kayıttan hemen sonraki bağlamayı ayıklamak core'dadır.
+4. **Haberi core verir**, hesap güvenliği bildirimlerinin ayarıyla. Aynı olay iki kez gelirse kimliğiyle elenir. Kaçanı yakalayan bir tur yoktur.
+5. **Şema sürümü `:1` kalır.** Önce şablonun yeni başlıkları ve core, sonra `core.keycloak`'a iki bağ, en son sağlayıcı yayına çıkar.
+
+**Endüstri uygulamasıyla karşılaştırma (bu ek).**
+- **Uyanlar:** NIST SP 800-63C-4, var olan hesaba yeni bir federe kimlik eklenince ve hesap kapanmadan kaldırılınca kişiye haber verilmesini şart koşar. Olay veri değil, kimlik taşır.
+- **Sapmalar:** yeni sapma yok; önceki ekin sapması bu olaylar için de geçerlidir.
+
+**Kaynaklar:**
+- NIST SP 800-63C-4, RP Subscriber Accounts (federe kimlik eklenmesi ve kaldırılması bildirimi): https://pages.nist.gov/800-63-4/sp800-63c.html
+- Keycloak, `EventType`: https://github.com/keycloak/keycloak/blob/26.8.3/server-spi-private/src/main/java/org/keycloak/events/EventType.java
