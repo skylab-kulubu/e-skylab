@@ -661,8 +661,16 @@ A contest inside one Event, with its own rules, Stages and result (ADR-0068). Th
 _Avoid_: Competitor (the old one-row-per-person model with an `isWinner` flag); treating the Event's `ranked` field as a Competition; running untrusted code in core or on the platform server
 
 **Stage** (Aşama):
-A time-boxed part of a Competition with exactly one Scoring strategy and its settings. Invisible in a single-stage Competition.
-_Avoid_: treating a Stage as an EventDay or an Oturum
+A time-boxed part of a Competition with exactly one Scoring strategy and its settings. Invisible in a single-stage Competition. Several Stages follow each other without overlapping; everybody is in the first one, only who advanced is in a later one. Outside the organizers' screens the table is that of the last Stage somebody advanced to.
+_Avoid_: treating a Stage as an EventDay or an Oturum; publishing a Stage's ranking as a result
+
+**Advancement** (Geçiş):
+A ledger row that says which Entrants went from a Stage to the next: by the first N places (whoever shares the last one included), by a score threshold or picked by an organizer, with a reason. It does not follow later corrections of the scores; it is taken back with a reason and made again. A Stage has one live Advancement at most.
+_Avoid_: recomputing who advanced from the current ranking; editing an Advancement; showing who did not advance in the next Stage
+
+**Composite result** (Birleşik sonuç):
+How the result of a Competition with several Stages is made of them: the last Stage's score (the default), a weighted sum of the Stages' scores, or points for the place in each Stage. It is the Competition's result, never a Stage's, and ranks who is in the last Stage. Scores of different Scoring strategies are normalized before they are added.
+_Avoid_: adding up raw points of different kinds; a separate Result publication for each Stage
 
 **Entrant** (Yarışmacı):
 One row in the standings: a person or a team. Its members are Tickets of the Event, REGISTERED or GUEST; signing up goes through the Event's own apply paths. A person is in at most one Entrant per Competition.
