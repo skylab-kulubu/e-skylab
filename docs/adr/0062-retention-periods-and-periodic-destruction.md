@@ -343,7 +343,7 @@ Yarışmaya gönderim, jüri, CTF ve tahmin dosyası eklenecek. Bu veriler henü
 - Bir ekibin sitesi için verilen yanıt ve görsel kaldırma kaydı, bağlı olduğu sürümle ya da News ile silinir.
 - Çöp, yayımlanmamış sürüm, sürümsüz News, denetim kaydı ve sabitleme satırlarını core'un periyodik imha işi uygular; bu kurallar önce kuru koşuda başlar.
 
-## Ek (2026-12-25): yarışmanın bugünkü kayıtları, tarihsiz Event ve tıklama alanları
+## Ek (2026-12-25): yarışmanın bugünkü kayıtları, tarihsiz Event, tıklama alanları ve eksik satırlar
 
 Tabloya iki satır eklenir:
 
@@ -355,4 +355,32 @@ Tabloya iki satır eklenir:
 - "Club archive" ve "Yarışma sonuçları ve konuşmacılar" satırları core'da yayımlanan sonuçtaki ad için ikinci satırla daralır.
 - **Tarihsiz Event.** "Çapası olmayan satıra dokunulmaz" kuralı konuğun adı ve e-postası için geçerli değildir: tarihi olmayan Event'te 2 yıl, biletin alındığı günden sayılır. Konuğun telefonu, kapı görevlisi, ortak düzenleyen kişi ve yarışma görevlisi satırlarında kural sürer.
 - **Kısa bağlantı tıklaması.** 1 yılda serbest UTM alanları da (`utm_campaign`, `utm_term`, `utm_content`) boşalır. `utm_source` ve `utm_medium` yalnız bilinen bir kanalı gösteriyorsa kalır, yoksa `other` olur.
-- Core'un periyodik imha işi uygular.
+
+Core'da kuralı olup tabloda satırı olmayan kayıtlar:
+
+| Veri | Süre |
+|---|---|
+| core: hesaba bağlanmış konuk biletindeki üniversite, bölüm ve sınıf | Event'in bitişinden (tarihsiz Event'te biletin alındığı günden) 2 yıl sonra boşalır; hesap silinince hemen |
+| core: kapı görevlisi | Event'in bitişinden 90 gün sonra silinir; hesap silinince hemen |
+| core: kapıda geri alınan giriş kaydı | geri alındıktan 3 yıl sonra silinir; hesap silinince görevlinin kimliği boşalır |
+| core: geri bildirim daveti | gönderildikten 90 gün sonra silinir, sayılar kalır; hesap silinince hemen |
+| core: geri bildirim postasının kaydı | işi bittikten (bitmediyse oluşturulduktan) 90 gün sonra silinir |
+| core: hiç onaylanmamış iletişim onayı (`contact_consents`) | son onay postasından (posta yoksa kayıttan) 30 gün sonra silinir |
+| core: ekip daveti | sonuçlanınca adres boşalır; 90 gün sonra kayıt silinir |
+| core: bir adrese günde kaç ekip daveti gittiğinin sayısı (adresin özeti) | 30 gün sonra silinir; hesap silinince hemen |
+| core: ekibe katılma isteği | sonuçlanınca gerekçe boşalır; 1 yıl sonra kayıt silinir; hesap silinince hemen |
+| core: erişim incelemesinin satırı (incelenen kişi, yanıt, yanıtlayan) | inceleme kapandıktan 30 gün sonra silinir, sayılar kalır; hesap silinince kişinin satırı hemen |
+| core: toplantıdan görev açma isteğinin özeti (`team_action_item_requests`) | 30 gün sonra silinir, görev kalır; hesap silinince hemen |
+| core: ekip durumu (durum, not, yazan) | yazıldıktan 3 yıl sonra silinir; hesap silinince yazanın kimliği boşalır |
+| core: ekip duyurusu | arşivlendikten 1 yıl sonra silinir, arşivlenmeyen kalır; hesap silinince yazanın kimliği boşalır |
+| core: ekip kaynağının dosyası | eklendiği Season'ın bitişinden (Season'ı yoksa eklendiği günden) 1 yıl sonra kaldırılır; kaynağın kaydı kalır |
+
+Bu kuralları core'un periyodik imha işi uygular. Aynı iş altı sayaç da tutar. Sayaçlar hiçbir şey silmez; başka bir temizliğin geride bıraktığı satırları, süresinden bir gün sonra sayar:
+
+| Sayaç | Neyi sayar |
+|---|---|
+| `url_hits_age` | 90 günü geçen tıklama satırı; imha işi `apply` kipindeyken sayılmaz, satır kalır |
+| `read_links_age`, `read_link_opens_age` | özel dosyanın 1 yılı (`apply` kipinde 3 yılı) geçen okuma bağlantısı ve açılış kaydı |
+| `mail_snapshots_age` | süresi (7 gün) dolmuş etkinlik postası alıcı listesi |
+| `media_archived_objects` | arşivlenmiş, kurtarma süresi (varsayılan 30 gün) dolmuş, dosyası hâlâ duran Media |
+| `media_expired_objects` | süresi dolmuş, dosyası hâlâ duran Media |
