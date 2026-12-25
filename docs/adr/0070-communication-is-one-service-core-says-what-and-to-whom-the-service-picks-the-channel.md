@@ -102,7 +102,7 @@ Karar 3'teki "Keycloak, Forms ve core'un mevcut çağrıları değişmez" cümle
 
 ## Ek (2026-12-22): push yalnız kişinin izniyle gider, metni kutu metnidir; Apple anahtarını hesabın sahibi yükler
 
-Push gönderimi henüz yazılmadı. Cihaz kaydı, core'daki push tercihi ve core'un izinli kanalları bildirmesi hazırdır; tercihin Hesap Merkezi'ndeki anahtarı henüz yoktur.
+_Uygulama durumu (2026-12-26):_ gönderimin kodu skynotify-backend'in `main` dalındadır ve varsayılan olarak kapalıdır. `SKYNOTIFY_PUSH` üç değer alır: `off` (varsayılan), `validate` (Firebase iletiyi yalnız denetler, telefona gitmez) ve `on`. Cihaz kaydı, core'daki push tercihi ve core'un izinli kanalları bildirmesi hazırdır; tercihin Hesap Merkezi'ndeki anahtarı henüz yoktur. Ayarlar ve açma koşulları: [push kanalı](https://github.com/skylab-kulubu/skynotify-backend/blob/main/docs/push.md).
 
 1. **Karar 2 push'ta daralır: zorunlu tür de tercihe bakar.** Push yalnız core kişinin izinli kanallarında (`allowed_channels`) `push` gönderdiyse gider. Alan gelmezse push gitmez. Telefonu rahatsız eden kanalda son söz kişinindir; zorunlu türün e-postası ve kutusu bugünkü gibi her durumda gider.
 2. **Push metni kutu metnidir.** Karar 4'teki ayrı push varyantı yazılmaz. Push gönderen tür kutuya da yazar; başlık ve kısaltılmış özet kişinin kendi kutu öğesinden alınır. Asıl kaynak kutudur, push en iyi çabayla gider.
