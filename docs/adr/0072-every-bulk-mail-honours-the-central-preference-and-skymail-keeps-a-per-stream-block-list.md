@@ -328,6 +328,8 @@ Karar 2'nin "Takip kararı ayrı bir ADR ile yazılacak" cümlesindeki ADR, ADR-
 
 _Güncelleme (2026-11-24): ADR-0087 ile Forms postasına ilişkin kısımlar geri çekildi._
 
+_Güncelleme (2026-12-26): Aşağıdaki "Member olmayan yanıtlayan" ölçütünün yerine geçen kural [Forms postası kararının 2026-12-26 ekindedir](0087-forms-keeps-its-own-mail-and-sends-it-to-skymail-core-stays-out.md)._
+
 Karar 8'in iki yolu ADR-0075 ile değişir; akış sınıfları değişmez.
 
 - **Kendiliğinden giden postalar.** "Forms bunları kendi servis hesabıyla `/v1/mail_tasks/single`'dan gönderir" cümlesinin yerine şu geçer: bu postaları Forms'un olaylarıyla core gönderir. Yine `islem` akışından, başlıksız ve tercihe bakmadan giderler.

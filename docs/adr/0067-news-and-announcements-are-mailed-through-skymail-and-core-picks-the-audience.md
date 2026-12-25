@@ -10,6 +10,8 @@ _Güncelleme (2026-12-02): karar 1'deki yazma yerleri ve "yetkiye inscribed kara
 
 _Güncelleme (2026-12-22): doğrudan gönderme YK ve ADMIN'indir, DK gönderemez; SkyNotify gönderiminin zamanlanması ayrı bir karara bağlandı (aşağıdaki 2026-12-22 eki)._
 
+_Güncelleme (2026-12-26): kulüp genelinin yanında ikinci bir kitle vardır: bu yılın üyeleri. Hesabını açmamış üye iki kitlede de haber e-postası alır (aşağıdaki 2026-12-26 eki)._
+
 ADR-0011'de kulüp duyuruları CMS'in News koleksiyonu oldu ve sitelerde gösterimi "sonra" bırakıldı. ADR-0056'da News stock inscribed'a taşındı; SkyApp de News'i kendi token'ıyla yazmaya başladı. Bugünkü durumun sorunları:
 
 - **Yazma yüzeyleri uyuşmuyor.** Yönetim paneli News'i düz metinle yazıyor. inscribed'ın gövdesi ise zengin metin: editörün ürettiği bir HTML metni. SkyApp gövdeyi düz metne çevirerek gösteriyor ve düzenleyip kaydettiğinde HTML'i düz metne çeviriyor.
@@ -248,5 +250,23 @@ Kaynaklar:
 ## Ek (2026-12-22): haberi doğrudan YK ve ADMIN gönderir; gönderim zamanlanabilir
 
 - **Karar 5 daralır.** Doğrudan gönderme `skynotify:mails:write` ve `skynotify:mails:send` rollerini birlikte ister; bu roller YK ve ADMIN'dedir. DK gönderemez: [DK her şeyi okur, hiçbir şey yazmaz](0077-dk-reads-everything-and-writes-nothing.md). Ayrı bir duyuru gönderme rolü yoktur.
-- **Zamanlama.** "Açık" bölümündeki "SkyMail gönderimi ayrıca zamanlanabilir" önerisi kabul edilir: kitle saatinde çözülür, içerik kurulduğu hâliyle gider ([toplu gönderimin zamanlanması ve hataları](0111-bulk-sends-can-be-scheduled-only-transient-failures-are-retried-and-an-uncertain-bulk-mail-is-never-resent-by-itself.md)). Henüz yazılmadı. Haberin yayın saati core'da kalır.
+- **Zamanlama.** "Açık" bölümündeki "SkyMail gönderimi ayrıca zamanlanabilir" önerisi kabul edilir: kitle saatinde çözülür, içerik kurulduğu hâliyle gider ([toplu gönderimin zamanlanması ve hataları](0111-bulk-sends-can-be-scheduled-only-transient-failures-are-retried-and-an-uncertain-bulk-mail-is-never-resent-by-itself.md)). SkyNotify'da yazıldı; haberde `SKYNOTIFY_NEWS_APPROVAL_SCHEDULE=on` ister, varsayılan kapalıdır. Haberin yayın saati core'da kalır.
 - **Haber postasının onayı değişmez.** E-posta isteği core'daki haber onayının parçasıdır ve Mail onayına sunulmaz (yukarıdaki 2026-12-02 eki).
+
+## Ek (2026-12-26): bu yılın üyeleri ayrı bir kitledir
+
+[Kulüp üyeliği ücretli ve yıllık bir kayıttır](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Haber postasında "üye" iki ayrı kitleye ayrılır:
+
+- **Kayıtlı herkes (`members`).** Hesabı `UYELER` ağacında olan herkes, ücret ödesin ödemesin; bir de içinde bulunulan yılın hesabını açmamış üyeleri.
+- **Bu yılın üyeleri (`year_members`).** O yılın ücreti işlenmiş kişiler, hesabını açmamış olanlar dahil.
+
+İki kitleyi de core gönderim anında çözer. Kategoriler ikisinde aynıdır (`club:duyuru`, `club:haber`); birini kapatan kişi o türü iki kitleden de almaz.
+
+**Hesabını açmamış üye**
+
+- Haberi üyelik kaydındaki adreste e-postayla alır; gelen kutusu bildirimi almaz.
+- Postasındaki kapatma bağlantısı SkyNotify'ın adres bağlantısıdır; bağlantı verilemezse ona gönderilmez. Kapatan yeni haber almaz, hesap açması bunu değiştirmez. Kapatmayı postadaki bağlantının sayfası da geri alır. Hesabını açtıktan sonra Hesap Merkezi'nde o türü kendisi açarsa da yeniden alır.
+- Adres bir hesabın doğrulanmış adresiyse postayı o hesap, kendi tercihiyle alır. Hesapta doğrulanmamışsa ya da iki hesabınsa kimse almaz. Aynı haber bir kişiye bir kez gider, hesabını sonradan açsa da.
+- Kaydı iptal edilen ya da yılı biten kişiye, ayrıca Davet onayı yoksa gitmez.
+
+**Yıl.** Yılın üyelerine giden gönderim hangi yıl için kurulduysa ona bağlıdır: gönderim anında o yıl geçerli değilse kimseye gitmez. Kitle okunamazsa da kimseye gitmez. İki durumda da başka bir kitleye ya da yıla dönülmez.

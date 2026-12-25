@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-11-24): Servis olaylarının saklama satırları ve Forms yanıtı ile Answer file arasındaki çelişki notu aşağıdaki ekte._
 
+_Güncelleme (2026-12-26): Yıllık üyelik kaydının saklama kuralları aşağıdaki 2026-12-26 ekinde._
+
 Gizlilik denetimi (2026-10-03) süresiz kalan kişisel veri buldu: konuk biletleri (telefon dahil), SkyMail alıcı satırları ve gövdeleri, sistem postalarındaki sıfırlama bağlantıları, form yanıtları, Place ve Guessr'daki IP'ler. Core `PERIODIC_DESTRUCTION_INTERVAL` (90 gün) değerini açılışta okuyor, ama onu kullanan bir iş yok. Saklama, verinin işlendiği amaç için gereken süreyle sınırlı olmalı; süresi dolan veri periyodik imhada yok edilir.
 
 Karar (Yusuf, 2026-10-03): her veri kategorisi **amacıyla savunulabilecek en uzun süre** tutulur. "Süresiz" ancak iki durumda yazılır: amaç sürüyorsa (hesap açık, rıza geri alınmamış, sertifika doğrulanıyor, sonuç yayında) ya da veri anonimse. Bu kapsama yeni amaçlar eklenir: gelecek etkinliklere davet, topluluk ve mezun ilişkileri, etkinlik geçmişi ve arşivi, sertifika doğrulama.
@@ -384,3 +386,18 @@ Bu kuralları core'un periyodik imha işi uygular. Aynı iş altı sayaç da tut
 | `mail_snapshots_age` | süresi (7 gün) dolmuş etkinlik postası alıcı listesi |
 | `media_archived_objects` | arşivlenmiş, kurtarma süresi (varsayılan 30 gün) dolmuş, dosyası hâlâ duran Media |
 | `media_expired_objects` | süresi dolmuş, dosyası hâlâ duran Media |
+
+
+## Ek (2026-12-26): yıllık üyelik kaydı
+
+[Kulüp üyeliği core'da ücretli ve yıllık bir kayıttır](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Tabloya şu satırlar eklenir:
+
+| Veri | Süre |
+|---|---|
+| core: hesabı olan kişinin üyelik kaydı | hesapla birlikte; hesap silinince kişi boşalır, yıl, tutar, ödeme günü ve yolu kalır |
+| core: hesaba bağlanmamış, iptal edilmemiş üyelik kaydındaki ad ve e-posta | süresi yoktur: ödemenin kime ait olduğunu gösterir ve kişi hesap açarsa kaydı ona bağlar. Kendiliğinden silinmez; kayıt hesaba bağlanınca ya da hesap silme kaydı bulunca boşalır |
+| core: kayıtta parayı alan, işleyen ya da iptal eden kişi | hesabı silinince Silinmiş kullanıcı olur |
+
+- Hesap silme, silinen hesabın doğrulanmış ya da doğrulanmamış bir adresiyle eşleşen bağlanmamış kayıtların adını ve e-postasını da boşaltır. İptal edilmiş kayıtlar buna dahildir.
+- Core'un periyodik imha işi hesaba bağlanmamış üyenin adını ve e-postasını boşaltmaz.
+- Hesabını açmamış yıl üyesi haberi Davet onayı aranmadan alır; her postada kapatma bağlantısı vardır.
