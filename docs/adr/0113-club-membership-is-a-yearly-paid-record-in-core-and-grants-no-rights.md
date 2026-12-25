@@ -48,7 +48,7 @@ status: accepted
 - **Panel ve Hesap Merkezi.** Üyelik sayfası, yıl ayarı, kişinin kendi durumu ve uyarı. Paneldeki eski "üye" sayısının adı "kayıtlı kişi"dir, sayı değişmedi; yılın üyeleri ayrı bir sayıdır.
 - **SkyApp.** Kişinin durumunu aynı uçtan okuyabilir.
 - **Ekler.** [Saklama kuralları](0062-retention-periods-and-periodic-destruction.md), [haber kitlesi](0067-news-and-announcements-are-mailed-through-skymail-and-core-picks-the-audience.md) ve [form duyurusu](0087-forms-keeps-its-own-mail-and-sends-it-to-skymail-core-stays-out.md) kararlarına bu kararın eki yazıldı.
-- **CONTEXT.md.** Yeni: Registered person, Club membership, Year member, Season. Değişen: Member, Contact consent, Self-registration, SkyPass, Promote, Membership term, Season handover, News send, Form respondents audience, Active member.
+- **CONTEXT.md.** Yeni: Registered person, Club membership, Year member, Season. Değişen: Member, Contact consent, Self-registration, SkyPass, Promote, Membership term, Season handover, News send, Scheduled send, Form respondents audience, Active member, Ticket.
 
 ## Endüstri uygulamasıyla karşılaştırma
 
@@ -62,7 +62,7 @@ Karşılaştırma, dernek ve kulüplerin kullandığı açık kaynak CiviCRM'in 
 
 **Sapmalar**
 
-1. **Bitişten sonra ek süre yok.** CiviCRM'de bitişten sonra bir "Grace" durumu vardır. Bizde üyelik yılın son günü biter; gerekirse yönetim yılın bitiş tarihini değiştirir.
+1. **Bitişten sonra ek süre yok.** CiviCRM'de bitişten sonra bir "Grace" durumu vardır. Bizde üyelik yılın son günü biter. Yönetim bitiş tarihini ancak yıl bitmeden değiştirebilir.
 2. **Yıl sonuna doğru ödeyen sonraki yılı almaz.** CiviCRM'de belli bir günden sonra gelen kişi bir sonraki dönemi de alabilir. Bizde her ödeme alındığı günün yılına yazılır.
 3. **Durum elle değiştirilemez.** CiviCRM yöneticinin durumu tarihten bağımsız sabitlemesine izin verir. Bizde yalnız kayıt eklenir ya da iptal edilir.
 

@@ -395,8 +395,9 @@ Bu kuralları core'un periyodik imha işi uygular. Aynı iş altı sayaç da tut
 | Veri | Süre |
 |---|---|
 | core: hesabı olan kişinin üyelik kaydı | hesapla birlikte; hesap silinince kişi boşalır, yıl, tutar, ödeme günü ve yolu kalır |
-| core: hesaba bağlanmamış üyelik kaydındaki ad ve e-posta | süresi yoktur, kendiliğinden silinmez; kayıt hesaba bağlanınca ya da hesap silme kaydı bulunca boşalır |
+| core: hesaba bağlanmamış, iptal edilmemiş üyelik kaydındaki ad ve e-posta | süresi yoktur: ödemenin kime ait olduğunu gösterir ve kişi hesap açarsa kaydı ona bağlar. Kendiliğinden silinmez; kayıt hesaba bağlanınca ya da hesap silme kaydı bulunca boşalır |
 | core: kayıtta parayı alan, işleyen ya da iptal eden kişi | hesabı silinince Silinmiş kullanıcı olur |
 
 - Hesap silme, silinen hesabın doğrulanmış ya da doğrulanmamış bir adresiyle eşleşen bağlanmamış kayıtların adını ve e-postasını da boşaltır. İptal edilmiş kayıtlar buna dahildir.
-- Core'un periyodik imha işi bağlanmamış kayıtları yalnız sayar, hiçbirini boşaltmaz (`CLUB_MEMBERSHIP_RETENTION` varsayılanında, `dry-run`'da kalır).
+- Core'un periyodik imha işi hesaba bağlanmamış üyenin adını ve e-postasını boşaltmaz.
+- Hesabını açmamış yıl üyesi haberi Davet onayı aranmadan alır; her postada kapatma bağlantısı vardır.

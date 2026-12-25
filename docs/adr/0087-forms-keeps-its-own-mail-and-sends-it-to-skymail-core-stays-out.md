@@ -80,7 +80,7 @@ ADR-0075'ten Forms postası dışında geçerli kalanlar: karar 1, 2, 4 ve 7. Ş
 
 ## Ek (2026-12-26): form duyurusunda kimden izin aranır
 
-Karar 3 "Member olmayan yanıtlayan" diyordu. Member, SKY LAB hesabı olan herkestir; burada kastedilen o değildir. `duyuru` amaçlı gönderimde kural şudur:
+Karar 3 "Member olmayan yanıtlayan" diyordu. Member, hesabı `UYELER` ağacında olan herkestir; burada kastedilen o değildir. `duyuru` amaçlı gönderimde kural şudur:
 
 | Yanıtlayan | Duyuru |
 |---|---|
