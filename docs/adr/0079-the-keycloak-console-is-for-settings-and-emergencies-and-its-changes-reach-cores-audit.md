@@ -37,7 +37,7 @@ Kaynaklar:
 - **Tespit gecikmelidir.** Konsoldaki bir değişiklik birkaç dakika sonra kayda ve postaya girer. Bu süre içinde core'un ekip yönetimi kararları güncel Keycloak üyeliğini okur, yani değişiklik hemen etkilidir.
 - **Acil hesap girişi postası** master'ın giriş olaylarından okunur; bu yüzden master realm'de giriş olayları açıktır.
 - **Haftalık ölçüm.** Konsol yazıcı sayısı, master `admin` taşıyan insan sayısı ve e-skylab'da yönetim rolü taşıyan insan ve grup sayısı düzenli ölçülür; kişiler adıyla değil sayıyla raporlanır.
-- **Uygulama durumu (2026-10-30).** Karar 6 uygulanmadı; o gelene kadar karar 7 geçerlidir.
+- **Uygulama durumu (2026-12-26).** Karar 6 core'da yazıldı ([ayrıntı](https://github.com/skylab-kulubu/core-backend/blob/main/docs/console-audit.md)).
 - **Keycloak'ın onarımı.** Keycloak'ın kendisi bozulursa onarımı sunucu yöneticisi yapar. Panel ve konsol üzerinden yapılabilen işleri konsol yazıcıları yürütür.
 - Sunucu, kullanıcı adları ve kimlik bilgisinin yeri kulübün iç runbook'undadır; bu public depoya yazılmaz.
 - **CONTEXT.md'de yeni terim:** Console change.

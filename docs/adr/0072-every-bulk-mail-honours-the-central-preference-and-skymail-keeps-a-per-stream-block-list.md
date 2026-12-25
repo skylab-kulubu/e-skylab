@@ -143,7 +143,7 @@ Nasıl:
   - Raporda atlanma nedenleri.
   - Bastırma listesinde neden ve akış; çıkış kaydı için uyarılı ve gerekçeli "geri al".
   - Künyede "Abonelikten çık".
-- **Keycloak.** `skymail` istemcisine yeni rol: `skymail:unsubscribes:reactivate`, bir gruba verilir. Henüz kodlanmamış `skymail:suppressions:manage` ile aynı reconcile değişikliğinde girer.
+- **Keycloak.** `skymail` istemcisine yeni rol: `skymail:unsubscribes:reactivate`, bir gruba verilir. `skymail:suppressions:manage` ile aynı reconcile değişikliğinde girer. İkisi de tanımlıdır; bugünkü adları `skynotify:unsubscribes:reactivate` ve `skynotify:suppressions:manage`'dir.
 - **Ops.**
   - Duyuru alt alanı (karar 10): DNS, M365'te kabul edilen alan adı, duyuru kutusunun adres değişikliği, Dokploy'da `SKYMAIL_FROM_DUYURU`, ısınma.
   - SkyMail çıkış anahtarı OpenBao'ya bir wizard ile girer; wizard yeni anahtar sürümü de ekler. Dokploy'da yalnız referans tutulur.

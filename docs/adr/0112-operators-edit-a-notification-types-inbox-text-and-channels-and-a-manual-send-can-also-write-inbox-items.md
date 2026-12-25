@@ -21,9 +21,15 @@ status: accepted
 7. **Mail onayı kanalları da taşır.** Onaycı seçilen kanalları ve kutu metnini görür, kutu metnini düzenleyebilir; düzenleme kaydedilir.
 8. **Kutunun okunması raporlanmaz.** Rapor kanal başına yazılan ve atlanan sayıyı gösterir. Kimin okuduğu gösterilmez.
 
-## Uygulama durumu (2026-12-22)
+## Uygulama durumu (2026-12-26)
 
-Kararın tamamı henüz yazılmadı. Bugün türleri yalnız seed yazar, var olanın üzerine koşulsuz yazar ve panel yalnız gösterir ([skynotify-backend `docs/notifications.md`](https://github.com/skylab-kulubu/skynotify-backend/blob/main/docs/notifications.md)). Kutuya yalnız otomatik bildirimler yazar.
+Kararın kodu, karar 6'nın aşağıda söylenen bir parçası dışında, SkyNotify'ın iki deposunun `main` dalındadır.
+
+- **Tür düzenleme (1–5) ayar istemez.** Operatör kutu metnini ve kanalları panelden değiştirir, önizler ve eski bir sürüme döner. Seed onun değişikliğini ezmez: `409 notification_type.seed_conflict` alır, ezmek için `force=true` gerekir.
+- **Elle gönderimin kutuya yazması (6–8) ayar ister:** `MANUAL_INBOX_CHANNEL=on`. Varsayılanı `off`'tur; kapalıyken kutu isteyen gönderim `400 send.inbox_not_enabled` alır.
+- **Kutu kanalı alamayanlar:** posta listesine, tek tek yazılan adreslere ve form yanıtlayanlarına giden gönderim (servis bunlarda yalnız adresi tutar), core'da onaylanan haber ve ticari içerikli gönderim. Karar 6'nın saydığı hesaplı form yanıtlayanı bu yüzden henüz kutuya öğe almaz.
+
+Ayrıntılar skynotify-backend'de: [bildirim türleri](https://github.com/skylab-kulubu/skynotify-backend/blob/main/docs/notifications.md), [uygulama içi kutu](https://github.com/skylab-kulubu/skynotify-backend/blob/main/docs/inbox.md).
 
 ## Consequences
 

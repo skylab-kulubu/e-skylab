@@ -310,7 +310,7 @@ Tabloya satırlar eklenir. Bildirim cihaz kaydının süresi (270 gün) değişm
 | core: etkinlik mesajı (başlık, metin, kitle, durum, sayılar, yazan) ve teslim kaydı | yazıldıktan 1 yıl sonra silinir; yazanın hesabı silinince kimliği hemen kalkar, mesaj kalır |
 | core: sorun bildirimi (açıklama, cihaz ve uygulama bilgisi, yanıt) ve ekran görüntüleri | oluşturulduktan 1 yıl sonra silinir, kapanmamış olsa da; hesap silinince hemen |
 | core: bir bildirime eklenmemiş ekran görüntüsü | yüklendikten 24 saat sonra silinir |
-| SkyNotify: push teslim satırı (metni dahil; henüz yazılmadı) | sonuçtan 7 gün sonra silinir; hesap silinince hemen |
+| SkyNotify: push teslim satırı (metni dahil) | sonuçtan 7 gün sonra silinir; hesap silinince hemen |
 
 ## Ek (2026-12-24): yarışmanın yeni kayıtları
 
