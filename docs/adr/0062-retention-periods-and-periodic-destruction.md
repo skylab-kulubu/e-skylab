@@ -342,3 +342,17 @@ Yarışmaya gönderim, jüri, CTF ve tahmin dosyası eklenecek. Bu veriler henü
 - Çöpe atılmamış taslağın süresi yoktur. Hesap silinince kişinin hiç gönderilmemiş, başkasının yazmadığı taslakları da silinir; başkasının da yazdığı ya da bunun bilinmediği taslak kişisiz kalır.
 - Bir ekibin sitesi için verilen yanıt ve görsel kaldırma kaydı, bağlı olduğu sürümle ya da News ile silinir.
 - Çöp, yayımlanmamış sürüm, sürümsüz News, denetim kaydı ve sabitleme satırlarını core'un periyodik imha işi uygular; bu kurallar önce kuru koşuda başlar.
+
+## Ek (2026-12-25): yarışmanın bugünkü kayıtları, tarihsiz Event ve tıklama alanları
+
+Tabloya iki satır eklenir:
+
+| Veri | Süre |
+|---|---|
+| core: yarışma görevlisi (yarışma, kişinin kimliği, atayan ve geri alan, zamanlar) | Event'in bitişinden 90 gün sonra silinir, geri alınmış olsa da; yetki bitişten 30 gün sonra düşer; hesap silinince hemen |
+| core: yayımlanmış yarışma sonucundaki kişi adı (takım üyesininki dahil) | sonuç durdukça; konukta biletindeki kimlik boşalınca, üyede hesap silinince ad boşalır; sıra, puan ve takım adı kalır |
+
+- "Club archive" ve "Yarışma sonuçları ve konuşmacılar" satırları core'da yayımlanan sonuçtaki ad için ikinci satırla daralır.
+- **Tarihsiz Event.** "Çapası olmayan satıra dokunulmaz" kuralı konuğun adı ve e-postası için geçerli değildir: tarihi olmayan Event'te 2 yıl, biletin alındığı günden sayılır. Konuğun telefonu, kapı görevlisi, ortak düzenleyen kişi ve yarışma görevlisi satırlarında kural sürer.
+- **Kısa bağlantı tıklaması.** 1 yılda serbest UTM alanları da (`utm_campaign`, `utm_term`, `utm_content`) boşalır. `utm_source` ve `utm_medium` yalnız bilinen bir kanalı gösteriyorsa kalır, yoksa `other` olur.
+- Core'un periyodik imha işi uygular.
