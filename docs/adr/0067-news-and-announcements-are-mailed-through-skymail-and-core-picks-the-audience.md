@@ -10,7 +10,7 @@ _Güncelleme (2026-12-02): karar 1'deki yazma yerleri ve "yetkiye inscribed kara
 
 _Güncelleme (2026-12-22): doğrudan gönderme YK ve ADMIN'indir, DK gönderemez; SkyNotify gönderiminin zamanlanması ayrı bir karara bağlandı (aşağıdaki 2026-12-22 eki)._
 
-_Güncelleme (2026-12-24): kulüp genelinin yanına ikinci bir kitle gelir: bu yılın üyeleri (aşağıdaki 2026-12-24 eki; henüz yazılmadı)._
+_Güncelleme (2026-12-26): kulüp genelinin yanında ikinci bir kitle vardır: bu yılın üyeleri. Hesabını açmamış üye iki kitlede de haber e-postası alır (aşağıdaki 2026-12-26 eki)._
 
 ADR-0011'de kulüp duyuruları CMS'in News koleksiyonu oldu ve sitelerde gösterimi "sonra" bırakıldı. ADR-0056'da News stock inscribed'a taşındı; SkyApp de News'i kendi token'ıyla yazmaya başladı. Bugünkü durumun sorunları:
 
@@ -253,11 +253,20 @@ Kaynaklar:
 - **Zamanlama.** "Açık" bölümündeki "SkyMail gönderimi ayrıca zamanlanabilir" önerisi kabul edilir: kitle saatinde çözülür, içerik kurulduğu hâliyle gider ([toplu gönderimin zamanlanması ve hataları](0111-bulk-sends-can-be-scheduled-only-transient-failures-are-retried-and-an-uncertain-bulk-mail-is-never-resent-by-itself.md)). Henüz yazılmadı. Haberin yayın saati core'da kalır.
 - **Haber postasının onayı değişmez.** E-posta isteği core'daki haber onayının parçasıdır ve Mail onayına sunulmaz (yukarıdaki 2026-12-02 eki).
 
-## Ek (2026-12-24): bu yılın üyeleri ayrı bir kitledir
+## Ek (2026-12-26): bu yılın üyeleri ayrı bir kitledir
 
-[Kulüp üyeliği ücretli ve yıllık bir kayıt olur](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Haber postasında "üye" iki ayrı kitleye ayrılır:
+[Kulüp üyeliği ücretli ve yıllık bir kayıttır](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Haber postasında "üye" iki ayrı kitleye ayrılır:
 
-- **Kayıtlı herkes.** Bugünkü kulüp geneli kitlesi. Kapsadığı kişiler ve API değeri değişmez, yalnız ekrandaki adı değişir.
-- **Bu yılın üyeleri.** O yılın ücreti işlenmiş kişiler. core gönderim anında çözer. Aynı kategoriler, aynı tercih ve aynı çıkış bağlantısı geçerlidir.
+- **Kayıtlı herkes (`members`).** Hesabı olan herkes, ücret ödesin ödemesin; bir de içinde bulunulan yılın hesabını açmamış üyeleri.
+- **Bu yılın üyeleri (`year_members`).** O yılın ücreti işlenmiş kişiler, hesabını açmamış olanlar dahil.
 
-Bu kitle okunamazsa gönderim bekler, başka bir kitleye dönmez. Hesabını henüz açmamış üyenin bu kitleye girmemesi önerilen kuraldır, kesinleşmedi. Kitle henüz yazılmadı.
+İki kitleyi de core gönderim anında çözer. Kategoriler ikisinde aynıdır (`club:duyuru`, `club:haber`); birini kapatan kişi o türü iki kitleden de almaz.
+
+**Hesabını açmamış üye**
+
+- Haberi üyelik kaydındaki adreste e-postayla alır; gelen kutusu bildirimi almaz.
+- Postasındaki kapatma bağlantısı SkyNotify'ın adres bağlantısıdır; bağlantı verilemezse ona gönderilmez. Kapatan yeni haber almaz, hesap açması bunu değiştirmez. Hesabını açtıktan sonra Hesap Merkezi'nde o türü kendisi açarsa yeniden alır.
+- Adres bir hesabın doğrulanmış adresiyse postayı o hesap, kendi tercihiyle alır. Hesapta doğrulanmamışsa ya da iki hesabınsa kimse almaz. Aynı haber bir kişiye bir kez gider, hesabını sonradan açsa da.
+- Kaydı iptal edilen ya da yılı biten kişiye gitmez.
+
+**Yıl.** Yılın üyelerine giden gönderim hangi yıl için kurulduysa ona bağlıdır: gönderim anında o yıl geçerli değilse kimseye gitmez. Kitle okunamazsa da kimseye gitmez. İki durumda da başka bir kitleye ya da yıla dönülmez.
