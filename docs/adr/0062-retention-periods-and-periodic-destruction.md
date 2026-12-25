@@ -6,7 +6,7 @@ status: accepted
 
 _Güncelleme (2026-11-24): Servis olaylarının saklama satırları ve Forms yanıtı ile Answer file arasındaki çelişki notu aşağıdaki ekte._
 
-_Güncelleme (2026-12-24): Yıllık üyelik kaydının saklama kuralları ve önerilen süreleri aşağıdaki üçüncü 2026-12-24 ekinde._
+_Güncelleme (2026-12-26): Yıllık üyelik kaydının saklama kuralları aşağıdaki 2026-12-26 ekinde._
 
 Gizlilik denetimi (2026-10-03) süresiz kalan kişisel veri buldu: konuk biletleri (telefon dahil), SkyMail alıcı satırları ve gövdeleri, sistem postalarındaki sıfırlama bağlantıları, form yanıtları, Place ve Guessr'daki IP'ler. Core `PERIODIC_DESTRUCTION_INTERVAL` (90 gün) değerini açılışta okuyor, ama onu kullanan bir iş yok. Saklama, verinin işlendiği amaç için gereken süreyle sınırlı olmalı; süresi dolan veri periyodik imhada yok edilir.
 
@@ -345,16 +345,58 @@ Yarışmaya gönderim, jüri, CTF ve tahmin dosyası eklenecek. Bu veriler henü
 - Bir ekibin sitesi için verilen yanıt ve görsel kaldırma kaydı, bağlı olduğu sürümle ya da News ile silinir.
 - Çöp, yayımlanmamış sürüm, sürümsüz News, denetim kaydı ve sabitleme satırlarını core'un periyodik imha işi uygular; bu kurallar önce kuru koşuda başlar.
 
-## Ek (2026-12-24, üçüncü): yıllık üyelik kaydı
+## Ek (2026-12-25): yarışmanın bugünkü kayıtları, tarihsiz Event, tıklama alanları ve eksik satırlar
 
-[Kulüp üyeliği core'da ücretli ve yıllık bir kayıt olur](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Kayıt henüz tutulmuyor. Tabloya eklenecek satırlar aşağıdadır; 6 ay ve 90 gün önerilen sürelerdir, kesinleşmedi:
+Tabloya iki satır eklenir:
+
+| Veri | Süre |
+|---|---|
+| core: yarışma görevlisi (yarışma, kişinin kimliği, atayan ve geri alan, zamanlar) | Event'in bitişinden 90 gün sonra silinir, geri alınmış olsa da; yetki bitişten 30 gün sonra düşer; hesap silinince hemen |
+| core: yayımlanmış yarışma sonucundaki kişi adı (takım üyesininki dahil) | sonuç durdukça; konukta biletindeki kimlik boşalınca, üyede hesap silinince ad boşalır; sıra, puan ve takım adı kalır |
+
+- "Club archive" ve "Yarışma sonuçları ve konuşmacılar" satırları core'da yayımlanan sonuçtaki ad için ikinci satırla daralır.
+- **Tarihsiz Event.** "Çapası olmayan satıra dokunulmaz" kuralı konuğun adı ve e-postası için geçerli değildir: tarihi olmayan Event'te 2 yıl, biletin alındığı günden sayılır. Konuğun telefonu, kapı görevlisi, ortak düzenleyen kişi ve yarışma görevlisi satırlarında kural sürer.
+- **Kısa bağlantı tıklaması.** 1 yılda serbest UTM alanları da (`utm_campaign`, `utm_term`, `utm_content`) boşalır. `utm_source` ve `utm_medium` yalnız bilinen bir kanalı gösteriyorsa kalır, yoksa `other` olur.
+
+Core'da kuralı olup tabloda satırı olmayan kayıtlar:
+
+| Veri | Süre |
+|---|---|
+| core: hesaba bağlanmış konuk biletindeki üniversite, bölüm ve sınıf | Event'in bitişinden (tarihsiz Event'te biletin alındığı günden) 2 yıl sonra boşalır; hesap silinince hemen |
+| core: kapı görevlisi | Event'in bitişinden 90 gün sonra silinir; hesap silinince hemen |
+| core: kapıda geri alınan giriş kaydı | geri alındıktan 3 yıl sonra silinir; hesap silinince görevlinin kimliği boşalır |
+| core: geri bildirim daveti | gönderildikten 90 gün sonra silinir, sayılar kalır; hesap silinince hemen |
+| core: geri bildirim postasının kaydı | işi bittikten (bitmediyse oluşturulduktan) 90 gün sonra silinir |
+| core: hiç onaylanmamış iletişim onayı (`contact_consents`) | son onay postasından (posta yoksa kayıttan) 30 gün sonra silinir |
+| core: ekip daveti | sonuçlanınca adres boşalır; 90 gün sonra kayıt silinir |
+| core: bir adrese günde kaç ekip daveti gittiğinin sayısı (adresin özeti) | 30 gün sonra silinir; hesap silinince hemen |
+| core: ekibe katılma isteği | sonuçlanınca gerekçe boşalır; 1 yıl sonra kayıt silinir; hesap silinince hemen |
+| core: erişim incelemesinin satırı (incelenen kişi, yanıt, yanıtlayan) | inceleme kapandıktan 30 gün sonra silinir, sayılar kalır; hesap silinince kişinin satırı hemen |
+| core: toplantıdan görev açma isteğinin özeti (`team_action_item_requests`) | 30 gün sonra silinir, görev kalır; hesap silinince hemen |
+| core: ekip durumu (durum, not, yazan) | yazıldıktan 3 yıl sonra silinir; hesap silinince yazanın kimliği boşalır |
+| core: ekip duyurusu | arşivlendikten 1 yıl sonra silinir, arşivlenmeyen kalır; hesap silinince yazanın kimliği boşalır |
+| core: ekip kaynağının dosyası | eklendiği Season'ın bitişinden (Season'ı yoksa eklendiği günden) 1 yıl sonra kaldırılır; kaynağın kaydı kalır |
+
+Bu kuralları core'un periyodik imha işi uygular. Aynı iş altı sayaç da tutar. Sayaçlar hiçbir şey silmez; başka bir temizliğin geride bıraktığı satırları, süresinden bir gün sonra sayar:
+
+| Sayaç | Neyi sayar |
+|---|---|
+| `url_hits_age` | 90 günü geçen tıklama satırı; imha işi `apply` kipindeyken sayılmaz, satır kalır |
+| `read_links_age`, `read_link_opens_age` | özel dosyanın 1 yılı (`apply` kipinde 3 yılı) geçen okuma bağlantısı ve açılış kaydı |
+| `mail_snapshots_age` | süresi (7 gün) dolmuş etkinlik postası alıcı listesi |
+| `media_archived_objects` | arşivlenmiş, kurtarma süresi (varsayılan 30 gün) dolmuş, dosyası hâlâ duran Media |
+| `media_expired_objects` | süresi dolmuş, dosyası hâlâ duran Media |
+
+
+## Ek (2026-12-26): yıllık üyelik kaydı
+
+[Kulüp üyeliği core'da ücretli ve yıllık bir kayıttır](0113-club-membership-is-a-yearly-paid-record-in-core-and-grants-no-rights.md). Tabloya şu satırlar eklenir:
 
 | Veri | Süre |
 |---|---|
 | core: hesabı olan kişinin üyelik kaydı | hesapla birlikte; hesap silinince kişi boşalır, yıl, tutar, ödeme günü ve yolu kalır |
-| core: hesabını hiç açmayan üyenin adı ve e-postası | kayıt hesaba bağlanınca hemen boşalır; bağlanmazsa üyelik yılının bitişinden 6 ay sonra (önerilen, kesinleşmedi) |
-| core: hesaba bağlanmamış, iptal edilmiş kaydın adı ve e-postası | iptalden 90 gün sonra boşalır (önerilen, kesinleşmedi) |
+| core: hesaba bağlanmamış üyelik kaydındaki ad ve e-posta | süresi yoktur, kendiliğinden silinmez; kayıt hesaba bağlanınca ya da hesap silme kaydı bulunca boşalır |
 | core: kayıtta parayı alan, işleyen ya da iptal eden kişi | hesabı silinince Silinmiş kullanıcı olur |
 
-- Hesap silme, silinen hesabın doğrulanmış ya da doğrulanmamış bir adresiyle eşleşen bağlanmamış kayıtların adını ve e-postasını da boşaltır.
-- Silme işi, kaydın kendisiyle birlikte gelir.
+- Hesap silme, silinen hesabın doğrulanmış ya da doğrulanmamış bir adresiyle eşleşen bağlanmamış kayıtların adını ve e-postasını da boşaltır. İptal edilmiş kayıtlar buna dahildir.
+- Core'un periyodik imha işi bağlanmamış kayıtları yalnız sayar, hiçbirini boşaltmaz (`CLUB_MEMBERSHIP_RETENTION` varsayılanında, `dry-run`'da kalır).
