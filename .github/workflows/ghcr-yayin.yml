@@ -127,7 +127,8 @@ permissions: {}
 jobs:
   hazirlik:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # production'da main'in koşusunu 30 dakika bekleyebilir.
+    timeout-minutes: 40
     permissions:
       contents: read
       actions: read
@@ -536,14 +537,19 @@ jobs:
           set -euo pipefail
           if [[ -z $GATE_IS_AKISI ]]; then echo "Denetim iş akışı verilmedi: çağıran bu işi kendi testlerinden sonra koşuyor."; exit 0; fi
           son=$((SECONDS + 50 * 60)); baslama=$((SECONDS + 10 * 60))
+          # kosu_ara SORGU: bu commit'in koşuları, "numara durum". PR koşusu sayılmaz: GitHub'ın birleştirme commit'ini dener.
+          kosu_ara() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$GATE_IS_AKISI/runs?$1" \
+              --jq ".workflow_runs[] | select(.head_sha == \"$GITHUB_SHA\") | select(.event == \"push\" or .event == \"workflow_dispatch\" or .event == \"schedule\") | \"\(.id) \(.status)\""
+          }
           while :; do
             durum=yok
-            # PR koşusu sayılmaz: GitHub'ın birleştirme commit'ini dener. Sonuç jq'da süzülür (status=success süzgeci koşuları kaçırabiliyor).
-            if kosular=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$GATE_IS_AKISI/runs?head_sha=$GITHUB_SHA&per_page=50" \
-              --jq '.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch" or .event == "schedule") | "\(.id) \(.status)"'); then
+            # head_sha süzgeci var olan bir koşuyu saatlerce göstermeyebiliyor: boşsa son 100 koşuya süzgeçsiz bakılır.
+            if kosular=$(kosu_ara "head_sha=$GITHUB_SHA&per_page=50") && { [[ -n $kosular ]] || kosular=$(kosu_ara "per_page=100"); }; then
               while read -r id hal; do
                 [[ $id =~ ^[0-9]+$ ]] || continue
-                if ! isler=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"'); then
+                # gate koşunun son işidir: iş listesi ancak koşu bitince okunur (istek sınırı).
+                if [[ $hal != completed ]] || ! isler=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"'); then
                   durum=suruyor
                   continue
                 fi
@@ -551,21 +557,26 @@ jobs:
                   echo "$GATE_IS_AKISI koşusu $id: $GATE_ISI yeşil ($GITHUB_SHA)." | tee -a "$GITHUB_STEP_SUMMARY"
                   exit 0
                 fi
-                if [[ $hal != completed ]]; then durum=suruyor; elif [[ $durum == yok ]]; then durum=dustu; fi
+                if [[ $durum == yok ]]; then durum=dustu; fi
               done <<<"$kosular"
             else
               durum=suruyor
             fi
             if [[ $durum == dustu ]]; then
-              echo "$GATE_IS_AKISI bitti ama $GATE_ISI yeşil değil ($GITHUB_SHA): imaj sınavı geçmiş sayılmaz, etiketi ilerlemez. Denetim yeşile dönünce bu koşunun düşen işlerini yeniden koştur." >&2
+              echo "$GATE_IS_AKISI bitti ama $GATE_ISI yeşil değil ($GITHUB_SHA): imaj sınavı geçmiş sayılmaz, etiketi ilerlemez. Aynı $GATE_IS_AKISI push koşusunu yeniden koştur; yeşile dönünce bu koşunun düşen işlerini yeniden koştur." >&2
               exit 1
             fi
             if [[ $durum == yok ]] && (( SECONDS >= baslama )); then
-              echo "$GATE_IS_AKISI bu commit'te ($GITHUB_SHA) 10 dakikada başlamadı. Elle başlat (gh workflow run $GATE_IS_AKISI --ref ${GITHUB_REF_NAME:-dal}), sonra bu koşunun düşen işlerini yeniden koştur." >&2
+              echo "$GATE_IS_AKISI bu commit'te ($GITHUB_SHA) 10 dakikada başlamadı." >&2
+              if [[ $GITHUB_REF == refs/heads/production ]]; then
+                echo "Elle başlat (gh workflow run $GATE_IS_AKISI --ref production); yeşil olunca bu koşunun düşen işlerini yeniden koştur." >&2
+              else
+                echo "main'e yeni bir push gerekir: elle başlatılan koşu sandbox'ı ilerletir, ama gate-kosusu ile production terfisi push koşusu ister." >&2
+              fi
               exit 1
             fi
             if (( SECONDS >= son )); then echo "$GATE_IS_AKISI 50 dakikada bitmedi ($GITHUB_SHA)." >&2; exit 1; fi
-            sleep 30
+            sleep 60
           done
 
   # Sınavı bekleyen etiketler: tree-<ağaç> ve hotfix'te production. sandbox kendi işinde ilerler.
@@ -589,11 +600,17 @@ jobs:
       - name: Sınavı geçen imajı etiketle
         id: etiketle
         env:
+          GH_TOKEN: ${{ github.token }}
           IMAJ: ${{ inputs.imaj }}
           OZET: ${{ needs.birlestir.outputs.digest }}
           ETIKETLER: ${{ needs.hazirlik.outputs.sinav_etiketleri }}
         run: |
           set -euo pipefail
+          # Eski bir hotfix'in işi sonradan yeniden koşturulursa production geri gitmesin.
+          if [[ $GITHUB_REF == refs/heads/production ]]; then
+            bas=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq .object.sha)
+            [[ $bas == "$GITHUB_SHA" ]] || { echo "production artık $bas commit'inde; $GITHUB_SHA imajı etiketlenmedi." >&2; exit 1; }
+          fi
           # basilan REF: az önce basılan etiketin ham dizini. GHCR etiketi birkaç saniye "not found" gösterebilir;
           # yalnız bu yanıt yeniden denenir, başka hata hemen durdurur.
           basilan() {

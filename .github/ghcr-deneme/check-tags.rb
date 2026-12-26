@@ -105,6 +105,13 @@ gate_stubs = <<~'BASH'
       jq -n --arg r "$result" '{jobs: [{name: "test (0)", conclusion: "success"}, {name: "gate", conclusion: $r}]}' | jq -r "$query"
       return
     fi
+    if [[ $path == *"checks.yml/runs?per_page=100" ]]; then
+      # Süzgeçsiz liste: başka commit'in yeşil koşusu hep var; BACKUP doluysa bu commit'inki de.
+      jq -n --arg h "$GITHUB_SHA" --arg b "$BACKUP" '{workflow_runs: ([{id: 8, event: "push", status: "completed", head_sha: ("b" * 40)}]
+        + if $b == "" then [] else [{id: 7, event: "push", status: "completed", head_sha: $h}] end)}' | jq -r "$query"
+      echo "$BACKUP" > "$RUNNER_TEMP/gate"
+      return
+    fi
     [[ $path == *"checks.yml/runs?head_sha=$GITHUB_SHA&"* ]] || { echo "beklenmeyen yol: $path" >&2; exit 9; }
     echo x >> "$RUNNER_TEMP/polls"
     n=$(wc -l < "$RUNNER_TEMP/polls")
@@ -113,36 +120,63 @@ gate_stubs = <<~'BASH'
     if [[ $event == hata ]]; then echo "HTTP 502" >&2; return 1; fi
     echo "${result:-}" > "$RUNNER_TEMP/gate"
     if [[ $event == yok ]]; then echo '{"workflow_runs":[]}' | jq -r "$query"; return; fi
-    jq -n --arg e "$event" --arg s "$status" '{workflow_runs: [{id: 7, event: $e, status: $s}]}' | jq -r "$query"
+    jq -n --arg e "$event" --arg s "$status" --arg h "$GITHUB_SHA" '{workflow_runs: [{id: 7, event: $e, status: $s, head_sha: $h}]}' | jq -r "$query"
   }
 BASH
 {
   "yeşil" => ["push completed success", true, 1],
-  "gate yeşil, koşu sürüyor" => ["push in_progress success", true, 1],
   "sürüyor, sonra yeşil" => ["push in_progress null\npush completed success", true, 2],
   "kırmızı" => ["push completed failure", false, 1],
   "iptal" => ["push completed cancelled", false, 1],
   "atlanmış" => ["push completed skipped", false, 1],
   "sürüyor, sonra kırmızı" => ["push in_progress null\npush completed failure", false, 2],
   "elle koşu yeşil" => ["workflow_dispatch completed success", true, 1],
-  "yalnız PR koşusu yeşil" => ["pull_request completed success", false, 21],
+  "yalnız PR koşusu yeşil" => ["pull_request completed success", false, 11],
   "geç başlıyor" => ["yok\nyok\npush completed success", true, 3],
-  "hiç başlamıyor" => ["yok", false, 21],
+  "hiç başlamıyor" => ["yok", false, 11],
   "API bir kez düşüyor" => ["hata\npush completed success", true, 2],
   "işler bir kez okunamıyor" => ["push completed hata\npush completed success", true, 2],
-  "hiç bitmiyor" => ["push in_progress null", false, 101],
-  "çağıran bekledi" => ["push completed failure", true, 0, ""]
-}.each do |name, (runs, success, polls, workflow)|
+  "hiç bitmiyor" => ["push in_progress null", false, 51],
+  "çağıran bekledi" => ["push completed failure", true, 0, ""],
+  "süzgeç koşuyu göstermiyor, yedek liste yeşil" => ["yok", true, 1, nil, "success"],
+  "süzgeç koşuyu göstermiyor, yedek liste kırmızı" => ["yok", false, 1, nil, "failure"]
+}.each do |name, (runs, success, polls, workflow, backup)|
   Dir.mktmpdir do |dir|
     env = {
       "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
       "GITHUB_SHA" => sha, "GITHUB_REPOSITORY" => "example/app",
-      "GATE_IS_AKISI" => workflow || "checks.yml", "GATE_ISI" => "gate", "RUNS" => runs
+      "GATE_IS_AKISI" => workflow || "checks.yml", "GATE_ISI" => "gate", "RUNS" => runs, "BACKUP" => backup.to_s,
+      "GITHUB_REF" => "refs/heads/main"
     }
     log, status = Open3.capture2e(env, "bash", "-c", gate_stubs + script, unsetenv_others: true)
     asked = File.exist?("#{dir}/polls") ? File.readlines("#{dir}/polls").size : 0
     unless status.success? == success && asked == polls
       abort "sinav / #{name}: çıkış #{status.exitstatus}, sorgu #{asked} (beklenen #{polls})\n#{log}"
+    end
+  end
+end
+
+# Hotfix etiketi yalnız commit hâlâ production'ın başıysa ilerler; okunamayan dal da durdurur.
+script = jobs.fetch("etiketle").fetch("steps").find { |step| step["id"] == "etiketle" }.fetch("run")
+head_stubs = <<~'BASH'
+  gh() { if [[ $HEAD == hata ]]; then echo "HTTP 502" >&2; return 1; fi; echo "$HEAD"; }
+  docker() { if [[ $3 == create ]]; then touch "$RUNNER_TEMP/created"; else printf '{}'; fi; }
+BASH
+{
+  "baş" => ["production", sha, true],
+  "dal ilerlemiş" => ["production", "b" * 40, false],
+  "dal okunamıyor" => ["production", "hata", false],
+  "main" => ["main", "b" * 40, true]
+}.each do |name, (branch, head, success)|
+  Dir.mktmpdir do |dir|
+    env = {
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+      "GITHUB_SHA" => sha, "GITHUB_REPOSITORY" => "example/app", "GITHUB_REF" => "refs/heads/#{branch}", "HEAD" => head,
+      "IMAJ" => "ghcr.io/example/app", "OZET" => "sha256:#{Digest::SHA256.hexdigest('{}')}", "ETIKETLER" => "ghcr.io/example/app:x\n"
+    }
+    log, status = Open3.capture2e(env, "bash", "-c", head_stubs + script, unsetenv_others: true)
+    unless status.success? == success && File.exist?("#{dir}/created") == success
+      abort "etiketle / #{name}: çıkış #{status.exitstatus}\n#{log}"
     end
   end
 end
@@ -190,7 +224,7 @@ examples = {
       env = {
         "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
         "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
-        "GITHUB_SHA" => "a" * 40, "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app",
+        "GITHUB_SHA" => "a" * 40, "GITHUB_REF" => "refs/heads/main", "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app",
         "ETIKETLER" => "ghcr.io/example/app:sha-aaaaaaa\n", "PLATFORMLAR" => "linux/amd64", "SAYI" => "1",
         "KAYNAK_ADRESI" => "https://github.com/example/app", "KAYNAK" => "ghcr.io/example/app:sha-bbbbbbb",
         "DOGRULANAN" => digest, "OZET" => digest,
