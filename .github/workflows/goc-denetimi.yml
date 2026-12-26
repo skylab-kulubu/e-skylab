@@ -324,16 +324,19 @@ jobs:
           ad_re='^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$'
           yasak_re='\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|set|reset|lock|vacuum|analyze|cluster|reindex|comment|refresh|notify|listen|unlisten|begin|commit|rollback|savepoint|prepare|execute|deallocate|discard|into|import|share|nextval|setval|set_config|txid_current|pg_notify|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_sleep[a-z_]*|pg_advisory[a-z_]*|pg_try_advisory[a-z_]*|lo_[a-z_]+|dblink[a-z_]*|query_to_[a-z_]+|cursor_to_[a-z_]+|pg_(?!get_)[a-z0-9_]+(?=\s*\())\b'
           cat >"$T/sql.pl" <<'SQL_PL'
-          # sql.pl lint|govde DOSYA: SQL'i PostgreSQL'in sözcük kurallarıyla (scan.l) ayırır. \r satır bitirir, blok yorumlar
+          # sql.pl lint|baslik|govde DOSYA: SQL'i PostgreSQL'in sözcük kurallarıyla (scan.l) ayırır. \r satır bitirir, blok yorumlar
           # iç içe geçer; E'…' kaçışı ve satır atlayan devamı, $etiket$ metni, tırnaklı ad tek parçadır.
           # lint: aynı satırlar, blok yorum boşluk olur, tek başına \r satır sonu olur (satır satır okunan başlıklar için).
+          # baslik: lint gibi, ama dize, $ metni ve tırnaklı ad da boşluk (-- kilit: yalnız gerçek yorumdan okunur).
           # govde: yorum boşluk, dize '', metin $$, tırnaklı ad "" olur; tek satır. Kapanmayan parça: çıkış 3.
           use strict; use warnings;
           my ($kip, $dosya) = @ARGV;
           open my $f, '<:raw', $dosya or die "$dosya: $!\n";
           local $/; $_ = <$f>;
-          my ($lint, $govde) = ('', '');
-          sub parca { $lint .= $_[0]; $govde .= $_[1] }
+          my ($lint, $baslik, $govde) = ('', '', '');
+          sub parca { $lint .= $_[0]; $baslik .= $_[0]; $govde .= $_[1] }
+          sub bos { (my $b = $_[0]) =~ s/[^\n\r]/ /g; $b }
+          sub metin { $lint .= $_[0]; $baslik .= bos($_[0]); $govde .= $_[1] }
           sub kapanmayan { print STDERR "kapanmayan $_[0]"; exit 3 }
           my $devam = qr/(?:[ \t\f\x0b]|--[^\n\r]*)*[\n\r](?:[ \t\n\r\f\x0b]|--[^\n\r]*[\n\r])*\x27/;
           pos($_) = 0;
@@ -345,13 +348,12 @@ jobs:
                 if (/\G\/\*/gc) { $derinlik++ } elsif (/\G\*\//gc) { $derinlik-- }
                 elsif (!/\G(?:[^*\/]+|.)/gcs) { kapanmayan('yorum') }
               }
-              (my $bos = substr($_, $bas, pos($_) - $bas)) =~ s/[^\n\r]/ /g;
-              parca($bos, ' ');
+              parca(bos(substr($_, $bas, pos($_) - $bas)), ' ');
             }
             elsif (/\G[eE]\x27/gc) {
               my $bas = pos($_) - 2;
               do { /\G(?:[^\x27\\]++|\\.|\x27\x27)*+\x27/gcs or kapanmayan('dize') } while /\G$devam/gc;
-              parca(substr($_, $bas, pos($_) - $bas), "\x27\x27");
+              metin(substr($_, $bas, pos($_) - $bas), "\x27\x27");
             }
             elsif (/\G(?:[A-Za-z_\x80-\xff][A-Za-z0-9_\$\x80-\xff]*|\$[0-9]+)/gc) { parca($&, $&) }
             elsif (/\G\$(?:[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)?\$/gc) {
@@ -359,15 +361,15 @@ jobs:
               my $son = index($_, $etiket, $bas);
               kapanmayan('$ metni') if $son < 0;
               pos($_) = $son + length $etiket;
-              parca($etiket . substr($_, $bas, pos($_) - $bas), '$$');
+              metin($etiket . substr($_, $bas, pos($_) - $bas), '$$');
             }
-            elsif (/\G\x27/gc) { my $bas = pos($_) - 1; /\G(?:[^\x27]++|\x27\x27)*+\x27/gc or kapanmayan('dize'); parca(substr($_, $bas, pos($_) - $bas), "\x27\x27") }
-            elsif (/\G"/gc) { my $bas = pos($_) - 1; /\G(?:[^"]++|"")*+"/gc or kapanmayan('tırnaklı ad'); parca(substr($_, $bas, pos($_) - $bas), '""') }
+            elsif (/\G\x27/gc) { my $bas = pos($_) - 1; /\G(?:[^\x27]++|\x27\x27)*+\x27/gc or kapanmayan('dize'); metin(substr($_, $bas, pos($_) - $bas), "\x27\x27") }
+            elsif (/\G"/gc) { my $bas = pos($_) - 1; /\G(?:[^"]++|"")*+"/gc or kapanmayan('tırnaklı ad'); metin(substr($_, $bas, pos($_) - $bas), '""') }
             else { /\G./gcs; parca($&, $&) }
           }
-          $lint =~ s/\r(?!\n)/\n/g;
+          s/\r(?!\n)/\n/g for $lint, $baslik;
           $govde =~ s/\s+/ /g; $govde =~ s/^ | $//g;
-          print $kip eq 'lint' ? $lint : $govde;
+          print $kip eq 'lint' ? $lint : $kip eq 'baslik' ? $baslik : $govde;
           SQL_PL
           : >"$T/gocler.jsonl"
           while read -r v p; do
@@ -379,6 +381,7 @@ jobs:
             if ! perl "$T/sql.pl" lint "$T/lint/$p.ham" >"$T/lint/$p.icerik" 2>"$T/lint/$p.ayr"; then
               ayr_hata=$(<"$T/lint/$p.ayr"); cp "$T/lint/$p.ham" "$T/lint/$p.icerik"
             fi
+            perl "$T/sql.pl" baslik "$T/lint/$p.ham" >"$T/lint/$p.baslik" 2>/dev/null || cp "$T/lint/$p.ham" "$T/lint/$p.baslik"
 
             degisti=false
             if [[ $MOTOR == golang-migrate ]]; then dp="$v.verify.sql"; else dp="verify/$v.verify.sql"; fi
@@ -431,8 +434,8 @@ jobs:
                 if [[ $a =~ $ad_re ]]; then kilit=$(jq -c --arg a "$a" '(. // []) + [$a] | unique' <<<"$kilit")
                 else kilit_hata=$(jq -cn --arg s "$satir" '"kilit başlığında beklenmedik tablo adı: " + $s'); fi
               done
-            done <"$T/lint/$p.icerik"
-            if [[ $kilit == null && $kilit_hata == null ]] && grep -q -E '^--[[:space:]]*kilit:' "$T/lint/$p.icerik"; then kilit_hata='"kilit başlığı boş"'; fi
+            done <"$T/lint/$p.baslik"
+            if [[ $kilit == null && $kilit_hata == null ]] && grep -q -E '^--[[:space:]]*kilit:' "$T/lint/$p.baslik"; then kilit_hata='"kilit başlığı boş"'; fi
 
             # Geri göç.
             geri='null'
