@@ -1,0 +1,1 @@
+SELECT CASE WHEN E'\'' = '' THEN 1 ELSE 0 END; DELETE FROM users --'

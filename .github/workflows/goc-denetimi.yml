@@ -40,13 +40,16 @@ name: Göç denetimi (ortak)
 #    golang-migrate'te, tek deyimlik dosyada (CREATE INDEX CONCURRENTLY; işlem dışında koşar) anlamlıdır;
 #    account-center her dosyayı işlemde koştuğu için orada kırmızıdır. Geri göçler lint'ten geçmez
 #    (ürünün kendi lock_timeout testi onlara da bakar).
+#    Lint, kilit başlığı ve doğrulama aynı ayrıştırmayı okur: SQL, PostgreSQL'in sözcük kurallarıyla ayrılır
+#    (iş içindeki sql.pl). Kapanmayan yorum, dize ya da $ metni "ayristirma" ihlalidir.
 # 4. İsteğe bağlı kilit başlığı: göç dosyasında "-- kilit: tablo1, tablo2" (sunucu kilit kapısı
 #    yalnız bu tablolara bakar; yoksa ürün veritabanının tamamına).
 # 5. İsteğe bağlı doğrulama dosyası: golang-migrate'te <dizin>/<sürüm>.verify.sql, account-center'da
 #    <dizin>/verify/<sürüm>.verify.sql. Statik denetim: tek deyim, biçimi
 #    "SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END", parantez dışında FROM/WHERE/ORDER … yok (tek satır,
 #    0 ya da 1); yazma/DDL/kilit sözcüğü, tırnaklı ad, dolar tırnağı, ters bölü, pg_get_* dışında
-#    pg_*() ve query_to_*() çağrısı yok. Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
+#    pg_*() ve query_to_*() çağrısı, blok yorum, LF ve sekme dışında denetim karakteri yok; en çok
+#    8192 bayt UTF-8. Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
 #    BEGIN READ ONLY içinde, statement_timeout ve lock_timeout ile koşar, tam bir satır 0/1 bekler:
 #    göçten önce 0, sonra 1.
 # PR'da yalnız PR'ın değiştirdiği göçlerin lint/başlık/doğrulama hataları kırmızıdır (main'deki
@@ -320,11 +323,62 @@ jobs:
           kilit_re='^--[[:space:]]*kilit:(.*)$'
           ad_re='^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$'
           yasak_re='\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|set|reset|lock|vacuum|analyze|cluster|reindex|comment|refresh|notify|listen|unlisten|begin|commit|rollback|savepoint|prepare|execute|deallocate|discard|into|import|share|nextval|setval|set_config|txid_current|pg_notify|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_sleep[a-z_]*|pg_advisory[a-z_]*|pg_try_advisory[a-z_]*|lo_[a-z_]+|dblink[a-z_]*|query_to_[a-z_]+|cursor_to_[a-z_]+|pg_(?!get_)[a-z0-9_]+(?=\s*\())\b'
+          cat >"$T/sql.pl" <<'SQL_PL'
+          # sql.pl lint|govde DOSYA: SQL'i PostgreSQL'in sözcük kurallarıyla (scan.l) ayırır. \r satır bitirir, blok yorumlar
+          # iç içe geçer; E'…' kaçışı ve satır atlayan devamı, $etiket$ metni, tırnaklı ad tek parçadır.
+          # lint: aynı satırlar, blok yorum boşluk olur, tek başına \r satır sonu olur (satır satır okunan başlıklar için).
+          # govde: yorum boşluk, dize '', metin $$, tırnaklı ad "" olur; tek satır. Kapanmayan parça: çıkış 3.
+          use strict; use warnings;
+          my ($kip, $dosya) = @ARGV;
+          open my $f, '<:raw', $dosya or die "$dosya: $!\n";
+          local $/; $_ = <$f>;
+          my ($lint, $govde) = ('', '');
+          sub parca { $lint .= $_[0]; $govde .= $_[1] }
+          sub kapanmayan { print STDERR "kapanmayan $_[0]"; exit 3 }
+          my $devam = qr/(?:[ \t\f\x0b]|--[^\n\r]*)*[\n\r](?:[ \t\n\r\f\x0b]|--[^\n\r]*[\n\r])*\x27/;
+          pos($_) = 0;
+          while (pos($_) < length $_) {
+            if (/\G--[^\n\r]*/gc) { parca($&, ' ') }
+            elsif (/\G\/\*/gc) {
+              my ($derinlik, $bas) = (1, pos($_) - 2);
+              while ($derinlik) {
+                if (/\G\/\*/gc) { $derinlik++ } elsif (/\G\*\//gc) { $derinlik-- }
+                elsif (!/\G(?:[^*\/]+|.)/gcs) { kapanmayan('yorum') }
+              }
+              (my $bos = substr($_, $bas, pos($_) - $bas)) =~ s/[^\n\r]/ /g;
+              parca($bos, ' ');
+            }
+            elsif (/\G[eE]\x27/gc) {
+              my $bas = pos($_) - 2;
+              do { /\G(?:[^\x27\\]++|\\.|\x27\x27)*+\x27/gcs or kapanmayan('dize') } while /\G$devam/gc;
+              parca(substr($_, $bas, pos($_) - $bas), "\x27\x27");
+            }
+            elsif (/\G(?:[A-Za-z_\x80-\xff][A-Za-z0-9_\$\x80-\xff]*|\$[0-9]+)/gc) { parca($&, $&) }
+            elsif (/\G\$(?:[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)?\$/gc) {
+              my ($etiket, $bas) = ($&, pos($_));
+              my $son = index($_, $etiket, $bas);
+              kapanmayan('$ metni') if $son < 0;
+              pos($_) = $son + length $etiket;
+              parca($etiket . substr($_, $bas, pos($_) - $bas), '$$');
+            }
+            elsif (/\G\x27/gc) { my $bas = pos($_) - 1; /\G(?:[^\x27]++|\x27\x27)*+\x27/gc or kapanmayan('dize'); parca(substr($_, $bas, pos($_) - $bas), "\x27\x27") }
+            elsif (/\G"/gc) { my $bas = pos($_) - 1; /\G(?:[^"]++|"")*+"/gc or kapanmayan('tırnaklı ad'); parca(substr($_, $bas, pos($_) - $bas), '""') }
+            else { /\G./gcs; parca($&, $&) }
+          }
+          $lint =~ s/\r(?!\n)/\n/g;
+          $govde =~ s/\s+/ /g; $govde =~ s/^ | $//g;
+          print $kip eq 'lint' ? $lint : $govde;
+          SQL_PL
           : >"$T/gocler.jsonl"
           while read -r v p; do
             dosya="$dizin/$p"
-            git show "$BAS:$dosya" >"$T/lint/$p.icerik"
-            sha=$(sha256sum "$T/lint/$p.icerik" | cut -d' ' -f1)
+            git show "$BAS:$dosya" >"$T/lint/$p.ham"
+            sha=$(sha256sum "$T/lint/$p.ham" | cut -d' ' -f1)
+            # Kurallar, istisnalar ve kilit başlığı ayrıştırılmış içeriği okur. Kapanmayan parça ihlaldir.
+            ayr_hata=''
+            if ! perl "$T/sql.pl" lint "$T/lint/$p.ham" >"$T/lint/$p.icerik" 2>"$T/lint/$p.ayr"; then
+              ayr_hata=$(<"$T/lint/$p.ayr"); cp "$T/lint/$p.ham" "$T/lint/$p.icerik"
+            fi
 
             degisti=false
             if [[ $MOTOR == golang-migrate ]]; then dp="$v.verify.sql"; else dp="verify/$v.verify.sql"; fi
@@ -351,6 +405,8 @@ jobs:
             else
               ihlaller=$(jq -cn --arg e "squawk çalışmadı (çıkış $rc): $(head -c 500 "$T/lint/$p.err")" '[{kural: "squawk", satir: 0, mesaj: $e}]')
             fi
+
+            if [[ -n $ayr_hata ]]; then ihlaller=$(jq -c --arg m "$ayr_hata" '. + [{kural: "ayristirma", satir: 0, mesaj: $m}]' <<<"$ihlaller"); fi
 
             # İstisna yorumları: kural adı ve gerekçe şart.
             istisnalar='[]'; ist_hata='[]'
@@ -393,17 +449,20 @@ jobs:
             if [[ -n $(blob_of "$T/bas.txt" "$dp") ]]; then
               git show "$BAS:$dizin/$dp" >"$T/lint/dogrulama-$v.sql"
               ds=$(sha256sum "$T/lint/dogrulama-$v.sql" | cut -d' ' -f1)
-              # Tek geçişte: dize ve tırnaklı ad içi boşaltılır, yorumlar çıkar; tek satıra indirilir.
-              govde=$(perl -0777 -pe 's{(\x27(?:[^\x27]|\x27\x27)*\x27)|("(?:[^"]|"")*")|(--[^\n]*)|(/\*.*?\*/)}{defined $1 ? "\x27\x27" : defined $2 ? "\"\"" : " "}gse; s{\s+}{ }g; s{^\s+|\s+$}{}g' "$T/lint/dogrulama-$v.sql")
-              govde=${govde%;}; govde=${govde% }
               dhata=''
-              if [[ $govde == *';'* ]]; then dhata='birden çok deyim'
+              govde=$(perl "$T/sql.pl" govde "$T/lint/dogrulama-$v.sql" 2>"$T/lint/dogrulama-$v.ayr") || dhata=$(<"$T/lint/dogrulama-$v.ayr")
+              govde=${govde%;}; govde=${govde% }
+              if [[ -n $dhata ]]; then :
+              elif [[ $govde == *';'* ]]; then dhata='birden çok deyim'
               elif [[ $govde == *'$'* ]] || grep -qF -e "\\" "$T/lint/dogrulama-$v.sql"; then dhata='dolar tırnağı ($) ve ters bölü kullanılamaz'
+              # Yayın ajanının ham metin kuralları: onun reddedeceği dosya burada da kalır.
+              elif ! ham=$(perl -MEncode -0777 -ne 'print length > 8192 ? "8192 bayttan uzun" : !eval { decode("UTF-8", my $k = $_, Encode::FB_CROAK); 1 } ? "UTF-8 değil"
+                  : m{/\*} ? "blok yorum kullanılamaz" : /[^\n\t\x20-\xff]/ ? "satır sonu (LF) ve sekme dışında denetim karakteri var" : ""' "$T/lint/dogrulama-$v.sql") || [[ -n $ham ]]; then dhata=${ham:-ham metin okunamadı}
               elif [[ $govde == *'""'* ]]; then dhata='tırnaklı ad ("…") kullanılamaz'
               # Biçim parantez dışında aranır: iç içe parantezler silinince "SELECT CASE WHEN … THEN 1 ELSE 0 END"
               # kalmalı ve FROM/WHERE/ORDER … olmamalı (tek satır döner).
-              elif ! perl -e '$_ = $ARGV[0]; 1 while s/\([^()]*\)/ /g; exit((/^select case when\b.*\bthen 1 else 0 end$/is && !/\b(from|where|group|having|order|limit|offset|fetch|union|intersect|except|window)\b/i) ? 0 : 1)' "$govde"; then
-                dhata='biçim: SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END, parantez dışında FROM/WHERE/ORDER yok (tek satır, 0 ya da 1)'
+              elif ! perl -e '$_ = $ARGV[0]; 1 while s/\([^()]*\)/ /g; exit((!/[()]/ && /^select case when\b.*\bthen 1 else 0 end$/is && !/\b(from|where|group|having|order|limit|offset|fetch|union|intersect|except|window)\b/i) ? 0 : 1)' "$govde"; then
+                dhata='biçim: SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END, parantez dışında FROM/WHERE/ORDER, eşleşmeyen parantez yok (tek satır, 0 ya da 1)'
               elif w=$(YASAK_RE=$yasak_re perl -e 'print lc $1 if $ARGV[0] =~ /$ENV{YASAK_RE}/i' "${govde#* }") && [[ -n $w ]]; then
                 dhata="salt okur değil ya da kilit alır: $w"
               fi

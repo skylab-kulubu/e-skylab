@@ -82,6 +82,10 @@ jobs:
             motor: golang-migrate
           - senaryo: dogrulama-kacak
             motor: golang-migrate
+          - senaryo: gizli-deyim
+            motor: golang-migrate
+          - senaryo: dogrulama-gizli
+            motor: golang-migrate
     permissions:
       contents: read
     uses: ./.github/workflows/goc-denetimi.yml

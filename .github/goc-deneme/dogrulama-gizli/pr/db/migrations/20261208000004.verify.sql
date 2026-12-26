@@ -1,0 +1,1 @@
+SELECT CASE WHEN E'a\';b' <> '' THEN 1 ELSE 0 END;
