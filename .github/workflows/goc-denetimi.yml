@@ -325,7 +325,7 @@ jobs:
           cat >"$T/sql.pl" <<'SQL_PL'
           # sql.pl lint|govde DOSYA: SQL'i PostgreSQL'in sözcük kurallarıyla (scan.l) ayırır. \r satır bitirir, blok yorumlar
           # iç içe geçer; E'…' kaçışı ve satır atlayan devamı, $etiket$ metni, tırnaklı ad tek parçadır.
-          # lint: aynı satırlar, blok yorum boşluk olur, tek başına \r satır sonu olur (squawk bunları böyle görmez).
+          # lint: aynı satırlar, blok yorum boşluk olur, tek başına \r satır sonu olur (satır satır okunan başlıklar için).
           # govde: yorum boşluk, dize '', metin $$, tırnaklı ad "" olur; tek satır. Kapanmayan parça: çıkış 3.
           use strict; use warnings;
           my ($kip, $dosya) = @ARGV;
