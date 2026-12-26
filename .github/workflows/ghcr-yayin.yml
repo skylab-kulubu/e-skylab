@@ -27,17 +27,21 @@ name: GHCR yayını (ortak)
 #
 # main: her platform kendi koşucusunda derlenir (linux/amd64 ubuntu-24.04'te, linux/arm64
 #   ubuntu-24.04-arm'da; emülasyon yok), özetle basılır (push-by-digest) ve tek OCI dizininde
-#   birleşir (ADR-0103). Etiketler: sha-<7> ve ek_etiketler; sandbox ayrı işte, yalnız daha yeni commit'e ilerler.
+#   birleşir (ADR-0103). Etiketler: hemen sha-<7> ve tam SHA (yalnız commit'in adı); sınavdan sonra tree-<ağaç> ve
+#   sandbox. sandbox yalnız daha yeni commit'e ilerler.
 #   Var olan sha-<7> yeniden yazılmaz (iş durur). SBOM ve kaynak kanıtı
 #   (provenance mode=max) dizine girer (ADR-0103). latest main'de basılmaz; yalnız sürüm etiketiyle
 #   ilerler (surum-etiketi.yml).
 #   Dizin özeti ayrıca GitHub artifact attestation alır (kanit işi; SLSA provenance, Sigstore imzalı;
 #   kayıt defterine de basılır). İmzalayan bu iş akışıdır, kaynak deposu çağıran üründür (ADR-0103 eki
 #   2026-12-07). Bu yüzden çağıran id-token: write ve attestations: write verir.
+# Sınav: derleme testleri beklemez, "bu imaj denenmiş" diyen etiketler bekler. sinav işi bu commit'in gate_is_akisi
+#   koşusunda gate_isi yeşil olana dek bekler; kırmızıysa tree-<ağaç>, sandbox ve (hotfix'te) production oynamaz,
+#   Dokploy kancası çağrılmaz. Denetim sonradan yeşile dönerse bu koşunun düşen işleri yeniden koşturulur.
 # production: ağacı main'de test edilmiş imaj yeniden derlenmez, olduğu gibi terfi eder (dizin
 #   aynı özetle kalır): production ve sha-<7>. Ağaç main'in geçmişindeyse (git) test edilmiş imaj aranır; yeşil gate ya da
 #   imaj yoksa iş açık hatayla DURUR (en çok 30 dk süren main koşusunu bekler), derlemez. Yalnız main'in hiç görmediği ağaç
-#   (gerçek hotfix) derlenir.
+#   (gerçek hotfix) derlenir; production etiketi o commit'in kendi denetimi yeşil olunca ilerler.
 #   Terfiden önce test edilmiş dizin özetinin attestation'ı `gh attestation verify` ile doğrulanır:
 #   kaynak deposu çağıran ürün ve main dalı (gate-kosusu'nda test edilen commit de), imzalayan bu iş
 #   akışı, GitHub'ın koşucusu. Tutmazsa iş durur, terfi olmaz, derlemeye de düşmez. Özet hazirlik'te
@@ -79,11 +83,11 @@ on:
         type: string
         default: gate-kosusu
       gate_is_akisi:
-        description: gate-kosusu için main push'unda koşan denetim iş akışının dosya adı
+        description: "main ve production push'unda koşan denetim iş akışının dosya adı; boşsa beklenmez (çağıran bu işi zaten kendi testlerinden sonra koşuyor)"
         type: string
         default: checks.yml
       gate_isi:
-        description: gate-kosusu için o iş akışında yeşil olması gereken işin adı
+        description: O iş akışında yeşil olması gereken işin adı
         type: string
         default: gate
       ek_etiketler:
@@ -135,6 +139,7 @@ jobs:
       kaynak_ozet: ${{ steps.karar.outputs.kaynak_ozet }}
       kaynak_commit: ${{ steps.karar.outputs.kaynak_commit }}
       etiketler: ${{ steps.karar.outputs.etiketler }}
+      sinav_etiketleri: ${{ steps.karar.outputs.sinav_etiketleri }}
       matris: ${{ steps.karar.outputs.matris }}
       platform_sayisi: ${{ steps.karar.outputs.platform_sayisi }}
       kisa_ad: ${{ steps.karar.outputs.kisa_ad }}
@@ -204,13 +209,14 @@ jobs:
           }
           ozet() { docker buildx imagetools inspect --raw "$1" | sha256sum | cut -d' ' -f1; }
 
-          etiketler=()
+          # etiketler hemen basılır; sinav_etiketleri imajın denendiğini söyler, sınavı bekler.
+          etiketler=(); sinav_etiketleri=()
           ek() {
             local t
             for t in $EK_ETIKETLER; do
               case $t in
                 tam-sha) etiketler+=("$IMAJ:$GITHUB_SHA") ;;
-                agac) etiketler+=("$IMAJ:tree-$tree") ;;
+                agac) sinav_etiketleri+=("$IMAJ:tree-$tree") ;;
                 *) echo "bilinmeyen ek etiket: $t (tam-sha, agac)" >&2; exit 1 ;;
               esac
             done
@@ -239,7 +245,8 @@ jobs:
             degismez_bos
           elif [[ $GITHUB_REF == refs/heads/production && $GITHUB_EVENT_NAME == push ]]; then
             ortam=production
-            etiketler=("$IMAJ:production" "$IMAJ:sha-${GITHUB_SHA::7}")
+            etiketler=("$IMAJ:sha-${GITHUB_SHA::7}")
+            sinav_etiketleri=("$IMAJ:production")
             ek
             git rev-parse --verify -q origin/main >/dev/null || { echo "origin/main yok (checkout fetch-depth: 0 bekleniyor)" >&2; exit 1; }
             # Bu ağaç main'in geçmişinde var mı? Varsa main'de test edilmiş imajı terfi eder; bulunamazsa DURUR, derlemez.
@@ -291,6 +298,8 @@ jobs:
               # Bulunan imajın özeti burada bir kez çözülür: terfi bu özetin kanıtını doğrular ve onu taşır.
               kaynak_ozet="sha256:$(ozet "$kaynak")"
               [[ $kaynak_ozet =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "$kaynak özeti okunamadı" >&2; exit 1; }
+              # Terfi eden imajın sınavı main'de geçti: bütün etiketler birlikte taşınır.
+              etiketler+=("${sinav_etiketleri[@]}"); sinav_etiketleri=()
             fi
           else
             echo "Yalnız main ve production push'unda koşar (olay $GITHUB_EVENT_NAME, ref $GITHUB_REF)." >&2
@@ -310,6 +319,9 @@ jobs:
             for e in ${etiketler[@]+"${etiketler[@]}"}; do
               if [[ $e != "$kaynak" ]]; then echo "$e"; fi
             done
+            echo "ETIKETLER_SONU"
+            echo "sinav_etiketleri<<ETIKETLER_SONU"
+            for e in ${sinav_etiketleri[@]+"${sinav_etiketleri[@]}"}; do echo "$e"; done
             echo "ETIKETLER_SONU"
           } >>"$GITHUB_OUTPUT"
           echo "kip $kip, ortam $ortam${kaynak:+, kaynak $kaynak@$kaynak_ozet}, platformlar $PLATFORMLAR" >>"$GITHUB_STEP_SUMMARY"
@@ -504,6 +516,110 @@ jobs:
           push-to-registry: true
           create-storage-record: false
 
+  # Bu commit'in kendi denetimi. Derleme bitince başlar: yalnız denetimin derlemeden uzun süren kısmı beklenir.
+  # Düşerse etiketle, sandbox ve kanca koşmaz; denetim yeniden koşup yeşil olunca bu koşunun düşen işleri yeniden koşturulur.
+  sinav:
+    needs: [hazirlik, birlestir]
+    if: ${{ !inputs.deneme && needs.birlestir.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+    steps:
+      - name: Bu commit'in denetimi yeşil mi
+        id: sinav
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_IS_AKISI: ${{ inputs.gate_is_akisi }}
+          GATE_ISI: ${{ inputs.gate_isi }}
+        run: |
+          set -euo pipefail
+          if [[ -z $GATE_IS_AKISI ]]; then echo "Denetim iş akışı verilmedi: çağıran bu işi kendi testlerinden sonra koşuyor."; exit 0; fi
+          son=$((SECONDS + 50 * 60)); baslama=$((SECONDS + 10 * 60))
+          while :; do
+            durum=yok
+            # PR koşusu sayılmaz: GitHub'ın birleştirme commit'ini dener. Sonuç jq'da süzülür (status=success süzgeci koşuları kaçırabiliyor).
+            if kosular=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$GATE_IS_AKISI/runs?head_sha=$GITHUB_SHA&per_page=50" \
+              --jq '.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch" or .event == "schedule") | "\(.id) \(.status)"'); then
+              while read -r id hal; do
+                [[ $id =~ ^[0-9]+$ ]] || continue
+                if ! isler=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"'); then
+                  durum=suruyor
+                  continue
+                fi
+                if grep -qxF "success $GATE_ISI" <<<"$isler"; then
+                  echo "$GATE_IS_AKISI koşusu $id: $GATE_ISI yeşil ($GITHUB_SHA)." | tee -a "$GITHUB_STEP_SUMMARY"
+                  exit 0
+                fi
+                if [[ $hal != completed ]]; then durum=suruyor; elif [[ $durum == yok ]]; then durum=dustu; fi
+              done <<<"$kosular"
+            else
+              durum=suruyor
+            fi
+            if [[ $durum == dustu ]]; then
+              echo "$GATE_IS_AKISI bitti ama $GATE_ISI yeşil değil ($GITHUB_SHA): imaj sınavı geçmiş sayılmaz, etiketi ilerlemez. Denetim yeşile dönünce bu koşunun düşen işlerini yeniden koştur." >&2
+              exit 1
+            fi
+            if [[ $durum == yok ]] && (( SECONDS >= baslama )); then
+              echo "$GATE_IS_AKISI bu commit'te ($GITHUB_SHA) 10 dakikada başlamadı. Elle başlat (gh workflow run $GATE_IS_AKISI --ref ${GITHUB_REF_NAME:-dal}), sonra bu koşunun düşen işlerini yeniden koştur." >&2
+              exit 1
+            fi
+            if (( SECONDS >= son )); then echo "$GATE_IS_AKISI 50 dakikada bitmedi ($GITHUB_SHA)." >&2; exit 1; fi
+            sleep 30
+          done
+
+  # Sınavı bekleyen etiketler: tree-<ağaç> ve hotfix'te production. sandbox kendi işinde ilerler.
+  etiketle:
+    needs: [hazirlik, birlestir, sinav]
+    if: ${{ needs.sinav.result == 'success' && needs.hazirlik.outputs.sinav_etiketleri != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sınavı geçen imajı etiketle
+        id: etiketle
+        env:
+          IMAJ: ${{ inputs.imaj }}
+          OZET: ${{ needs.birlestir.outputs.digest }}
+          ETIKETLER: ${{ needs.hazirlik.outputs.sinav_etiketleri }}
+        run: |
+          set -euo pipefail
+          # basilan REF: az önce basılan etiketin ham dizini. GHCR etiketi birkaç saniye "not found" gösterebilir;
+          # yalnız bu yanıt yeniden denenir, başka hata hemen durdurur.
+          basilan() {
+            local i
+            for i in 1 2 3 4 5; do
+              if docker buildx imagetools inspect --raw "$1" >"$RUNNER_TEMP/ham" 2>"$RUNNER_TEMP/hata"; then
+                cat "$RUNNER_TEMP/ham"
+                return 0
+              fi
+              if (( i == 5 )) || [[ $(<"$RUNNER_TEMP/hata") != "ERROR: $1: not found" ]]; then break; fi
+              echo "$1 basıldı ama henüz okunmuyor (deneme $i/5)" >&2
+              sleep $(( i * 2 ))
+            done
+            echo "$1 basıldıktan sonra okunamadı: $(<"$RUNNER_TEMP/hata")" >&2
+            return 1
+          }
+          args=()
+          while IFS= read -r e; do [[ -z $e ]] || args+=(--tag "$e"); done <<<"$ETIKETLER"
+          (( ${#args[@]} > 0 )) || { echo "etiket yok" >&2; exit 1; }
+          docker buildx imagetools create --prefer-index=false "${args[@]}" "$IMAJ@$OZET"
+          while IFS= read -r e; do
+            [[ -z $e ]] && continue
+            [[ sha256:$(basilan "$e" | sha256sum | cut -d' ' -f1) == "$OZET" ]] || { echo "$e özeti $OZET değil" >&2; exit 1; }
+            echo "$e → $OZET" >>"$GITHUB_STEP_SUMMARY"
+          done <<<"$ETIKETLER"
+
   terfi:
     needs: hazirlik
     if: needs.hazirlik.outputs.kip == 'terfi'
@@ -615,8 +731,8 @@ jobs:
           } >>"$GITHUB_STEP_SUMMARY"
 
   sandbox:
-    needs: [hazirlik, birlestir]
-    if: ${{ needs.hazirlik.outputs.ortam == 'sandbox' && needs.birlestir.result == 'success' }}
+    needs: [hazirlik, birlestir, sinav]
+    if: ${{ needs.hazirlik.outputs.ortam == 'sandbox' && needs.sinav.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -724,9 +840,9 @@ jobs:
           category: trivy-${{ needs.hazirlik.outputs.kisa_ad }}
 
   kanca:
-    needs: [hazirlik, birlestir, kanit, terfi]
-    # Hotfix derlemesinde kanıt da basılmış olmalı.
-    if: ${{ always() && needs.hazirlik.outputs.ortam == 'production' && ((needs.birlestir.result == 'success' && needs.kanit.result == 'success') || needs.terfi.result == 'success') }}
+    needs: [hazirlik, etiketle, kanit, terfi]
+    # Hotfix derlemesinde production etiketi sınavdan sonra ilerlemiş, kanıt da basılmış olmalı.
+    if: ${{ always() && needs.hazirlik.outputs.ortam == 'production' && ((needs.etiketle.result == 'success' && needs.kanit.result == 'success') || needs.terfi.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

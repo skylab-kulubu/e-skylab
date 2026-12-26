@@ -131,6 +131,7 @@ Ortak iş akışları e-skylab `.github/workflows/` altında (karar 12): `ghcr-y
 - **Terfi derlemeye düşmez.** production'daki ağaç main'in geçmişindeyse test edilmiş imaj (yeşil denetim + `sha-<7>`, ya da `tree-<ağaç>`) aranır; bulunamazsa iş açık hatayla durur. Yalnız main'in hiç görmediği ağaç (gerçek hotfix) derlenir. Kayıt defterindeki geçici bir hata "imaj yok" sayılmaz.
 - **Değişmez etiketler korunur.** Var olan `sha-<7>` ya da `vX.Y.Z` yeniden yazılmaz; iş durur.
 - **`sandbox` yalnız ileri gider.** Arka arkaya iki main push'unda eski koşu yenisinin etiketini geri almaz.
+- **"Denendi" diyen etiket denetimi bekler.** Derleme testlerle paralel koşar; `sha-<7>` ve tam SHA yalnız commit'in adıdır, hemen basılır. `tree-<ağaç>`, `sandbox` ve hotfix'te `production` ancak o commit'in kendi denetiminde `gate` işi yeşilse ilerler. Denetim kırmızıysa hiçbiri oynamaz, Dokploy kancası çağrılmaz.
 - **Etiket bayt bayt kopyadır.** Tek kaynaklı `imagetools create` dizini olduğu gibi kopyalar; `--prefer-index=false` eski tek manifestli bir imajın yeni bir dizine sarılıp başka özet almasını önler.
 - **Eski etiket akışları kapatılır.** Ortak akışa geçmeden önceki commit'lerde etiketle yeniden derleyen iş akışı durur; ilk sürüm böyle bir commit'e konacaksa yayın sihirbazı o eski iş akışını kapatır ve sürüm etiketini main'den `workflow_dispatch` ile çağırır.
 - **Keycloak'ın production imaj alanı da özete geçer** (karar 6, istisna yok): ürünün ilk sürümlü yayınında, öbür ürünler gibi yayın sihirbazı yazar.
