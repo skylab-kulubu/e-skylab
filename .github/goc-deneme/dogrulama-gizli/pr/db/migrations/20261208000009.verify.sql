@@ -1,0 +1,1 @@
+SELECT CASE WHEN /* true */ true THEN 1 ELSE 0 END
