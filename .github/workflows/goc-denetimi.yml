@@ -48,7 +48,8 @@ name: Göç denetimi (ortak)
 #    <dizin>/verify/<sürüm>.verify.sql. Statik denetim: tek deyim, biçimi
 #    "SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END", parantez dışında FROM/WHERE/ORDER … yok (tek satır,
 #    0 ya da 1); yazma/DDL/kilit sözcüğü, tırnaklı ad, dolar tırnağı, ters bölü, pg_get_* dışında
-#    pg_*() ve query_to_*() çağrısı yok. Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
+#    pg_*() ve query_to_*() çağrısı, blok yorum, LF ve sekme dışında denetim karakteri yok; en çok
+#    8192 bayt UTF-8. Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
 #    BEGIN READ ONLY içinde, statement_timeout ve lock_timeout ile koşar, tam bir satır 0/1 bekler:
 #    göçten önce 0, sonra 1.
 # PR'da yalnız PR'ın değiştirdiği göçlerin lint/başlık/doğrulama hataları kırmızıdır (main'deki
@@ -454,11 +455,14 @@ jobs:
               if [[ -n $dhata ]]; then :
               elif [[ $govde == *';'* ]]; then dhata='birden çok deyim'
               elif [[ $govde == *'$'* ]] || grep -qF -e "\\" "$T/lint/dogrulama-$v.sql"; then dhata='dolar tırnağı ($) ve ters bölü kullanılamaz'
+              # Yayın ajanının ham metin kuralları: onun reddedeceği dosya burada da kalır.
+              elif ! ham=$(perl -MEncode -0777 -ne 'print length > 8192 ? "8192 bayttan uzun" : !eval { decode("UTF-8", my $k = $_, Encode::FB_CROAK); 1 } ? "UTF-8 değil"
+                  : m{/\*} ? "blok yorum kullanılamaz" : /[^\n\t\x20-\xff]/ ? "satır sonu (LF) ve sekme dışında denetim karakteri var" : ""' "$T/lint/dogrulama-$v.sql") || [[ -n $ham ]]; then dhata=${ham:-ham metin okunamadı}
               elif [[ $govde == *'""'* ]]; then dhata='tırnaklı ad ("…") kullanılamaz'
               # Biçim parantez dışında aranır: iç içe parantezler silinince "SELECT CASE WHEN … THEN 1 ELSE 0 END"
               # kalmalı ve FROM/WHERE/ORDER … olmamalı (tek satır döner).
-              elif ! perl -e '$_ = $ARGV[0]; 1 while s/\([^()]*\)/ /g; exit((/^select case when\b.*\bthen 1 else 0 end$/is && !/\b(from|where|group|having|order|limit|offset|fetch|union|intersect|except|window)\b/i) ? 0 : 1)' "$govde"; then
-                dhata='biçim: SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END, parantez dışında FROM/WHERE/ORDER yok (tek satır, 0 ya da 1)'
+              elif ! perl -e '$_ = $ARGV[0]; 1 while s/\([^()]*\)/ /g; exit((!/[()]/ && /^select case when\b.*\bthen 1 else 0 end$/is && !/\b(from|where|group|having|order|limit|offset|fetch|union|intersect|except|window)\b/i) ? 0 : 1)' "$govde"; then
+                dhata='biçim: SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END, parantez dışında FROM/WHERE/ORDER, eşleşmeyen parantez yok (tek satır, 0 ya da 1)'
               elif w=$(YASAK_RE=$yasak_re perl -e 'print lc $1 if $ARGV[0] =~ /$ENV{YASAK_RE}/i' "${govde#* }") && [[ -n $w ]]; then
                 dhata="salt okur değil ya da kilit alır: $w"
               fi
