@@ -74,7 +74,7 @@ Karar (2026-11-24: ortak kutu yöntemi, ayrı ürün ve ayrı arka uç, `mail.` 
 - **Ortak sınır:** kutu başına günlük ve dakikalık sınırlar bütün YK'ya ortaktır.
 - **Posta parçaları paylaşılmaz:** başka bir ürün posta görünümü isterse parçaları kopyalamak yerine skylcn-ui'ye taşımak gerekir.
 - **İlk sürümde yok:** kurallar, süzgeçler, etiketler, zamanlanmış gönderim, gönderimi geri alma, otomatik yanıt, takvim, kişiler, mobil uygulama, IMAP/SMTP erişimi, Graph değişiklik bildirimleri.
-- **Uygulama durumu:** yazılmadı; kiracı denemesi yapıldı.
+- **Uygulama durumu (2026-12-26):** yazıldı ve `mail.yildizskylab.com`'da kullanımdadır ([skymail-backend](https://github.com/skylab-kulubu/skymail-backend), [skymail-frontend](https://github.com/skylab-kulubu/skymail-frontend)).
 
 ## Endüstri uygulamasıyla karşılaştırma
 

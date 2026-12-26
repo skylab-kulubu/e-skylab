@@ -36,10 +36,17 @@ SkyNotify toplu postayı öncelik şeridi, dakikalık ve günlük bütçe, sağl
 
 8. **Motor ölçüleri yalnız toplamdır.** Panel `skynotify:mails:read` sahibine şerit başına bekleyeni, en eski bekleyenin yaşını, bütçeyi, kısmayı, duraklamış gönderimleri ve belirsiz satırları gösterir. Aynı ölçüler Prometheus biçiminde `GET /v1/metrics`'tedir ve dışarıdan 404 alır. Hiçbir ölçü kişiyi, adresi, konuyu, şablonu ya da gönderimi adlandırmaz.
 
-## Uygulama durumu (2026-12-22)
+## Uygulama durumu (2026-12-26)
 
-- **Yazıldı:** hata sınıfları, belirsiz satır, elle yeniden deneme ve 7. maddenin yetkileri ([skynotify-backend `docs/delivery-failures.md`](https://github.com/skylab-kulubu/skynotify-backend/blob/main/docs/delivery-failures.md)).
-- **Henüz yazılmadı:** zamanlama (1–4) ve motor ölçüleri (8). `GET /v1/metrics` bugün yalnız kabın içinden yanıt verir ve kuyruk, bütçe, kısma sayılarını taşımaz.
+Kararın bütün maddelerinin kodu SkyNotify'ın iki deposunun `main` dalındadır.
+
+- **Ayarsız çalışır:** bir listeye, gruba ya da tek kişiye doğrudan gönderimi zamanlamak, düzenlemek ve iptal etmek.
+- **Ayar ister:** haberi zamanlamak ve Mail onayına sunulan gönderime (ekip postası dahil) saat vermek. `SKYNOTIFY_NEWS_APPROVAL_SCHEDULE=on` gerekir; varsayılanı `off`'tur. Kapalıyken yeni saat isteği `409 schedule.not_supported` alır ve panel bu iki yerde saat seçtirmez. Önceden kurulmuş gönderim yine saatinde gider ve iptal edilebilir.
+- **Zamanlanamaz:** form yanıtlayanlarına gönderim (onaya sunulanı da), servis hesabının postası ve core'da onaylanan haberin postası.
+- **Yeniden deneme ve belirsiz satır (5–7):** hata sınıfları, elle yeniden deneme ve yetkileri yazıldı.
+- **Motor ölçüleri (8):** panelin özetinde ve `GET /v1/metrics`'te. Uç yalnız kabın içinden yanıt verir, dışarıdan 404 alır.
+
+Ayrıntılar skynotify-backend'de: [zamanlanmış gönderim](https://github.com/skylab-kulubu/skynotify-backend/blob/main/docs/zamanlanmis-gonderim.md), [teslim hataları](https://github.com/skylab-kulubu/skynotify-backend/blob/main/docs/delivery-failures.md), [gönderim motoru](https://github.com/skylab-kulubu/skynotify-backend/blob/main/docs/gonderim-motoru.md).
 
 ## Consequences
 

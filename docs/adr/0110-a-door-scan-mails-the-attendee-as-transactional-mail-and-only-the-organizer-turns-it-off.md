@@ -11,7 +11,7 @@ Kapıda bileti okutulan ya da oturum yoklamasına katılan kişi bir haber almı
 1. **Üç kapı postası vardır.**
    - **Hoş geldin:** kişinin o günkü ilk girişinde, günde bir kez. Günün programı, düzenleyenin notu ve sertifika koşulu yazar.
    - **Katılımın alındı:** her oturum yoklamasında. Kaç oturuma katıldığını ve sertifika için kaç oturum gerektiğini söyler.
-   - **Günün özeti:** günün son oturumu bittikten sonra tek posta. Henüz yazılmadı.
+   - **Günün özeti:** günün son oturumu bittikten sonra tek posta.
 
 2. **İşlem postasıdırlar.** Kişinin kendi okutması tetikler, yalnız kendi katılımını anlatırlar. İletişim tercihine bakmaz, çıkış bağlantısı taşımaz, işlem postalarının kutusundan çıkarlar ([işlem postası ile duyuru ayrımı](0072-every-bulk-mail-honours-the-central-preference-and-skymail-keeps-a-per-stream-block-list.md)). Kişi düzeyinde kapatma ayarı yoktur.
 
@@ -29,10 +29,20 @@ Kapıda bileti okutulan ya da oturum yoklamasına katılan kişi bir haber almı
 
 9. **Alana girişin günü etkinliğin günüdür, takvim günü değil.** Gece yarısını geçen etkinlik tek gündür: 20.00'de giren kişi 01.00'de ikinci kez giriş yazdırmaz ve ikinci hoş geldin postası almaz. Etkinlik günü tanımlı değilse ve etkinlik 24 saatten uzunsa okutmanın İstanbul takvim günü geçer.
 
+## Uygulama durumu (2026-12-26)
+
+Üç posta da yazıldı.
+
+- `ATTENDANCE_MAIL=on` hoş geldin ve katılım postalarını açar. Günün özeti ayrıca `ATTENDANCE_SUMMARY_MAIL=on` ister. İkisi de varsayılan olarak kapalıdır.
+- Özet, günün son oturumu bittikten yarım saat sonra planlanır (`ATTENDANCE_SUMMARY_DELAY`, varsayılan `30m`). Özet açılmadan önce günü dolmuş etkinlik günleri için posta gitmez.
+- Düzenleyenin özet anahtarı `attendanceSummaryMail`'dir ve varsayılan olarak açıktır.
+
+Ayrıntılar: [kapı postaları](https://github.com/skylab-kulubu/core-backend/blob/main/docs/attendance-mail.md).
+
 ## Consequences
 
-- **core:** iki postanın kuyruğu ve işçisi, etkinlikte iki posta anahtarı, katılımcı notu, otomatik kapı düzeni ve etkinliğin kendi kapısı. Ayrıntılar core-backend'in [kapı postaları](https://github.com/skylab-kulubu/core-backend/blob/main/docs/attendance-mail.md) ve [alana giriş](https://github.com/skylab-kulubu/core-backend/blob/main/docs/venue-entry.md) belgelerindedir. Postaların tamamı tek ayarla kapatılabilir.
-- **Günün özeti** yazılınca kendi anahtarını alır ve aynı kurallara uyar.
+- **core:** üç postanın kuyruğu ve işçisi, etkinlikte üç posta anahtarı, katılımcı notu, otomatik kapı düzeni ve etkinliğin kendi kapısı. Ayrıntılar core-backend'in [kapı postaları](https://github.com/skylab-kulubu/core-backend/blob/main/docs/attendance-mail.md) ve [alana giriş](https://github.com/skylab-kulubu/core-backend/blob/main/docs/venue-entry.md) belgelerindedir. Postaların tamamı tek ayarla kapatılabilir.
+- **Günün özeti** kendi anahtarını taşır ve aynı kurallara uyar.
 - **SkyNotify:** her posta için zorunlu bir Bildirim türü. Üyeye e-posta ve uygulama kutusu, misafire yalnız e-posta gider.
 - **Panel:** kapı düzeni, posta anahtarları ve not etkinlik düzenleyicisindedir.
 - **CONTEXT.md:** Entry mode ve Venue entry güncellendi. Yeni terimler: Attendance mail, Attendee note.

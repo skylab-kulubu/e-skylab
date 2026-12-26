@@ -14,7 +14,7 @@ Bugünkü boşluk:
 - **Ulaşmayan adrese posta gitmeye devam ediyor.** Microsoft, geri dönen adresleri temizlemeyen göndericiyi daha sıkı denetliyor; sınırı aşan gönderici kısıtlanıyor (restricted entities, `5.1.8` / `5.1.90`). O zaman giriş kodları da gitmez.
 - **Bounce oranı ölçülemiyor.** Giriş akışının "bounce %5'i aşarsa" eşiği bir ölçüme dayanmıyor.
 
-Kayıt tabloları, ayrıştırıcı ve kuyruğa alırken bastırma 2026-10-20 ve 21'de SkyMail'e girdi (skymail-backend #86, #87, #89; hepsi production'da). Raporu kutudan çeken okuyucu henüz yok (hub bileti skymail-bounce-isleme 04). Bu kayıt okuyucunun ve bugün uygulanan kuralların dayanağıdır.
+Kayıt tabloları, ayrıştırıcı ve kuyruğa alırken bastırma 2026-10-20 ve 21'de SkyMail'e girdi (skymail-backend #86, #87, #89; hepsi production'da). Raporu kutudan çeken okuyucunun kodu da `main` dalındadır; `SKYNOTIFY_BOUNCE_READER` ile çalışır: `off` (varsayılan), `dry-run` (okur ve sayar, bastırmaz) ya da `on`. Bu kayıt okuyucunun ve bugün uygulanan kuralların dayanağıdır.
 
 Gönderen kutuları ADR-0072'de belirlendi: işlem akışı `hesap@` ve `bilgi@` (`bildirim.yildizskylab.com`), duyuru akışı kendi alt alanındaki kutu (karar 10). Kutuların hepsi paylaşılan kutudur; kimse onları okumaz. Kutuya gelen insan postası bir posta akışı kuralıyla `info@`'ya yönlendirilecek; teslim raporları, otomatik yanıtlar ve OOF yönlendirilmez. Kural 2026-10-25 itibarıyla Audit kipindedir: henüz yönlendirmez, yalnız eşleşmeleri kaydeder. Enforce'a geçiş hub bileti 02'dedir.
 

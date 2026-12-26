@@ -175,3 +175,16 @@ Yukarıdaki ekteki listeden "etkinliği düzenleyebilen üyeler (etkinlik politi
 - **Kişi kendini ekler ve çıkarır;** kendine puan ya da kazanan veremez. Okuma değişmez.
 - Etkinlik politikası etkinliği düzenleme, bilet okuma ve sertifika kararlarında aynen geçerlidir; yalnız yarışmacı yazmasından düştü.
 - Uygulama: core-backend #393 (59ac199).
+
+## Ek: birden çok aşama, geçiş ve birleşik sonuç (2026-12-25)
+
+Bir Competition'ın en çok on Stage'i olur; Stage'ler arka arkaya gelir ve tarihleri çakışmaz. Tek Stage'li yarışmanın kuralları ve API yanıtları değişmez.
+
+- **Geçiş (Advancement) bir defter satırıdır.** Organizatör bir Stage'den sonrakine geçenleri ilk N, puan sınırı ya da elle seçimle belirler ve nedenini yazar. Geçenler o anda kaydedilir: önceki Stage'de sonradan düzeltilen puan onları kendiliğinden değiştirmez, panel geçişin eskidiğini gösterir. Geçiş düzenlenmez, nedeniyle geri alınır.
+- **İlk N'de son sırayı paylaşanların hepsi geçer.** Sayı tam tutsun isteniyorsa eşitlik önce bozulur.
+- **Geçmeyen Entrant sonraki Stage'in hiçbir tablosunda yoktur** ve orada puan alamaz. Önceki Stage'in sıralamasında kalır.
+- **Organizatör dışındakiler tek tablo görür:** birinin geçtiği son Stage'inki, o Stage'in kendi görünürlüğüyle. Önceki Stage'lerin tabloları organizatörde kalır.
+- **Sonuç Stage'in değil, yarışmanındır.** Result publication son Stage'dekileri sıralar. Puan üç yoldan biriyle çıkar: son Stage'in puanı (varsayılan), Stage puanlarının ağırlıklı toplamı ya da her Stage'deki dereceye verilen puan.
+- **Farklı stratejilerin puanı olduğu gibi toplanmaz.** Ağırlıklı toplamda puanlar önce Stage'in en yükseğine ya da en düşük ve en yüksek arasına oranlanır; oranlamadan toplamak yalnız bütün Stage'ler aynı stratejideyse seçilir.
+- **Eşit toplamda son Stage'deki derece ayırır;** o da eşitse derece paylaşılır.
+- **İlan edilmiş sonuç değişmez.** Geçiş, geri alma, yeni Stage ya da başka bir birleştirme kuralı yalnız bir sonraki sürüme girer.
