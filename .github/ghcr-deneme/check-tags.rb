@@ -62,6 +62,133 @@ cases = {
   end
 end
 
+# Hangi etiket hemen basılır, hangisi sınavı bekler: "denendi" diyenler (tree-, production) bekler.
+sha = "a" * 40
+script = jobs.fetch("hazirlik").fetch("steps").find { |step| step["id"] == "karar" }.fetch("run")
+{
+  "main" => ["", %w[sha-aaaaaaa], []],
+  "main " => ["tam-sha agac", ["sha-aaaaaaa", sha], ["tree-#{sha}"]],
+  "production" => ["tam-sha agac", ["sha-aaaaaaa", sha], ["production", "tree-#{sha}"]]
+}.each do |branch, (extra, now, later)|
+  Dir.mktmpdir do |dir|
+    env = {
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
+      "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+      "GITHUB_SHA" => sha, "GITHUB_REF" => "refs/heads/#{branch.strip}", "GITHUB_EVENT_NAME" => "push",
+      "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app", "PLATFORMLAR" => "linux/amd64",
+      "EK_ETIKETLER" => extra, "DENEME" => "false", "ERROR" => "ERROR: REF: not found"
+    }
+    log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true)
+    lists = %w[etiketler sinav_etiketleri].map do |name|
+      File.read("#{dir}/out")[/^#{name}<<ETIKETLER_SONU\n(.*?)^ETIKETLER_SONU$/m, 1].lines.map { |tag| tag.chomp.split(":").last }
+    end
+    unless status.success? && lists == [now, later]
+      abort "etiket bölüşümü / #{branch}: #{lists.inspect}, beklenen #{[now, later].inspect}\n#{log}"
+    end
+  end
+end
+
+# Sınav: yalnız bu commit'in push, elle ya da zamanlanmış koşusunda gate işi yeşilse geçer. Sahte gh süzgeci jq'yla gerçekten
+# uygular; sleep, SECONDS'ı ilerletir. RUNS her sorguda bir satır: "olay durum gate-sonucu"; son satır kalır.
+script = jobs.fetch("sinav").fetch("steps").find { |step| step["id"] == "sinav" }.fetch("run")
+gate_stubs = <<~'BASH'
+  sleep() { SECONDS=$((SECONDS + $1)); }
+  gh() {
+    local path='' query='' n state event status result
+    while (( $# )); do
+      case $1 in --jq) query=$2; shift ;; repos/*) path=$1 ;; esac
+      shift
+    done
+    if [[ $path == */jobs* ]]; then
+      result=$(<"$RUNNER_TEMP/gate")
+      if [[ $result == hata ]]; then echo "HTTP 502" >&2; return 1; fi
+      jq -n --arg r "$result" '{jobs: [{name: "test (0)", conclusion: "success"}, {name: "gate", conclusion: $r}]}' | jq -r "$query"
+      return
+    fi
+    if [[ $path == *"checks.yml/runs?per_page=100" ]]; then
+      # Süzgeçsiz liste: başka commit'in yeşil koşusu hep var; BACKUP doluysa bu commit'inki de.
+      jq -n --arg h "$GITHUB_SHA" --arg b "$BACKUP" '{workflow_runs: ([{id: 8, event: "push", status: "completed", head_sha: ("b" * 40)}]
+        + if $b == "" then [] else [{id: 7, event: "push", status: "completed", head_sha: $h}] end)}' | jq -r "$query"
+      echo "$BACKUP" > "$RUNNER_TEMP/gate"
+      return
+    fi
+    [[ $path == *"checks.yml/runs?head_sha=$GITHUB_SHA&"* ]] || { echo "beklenmeyen yol: $path" >&2; exit 9; }
+    echo x >> "$RUNNER_TEMP/polls"
+    n=$(wc -l < "$RUNNER_TEMP/polls")
+    state=$(sed -n "${n// /}p" <<<"$RUNS"); [[ -n $state ]] || state=$(tail -n 1 <<<"$RUNS")
+    read -r event status result <<<"$state"
+    if [[ $event == hata ]]; then echo "HTTP 502" >&2; return 1; fi
+    echo "${result:-}" > "$RUNNER_TEMP/gate"
+    if [[ $event == yok ]]; then echo '{"workflow_runs":[]}' | jq -r "$query"; return; fi
+    jq -n --arg e "$event" --arg s "$status" --arg h "$GITHUB_SHA" '{workflow_runs: [{id: 7, event: $e, status: $s, head_sha: $h}]}' | jq -r "$query"
+  }
+BASH
+{
+  "yeşil" => ["push completed success", true, 1],
+  "sürüyor, sonra yeşil" => ["push in_progress null\npush completed success", true, 2],
+  "kırmızı" => ["push completed failure", false, 1],
+  "iptal" => ["push completed cancelled", false, 1],
+  "atlanmış" => ["push completed skipped", false, 1],
+  "sürüyor, sonra kırmızı" => ["push in_progress null\npush completed failure", false, 2],
+  "elle koşu yeşil" => ["workflow_dispatch completed success", true, 1],
+  "yalnız PR koşusu yeşil" => ["pull_request completed success", false, 11],
+  "geç başlıyor" => ["yok\nyok\npush completed success", true, 3],
+  "hiç başlamıyor" => ["yok", false, 11],
+  "API bir kez düşüyor" => ["hata\npush completed success", true, 2],
+  "işler bir kez okunamıyor" => ["push completed hata\npush completed success", true, 2],
+  "hiç bitmiyor" => ["push in_progress null", false, 51],
+  "çağıran bekledi" => ["push completed failure", true, 0, ""],
+  "süzgeç koşuyu göstermiyor, yedek liste yeşil" => ["yok", true, 1, nil, "success"],
+  "süzgeç koşuyu göstermiyor, yedek liste kırmızı" => ["yok", false, 1, nil, "failure"]
+}.each do |name, (runs, success, polls, workflow, backup)|
+  Dir.mktmpdir do |dir|
+    env = {
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+      "GITHUB_SHA" => sha, "GITHUB_REPOSITORY" => "example/app",
+      "GATE_IS_AKISI" => workflow || "checks.yml", "GATE_ISI" => "gate", "RUNS" => runs, "BACKUP" => backup.to_s,
+      "GITHUB_REF" => "refs/heads/main"
+    }
+    log, status = Open3.capture2e(env, "bash", "-c", gate_stubs + script, unsetenv_others: true)
+    asked = File.exist?("#{dir}/polls") ? File.readlines("#{dir}/polls").size : 0
+    unless status.success? == success && asked == polls
+      abort "sinav / #{name}: çıkış #{status.exitstatus}, sorgu #{asked} (beklenen #{polls})\n#{log}"
+    end
+  end
+end
+
+# Hotfix etiketi yalnız commit hâlâ production'ın başıysa ilerler; okunamayan dal da durdurur.
+script = jobs.fetch("etiketle").fetch("steps").find { |step| step["id"] == "etiketle" }.fetch("run")
+head_stubs = <<~'BASH'
+  gh() { if [[ $HEAD == hata ]]; then echo "HTTP 502" >&2; return 1; fi; echo "$HEAD"; }
+  docker() { if [[ $3 == create ]]; then touch "$RUNNER_TEMP/created"; else printf '{}'; fi; }
+BASH
+{
+  "baş" => ["production", sha, true],
+  "dal ilerlemiş" => ["production", "b" * 40, false],
+  "dal okunamıyor" => ["production", "hata", false],
+  "main" => ["main", "b" * 40, true]
+}.each do |name, (branch, head, success)|
+  Dir.mktmpdir do |dir|
+    env = {
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+      "GITHUB_SHA" => sha, "GITHUB_REPOSITORY" => "example/app", "GITHUB_REF" => "refs/heads/#{branch}", "HEAD" => head,
+      "IMAJ" => "ghcr.io/example/app", "OZET" => "sha256:#{Digest::SHA256.hexdigest('{}')}", "ETIKETLER" => "ghcr.io/example/app:x\n"
+    }
+    log, status = Open3.capture2e(env, "bash", "-c", head_stubs + script, unsetenv_others: true)
+    unless status.success? == success && File.exist?("#{dir}/created") == success
+      abort "etiketle / #{name}: çıkış #{status.exitstatus}\n#{log}"
+    end
+  end
+end
+
+# Etiketi ya da kancayı oynatan her iş sınavı bekler.
+{"etiketle" => "sinav", "sandbox" => "sinav", "kanca" => "etiketle"}.each do |job, gate|
+  definition = jobs.fetch(job)
+  unless definition.fetch("needs").include?(gate) && definition.fetch("if").include?("needs.#{gate}.result == 'success'")
+    abort "#{job} işi #{gate} işini beklemiyor"
+  end
+end
+
 # Basılan etiketin okunması: "not found" yeniden denenir, başka hata ve özet uyuşmazlığı hemen durdurur.
 index = '{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[{"platform":{"os":"linux","architecture":"amd64"}}]}'
 digest = "sha256:#{Digest::SHA256.hexdigest(index)}"
@@ -88,7 +215,7 @@ examples = {
   "özet başka" => [0, missing, "{}", false, 0]
 }
 
-{"birlestir" => "dizin", "terfi" => "terfi", "sandbox" => "sandbox"}.each do |job, id|
+{"birlestir" => "dizin", "terfi" => "terfi", "etiketle" => "etiketle", "sandbox" => "sandbox"}.each do |job, id|
   script = jobs.fetch(job).fetch("steps").find { |step| step["id"] == id }.fetch("run")
   examples.each do |name, (fails, error, pushed, success, sleeps)|
     Dir.mktmpdir do |dir|
@@ -97,7 +224,7 @@ examples = {
       env = {
         "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
         "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
-        "GITHUB_SHA" => "a" * 40, "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app",
+        "GITHUB_SHA" => "a" * 40, "GITHUB_REF" => "refs/heads/main", "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app",
         "ETIKETLER" => "ghcr.io/example/app:sha-aaaaaaa\n", "PLATFORMLAR" => "linux/amd64", "SAYI" => "1",
         "KAYNAK_ADRESI" => "https://github.com/example/app", "KAYNAK" => "ghcr.io/example/app:sha-bbbbbbb",
         "DOGRULANAN" => digest, "OZET" => digest,

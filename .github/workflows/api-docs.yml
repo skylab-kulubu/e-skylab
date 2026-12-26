@@ -116,5 +116,7 @@ jobs:
     with:
       imaj: ghcr.io/skylab-kulubu/e-skylab-api-docs
       dockerfile: apps/api-docs/Dockerfile
+      # Bu iş yukarıdaki sayfa ve konteyner işlerinden sonra koşar; bekleyecek başka denetim yok.
+      gate_is_akisi: ""
     secrets:
       sandbox_kancasi: ${{ secrets.DOKPLOY_SANDBOX_DEPLOY_HOOK }}
