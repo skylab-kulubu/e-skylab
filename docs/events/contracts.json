@@ -7,14 +7,14 @@
   ],
   "repository": "skylab-kulubu/e-skylab",
   "producers": [
-    { "name": "keycloak", "repo": "skylab-kulubu/e-skylab-keycloak", "path": "rabbitmq-provider/asyncapi.json", "sha256": "c297ce41e6042d4bfa29915e139e46453f20981a3efeb1179205ce60f4f5639c" },
+    { "name": "keycloak", "repo": "skylab-kulubu/e-skylab-keycloak", "path": "rabbitmq-provider/asyncapi.json", "sha256": "ec3038d3d26bc0f958a24c028f9a90d0a00c2f39e11da8b1617cc687590f65c2" },
     { "name": "forms", "local": true, "path": "docs/events/forms.asyncapi.json" },
-    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "e0fad48a042ea551b6d80b736d57b530d392b14ac073913cfea84ec067439e7c" },
+    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "a1953eea68583a7e57467f9518fc372397d821cb39211f0e2a8a7496bf7e9c8d" },
     { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "1bf42c43b6a2ab481e5924237d1ce0f81e8eb5171ba6fcb7978e084e59681bc5" },
     { "name": "skymail-exchange-worker", "namespace": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "exchange-worker/asyncapi.json", "sha256": "b46c9b31bfc7ab4a49e84d9dbf57bfb77f0009d05750b16f5b636f91e13441fe" }
   ],
   "consumers": [
-    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "e0fad48a042ea551b6d80b736d57b530d392b14ac073913cfea84ec067439e7c", "copies": "contracts/producers.json", "receives": ["keycloak", "forms"] },
+    { "name": "core", "repo": "skylab-kulubu/core-backend", "path": "asyncapi.json", "sha256": "a1953eea68583a7e57467f9518fc372397d821cb39211f0e2a8a7496bf7e9c8d", "copies": "contracts/producers.json", "receives": ["keycloak", "forms"] },
     { "name": "skymail", "repo": "skylab-kulubu/skymail-backend", "path": "asyncapi.json", "sha256": "1bf42c43b6a2ab481e5924237d1ce0f81e8eb5171ba6fcb7978e084e59681bc5", "copies": "contracts/producers.json", "receives": ["core", "skymail-exchange-worker"] },
     { "name": "skymail-exchange-worker", "repo": "skylab-kulubu/skymail-backend", "path": "exchange-worker/asyncapi.json", "sha256": "b46c9b31bfc7ab4a49e84d9dbf57bfb77f0009d05750b16f5b636f91e13441fe", "receives": ["skymail"] },
     { "name": "skynotify", "repo": "skylab-kulubu/skynotify-backend", "path": "asyncapi.json", "sha256": "44cc95c183700644c23c75bdde6cf890891b7dcf05b95e88d34e50a9ae575a5b", "copies": "contracts/producers.json", "receives": ["core"] }
