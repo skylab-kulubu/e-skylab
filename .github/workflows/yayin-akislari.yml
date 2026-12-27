@@ -97,4 +97,5 @@ jobs:
       imaj: ghcr.io/skylab-kulubu/e-skylab-deneme
       baglam: .github/ghcr-deneme
       dockerfile: .github/ghcr-deneme/Dockerfile
+      onbelleksiz_asama: son
       deneme: true

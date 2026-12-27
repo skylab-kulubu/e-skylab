@@ -38,6 +38,12 @@ name: GHCR yayını (ortak)
 # Sınav: derleme testleri beklemez, "bu imaj denenmiş" diyen etiketler bekler. sinav işi bu commit'in gate_is_akisi
 #   koşusunda gate_isi yeşil olana dek bekler; kırmızıysa tree-<ağaç>, sandbox ve (hotfix'te) production oynamaz,
 #   Dokploy kancası çağrılmaz. Denetim sonradan yeşile dönerse bu koşunun düşen işleri yeniden koşturulur.
+# Önbellek: katmanlar GitHub önbelleğinde durur; Dockerfile satırı ve taban imaj değişmedikçe `apk upgrade` de oradan
+#   gelir ve sonradan çıkan güvenlik düzeltmesi imaja girmez. onbelleksiz_asama son aşamanın adını alır
+#   (FROM alpine:… AS son → onbelleksiz_asama: son) ve o aşamayı her derlemede baştan koşar; öbür aşamalar (bağımlılıklar,
+#   derleme) önbellekten gelmeye devam eder. Paket güncelleme satırı o aşamanın kendisinde olmalı; `FROM base` ile
+#   devraldığı aşamadaki satır önbellekten gelir. Ad son aşamanınki değilse iş derlemeden durur, çünkü BuildKit
+#   tanımadığı adı sessizce yok sayar. Girdi verilmezse her aşama önbellekten gelir.
 # production: ağacı main'de test edilmiş imaj yeniden derlenmez, olduğu gibi terfi eder (dizin
 #   aynı özetle kalır): production ve sha-<7>. Ağaç main'in geçmişindeyse (git) test edilmiş imaj aranır; yeşil gate ya da
 #   imaj yoksa iş açık hatayla DURUR (en çok 30 dk süren main koşusunu bekler), derlemez. Yalnız main'in hiç görmediği ağaç
@@ -96,6 +102,10 @@ on:
         default: ""
       derleme_argumanlari:
         description: docker/build-push-action build-args (satır başına AD=DEĞER; sır değil)
+        type: string
+        default: ""
+      onbelleksiz_asama:
+        description: "Her derlemede önbelleksiz koşacak son aşamanın Dockerfile'daki adı (güvenlik güncellemesi satırı orada); boşsa bütün aşamalar önbellekten gelir"
         type: string
         default: ""
       tarama:
@@ -368,6 +378,30 @@ jobs:
             echo "cikti=type=image,name=$IMAJ,push-by-digest=true,name-canonical=true,push=true" >>"$GITHUB_OUTPUT"
           fi
 
+      # BuildKit, --no-cache-filter'a verilen ad Dockerfile'da yoksa bir şey söylemeden önbelleği kullanır.
+      # Aşama adlarını Dockerfile'ı ayrıştıran BuildKit'in kendisi verir; adsız aşamanın "name" alanı yoktur.
+      - name: Önbelleksiz aşama son aşama mı
+        id: asama
+        if: ${{ inputs.onbelleksiz_asama != '' }}
+        env:
+          ASAMA: ${{ inputs.onbelleksiz_asama }}
+          BAGLAM: ${{ inputs.baglam }}
+          DOCKERFILE: ${{ inputs.dockerfile }}
+        run: |
+          set -euo pipefail
+          [[ $ASAMA =~ ^[a-z][a-z0-9_.-]*$ ]] || { echo "onbelleksiz_asama tek bir aşama adı olmalı (küçük harf, rakam, _ . -): $ASAMA" >&2; exit 1; }
+          hedefler=$(docker buildx build --call=targets,format=json --file "$DOCKERFILE" "$BAGLAM")
+          son=$(jq -r '[.targets[] | select(.default)][0].name // ""' <<<"$hedefler")
+          if [[ -z $son ]]; then
+            echo "$DOCKERFILE dosyasının son aşaması adsız: son FROM satırına \"AS $ASAMA\" ekle ya da onbelleksiz_asama girdisini kaldır." >&2
+            exit 1
+          fi
+          if [[ $son != "$ASAMA" ]]; then
+            echo "onbelleksiz_asama \"$ASAMA\" $DOCKERFILE dosyasındaki son aşamanın adı değil (son aşama: $son): girdiyi ya da son FROM satırını düzelt." >&2
+            exit 1
+          fi
+          echo "Önbelleksiz derlenen aşama: $ASAMA" >>"$GITHUB_STEP_SUMMARY"
+
       - name: Derle
         id: derleme
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -377,6 +411,7 @@ jobs:
           platforms: ${{ matrix.platform }}
           outputs: ${{ steps.cikti.outputs.cikti }}
           build-args: ${{ inputs.derleme_argumanlari }}
+          no-cache-filters: ${{ inputs.onbelleksiz_asama }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
