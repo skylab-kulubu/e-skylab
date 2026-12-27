@@ -45,7 +45,8 @@ name: Göç denetimi (ortak)
 # 4. İsteğe bağlı kilit başlığı: göç dosyasında "-- kilit: tablo1, tablo2" (sunucu kilit kapısı
 #    yalnız bu tablolara bakar; yoksa ürün veritabanının tamamına).
 # 5. Doğrulama dosyası: bu PR'ın ya da itişin eklediği her ileri göçte zorunlu, daha önce main'e girmiş
-#    göçte istenmez; production'da olmayan göçünkini silmek de kırmızıdır. Yeri: golang-migrate'te
+#    göçte istenmez; production'da olmayan göçünkini silmek de kırmızıdır. Eksik dosya yalnız göçü ekleyen
+#    koşuda kırmızıdır: sonraki main raporu "gecti" olabilir, dogrulama null kalır ve yayın durur. Yeri: golang-migrate'te
 #    <dizin>/<sürüm>.verify.sql, account-center'da <dizin>/verify/<sürüm>.verify.sql. Statik denetim: tek deyim, biçimi
 #    "SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END", parantez dışında FROM/WHERE/ORDER … yok (tek satır,
 #    0 ya da 1); yazma/DDL/kilit sözcüğü, tırnaklı ad, dolar tırnağı, ters bölü, pg_get_* dışında
@@ -62,8 +63,8 @@ name: Göç denetimi (ortak)
 #   goc_listesi[]: production'da olmayan göçler, sürüm sırasıyla: {surum, dosya, sha256,
 #     geri {dosya, sha256} | null, lint {sonuc, ihlaller [{kural, satir, mesaj}], istisnalar
 #     [{satir, tur, kurallar, gerekce}], istisna_hatalari [..]}, kilit [..] | null, kilit_hatasi,
-#     dogrulama {dosya, sha256, sonuc, hata} | null (dosya yok), dogrulama_hatasi (zorunlu dosya yok)
-#     | null, pr_degisti}; lint.sonuc gecti | kaldi | oncesi
+#     dogrulama {dosya, sha256, sonuc, hata} | null (dosya yok), dogrulama_hatasi (zorunlu dosya yok;
+#     yalnız göçü ekleyen ya da dosyayı silen koşuda) | null, pr_degisti}; lint.sonuc gecti | kaldi | oncesi
 #     (lint_disi'ndaki, bu koşuda değişmemiş göç: lint'ten geçmedi, toplu yayın inceleme etiketine bakar);
 #   degismezlik {sonuc, hatalar [{dosya, neden}]}; sira {sonuc, hatalar [..]};
 #   tanınmayan dosyalar sira.hatalar'da.
@@ -276,7 +277,13 @@ jobs:
           # PR'da ve itişte: birleşmiş göç dosyası (ileri/geri) değişmez, silinmez.
           aralik_tabani=''
           if [[ $OLAY == pull_request && -n $TABAN ]]; then
-            aralik_tabani=$(git merge-base "$TABAN" "$BAS")
+            # HEAD, PR ucunun hedef dalla birleştirme commit'iyse ilk ebeveyni hedefin denetlenen halidir. base.sha
+            # ondan eski kalabilir; o arada main'e giren göçler PR'ın sayılırdı.
+            if [[ -n $PR_BAS && $(git rev-parse -q --verify "$BAS^2" || true) == "$PR_BAS" ]]; then
+              aralik_tabani=$(git rev-parse "$BAS^1")
+            else
+              aralik_tabani=$(git merge-base "$TABAN" "$BAS")
+            fi
           elif [[ $OLAY == push && $ONCEKI =~ ^[0-9a-f]{40}$ && $ONCEKI != 0000000000000000000000000000000000000000 ]] && git cat-file -e "$ONCEKI^{commit}" 2>/dev/null; then
             aralik_tabani=$ONCEKI
           fi
