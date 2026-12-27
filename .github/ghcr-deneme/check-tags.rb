@@ -189,6 +189,44 @@ end
   end
 end
 
+# Önbelleksiz aşama: BuildKit tanımadığı adı sessizce yok sayar, bu yüzden ad son aşamanınki değilse iş durur.
+build = jobs.fetch("derle").fetch("steps")
+check = build.index { |step| step["id"] == "asama" } or abort "derle: önbelleksiz aşama adımı yok"
+compile = build.index { |step| step["id"] == "derleme" }
+unless check < compile && build[check]["if"] == "${{ inputs.onbelleksiz_asama != '' }}" &&
+       build[compile]["with"]["no-cache-filters"] == "${{ inputs.onbelleksiz_asama }}"
+  abort "derle: önbelleksiz aşama derlemeden önce denetlenmiyor ya da derlemeye geçmiyor"
+end
+stage_stubs = <<~'BASH'
+  docker() {
+    [[ "$*" == "buildx build --call=targets,format=json --file app/Dockerfile app" ]] || { echo "beklenmeyen çağrı: $*" >&2; return 9; }
+    if [[ $TARGETS == hata ]]; then echo "ERROR: dockerfile parse error" >&2; return 1; fi
+    printf '%s' "$TARGETS"
+  }
+BASH
+named = '{"targets":[{"name":"builder","base":"golang"},{"name":"son","default":true,"base":"alpine"}],"sources":["Rg=="]}'
+unnamed = '{"targets":[{"name":"builder","base":"golang"},{"default":true,"base":"alpine"}],"sources":["Rg=="]}'
+{
+  "son aşama" => ["son", named, true, ""],
+  "ad Dockerfile'da yok" => ["runner", named, false, "son aşamanın adı değil"],
+  "aşama var ama son değil" => ["builder", named, false, "son aşamanın adı değil"],
+  "son aşama adsız" => ["son", unnamed, false, "son aşaması adsız"],
+  "iki ad" => ["builder,son", named, false, "tek bir aşama adı"],
+  "büyük harf" => ["Son", named, false, "tek bir aşama adı"],
+  "Dockerfile okunamıyor" => ["son", "hata", false, "parse error"]
+}.each do |name, (stage, targets, success, message)|
+  Dir.mktmpdir do |dir|
+    env = {
+      "PATH" => ENV.fetch("PATH"), "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+      "ASAMA" => stage, "TARGETS" => targets, "BAGLAM" => "app", "DOCKERFILE" => "app/Dockerfile"
+    }
+    log, status = Open3.capture2e(env, "bash", "-c", stage_stubs + build[check].fetch("run"), unsetenv_others: true)
+    unless status.success? == success && log.b.include?(message.b)
+      abort "önbelleksiz aşama / #{name}: çıkış #{status.exitstatus}\n#{log}"
+    end
+  end
+end
+
 # Basılan etiketin okunması: "not found" yeniden denenir, başka hata ve özet uyuşmazlığı hemen durdurur.
 index = '{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[{"platform":{"os":"linux","architecture":"amd64"}}]}'
 digest = "sha256:#{Digest::SHA256.hexdigest(index)}"
