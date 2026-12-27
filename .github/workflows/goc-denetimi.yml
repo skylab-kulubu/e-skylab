@@ -54,9 +54,6 @@ name: Göç denetimi (ortak)
 #    8192 bayt UTF-8. Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
 #    BEGIN READ ONLY içinde, statement_timeout ve lock_timeout ile koşar, tam bir satır 0/1 bekler:
 #    göçten önce 0, sonra 1.
-#    Sorgu tablo ve sütunu information_schema'da değil pg_catalog'da arasın (sütun için pg_attribute,
-#    NOT attisdropped): information_schema yalnız bağlanan rolün yetkili olduğu nesneleri gösterir, göç
-#    uygulanmışken 0 dönebilir. Örnek: .github/goc-deneme/dogrulama.
 # PR'da yalnız PR'ın değiştirdiği göçlerin lint/başlık/doğrulama hataları kırmızıdır (main'deki
 # eski göçler raporda görünür); main'e itişte production'da olmayan her göçünki.
 #
