@@ -1,4 +1,4 @@
-name: Ölçüm (ürünler)
+name: Ölçüm (ürünler, kaynak değişince)
 # Yalnız ölçüm dalında: birleşmez. Hiçbir yere imaj basılmaz (deneme: true).
 on:
   push:
@@ -13,17 +13,13 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 3
       matrix:
         include:
           - {ad: core-backend, repo: core-backend, sha: 173f601e5948baf3452ce3e0a5ad3db87dc8b58a, dockerfile: Dockerfile, asama: son, mimari: amd64, kosucu: ubuntu-24.04, ortak: true}
-          - {ad: core-backend, repo: core-backend, sha: 173f601e5948baf3452ce3e0a5ad3db87dc8b58a, dockerfile: Dockerfile, asama: son, mimari: arm64, kosucu: ubuntu-24.04-arm, ortak: true}
           - {ad: media-frame, repo: core-backend, sha: 173f601e5948baf3452ce3e0a5ad3db87dc8b58a, dockerfile: Dockerfile.frame, asama: son, mimari: amd64, kosucu: ubuntu-24.04, ortak: true}
-          - {ad: media-frame, repo: core-backend, sha: 173f601e5948baf3452ce3e0a5ad3db87dc8b58a, dockerfile: Dockerfile.frame, asama: son, mimari: arm64, kosucu: ubuntu-24.04-arm, ortak: true}
           - {ad: skynotify-backend, repo: skynotify-backend, sha: 0e8fb9e8f189ab65723deb9ee8eead261a926101, dockerfile: Dockerfile, asama: son, mimari: amd64, kosucu: ubuntu-24.04, ortak: true}
-          - {ad: skynotify-backend, repo: skynotify-backend, sha: 0e8fb9e8f189ab65723deb9ee8eead261a926101, dockerfile: Dockerfile, asama: son, mimari: arm64, kosucu: ubuntu-24.04-arm, ortak: true}
           - {ad: skymail-backend, repo: skymail-backend, sha: 5550fa730438e37ac41c8c3c2f2e10984b7c32df, dockerfile: Dockerfile, asama: son, mimari: amd64, kosucu: ubuntu-24.04, ortak: true}
-          - {ad: skymail-backend, repo: skymail-backend, sha: 5550fa730438e37ac41c8c3c2f2e10984b7c32df, dockerfile: Dockerfile, asama: son, mimari: arm64, kosucu: ubuntu-24.04-arm, ortak: true}
           - {ad: account-center, repo: account-center, sha: 38ee860b88d6ee3297359499765f539a6adfc2af, dockerfile: Dockerfile, asama: runner, mimari: amd64, kosucu: ubuntu-24.04, ortak: false}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,20 +37,21 @@ jobs:
           sed -n "${n}p" "$DF" | grep -q " AS $ASAMA\$" || sed -i "${n}s/\$/ AS $ASAMA/" "$DF"
           sed -n "${n}p" "$DF"
 
+      - name: Kaynak değişikliği 1
+        env:
+          AD: ${{ matrix.ad }}
+        run: |
+          set -euo pipefail
+          case $AD in
+            core-backend) d=cmd/core-backend ;;
+            media-frame) d=cmd/media-frame ;;
+            skynotify-backend) d=. ;;
+            skymail-backend) d=cmd/skymail-backend ;;
+            account-center) echo "1 ${{ github.run_id }}" > public/olcum.txt; exit 0 ;;
+          esac
+          printf 'package main\n\nimport "os"\n\nfunc init() {\n\tif os.Getenv("OLCUM") == "1-${{ github.run_id }}" {\n\t\tprintln("1")\n\t}\n}\n' > "$d/olcum.go"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: 0 ilk derleme (önbelleği doldurur)
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: ${{ matrix.dockerfile }}
-          platforms: linux/${{ matrix.mimari }}
-          outputs: ${{ matrix.ortak && format('type=oci,dest={0}/imaj.tar', runner.temp) || 'type=docker' }}
-          provenance: ${{ matrix.ortak && 'mode=max' || 'false' }}
-          sbom: ${{ matrix.ortak }}
-          cache-to: type=gha,mode=max,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: A1 önbellekli
+      - name: C1 önbellekli
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -66,8 +63,21 @@ jobs:
           cache-from: type=gha,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
           cache-to: type=gha,mode=max,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
 
+      - name: Kaynak değişikliği 2
+        env:
+          AD: ${{ matrix.ad }}
+        run: |
+          set -euo pipefail
+          case $AD in
+            core-backend) d=cmd/core-backend ;;
+            media-frame) d=cmd/media-frame ;;
+            skynotify-backend) d=. ;;
+            skymail-backend) d=cmd/skymail-backend ;;
+            account-center) echo "2 ${{ github.run_id }}" > public/olcum.txt; exit 0 ;;
+          esac
+          printf 'package main\n\nimport "os"\n\nfunc init() {\n\tif os.Getenv("OLCUM") == "2-${{ github.run_id }}" {\n\t\tprintln("2")\n\t}\n}\n' > "$d/olcum.go"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: B1 son aşama önbelleksiz
+      - name: D1 son aşama önbelleksiz
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -80,8 +90,21 @@ jobs:
           cache-from: type=gha,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
           cache-to: type=gha,mode=max,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
 
+      - name: Kaynak değişikliği 3
+        env:
+          AD: ${{ matrix.ad }}
+        run: |
+          set -euo pipefail
+          case $AD in
+            core-backend) d=cmd/core-backend ;;
+            media-frame) d=cmd/media-frame ;;
+            skynotify-backend) d=. ;;
+            skymail-backend) d=cmd/skymail-backend ;;
+            account-center) echo "3 ${{ github.run_id }}" > public/olcum.txt; exit 0 ;;
+          esac
+          printf 'package main\n\nimport "os"\n\nfunc init() {\n\tif os.Getenv("OLCUM") == "3-${{ github.run_id }}" {\n\t\tprintln("3")\n\t}\n}\n' > "$d/olcum.go"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: B2 son aşama önbelleksiz
+      - name: D2 son aşama önbelleksiz
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -94,8 +117,21 @@ jobs:
           cache-from: type=gha,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
           cache-to: type=gha,mode=max,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
 
+      - name: Kaynak değişikliği 4
+        env:
+          AD: ${{ matrix.ad }}
+        run: |
+          set -euo pipefail
+          case $AD in
+            core-backend) d=cmd/core-backend ;;
+            media-frame) d=cmd/media-frame ;;
+            skynotify-backend) d=. ;;
+            skymail-backend) d=cmd/skymail-backend ;;
+            account-center) echo "4 ${{ github.run_id }}" > public/olcum.txt; exit 0 ;;
+          esac
+          printf 'package main\n\nimport "os"\n\nfunc init() {\n\tif os.Getenv("OLCUM") == "4-${{ github.run_id }}" {\n\t\tprintln("4")\n\t}\n}\n' > "$d/olcum.go"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: A2 önbellekli
+      - name: C2 önbellekli
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -107,8 +143,21 @@ jobs:
           cache-from: type=gha,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
           cache-to: type=gha,mode=max,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
 
+      - name: Kaynak değişikliği 5
+        env:
+          AD: ${{ matrix.ad }}
+        run: |
+          set -euo pipefail
+          case $AD in
+            core-backend) d=cmd/core-backend ;;
+            media-frame) d=cmd/media-frame ;;
+            skynotify-backend) d=. ;;
+            skymail-backend) d=cmd/skymail-backend ;;
+            account-center) echo "5 ${{ github.run_id }}" > public/olcum.txt; exit 0 ;;
+          esac
+          printf 'package main\n\nimport "os"\n\nfunc init() {\n\tif os.Getenv("OLCUM") == "5-${{ github.run_id }}" {\n\t\tprintln("5")\n\t}\n}\n' > "$d/olcum.go"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: A3 önbellekli
+      - name: C3 önbellekli
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -120,8 +169,21 @@ jobs:
           cache-from: type=gha,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
           cache-to: type=gha,mode=max,scope=olcum-${{ matrix.ad }}-${{ matrix.mimari }}
 
+      - name: Kaynak değişikliği 6
+        env:
+          AD: ${{ matrix.ad }}
+        run: |
+          set -euo pipefail
+          case $AD in
+            core-backend) d=cmd/core-backend ;;
+            media-frame) d=cmd/media-frame ;;
+            skynotify-backend) d=. ;;
+            skymail-backend) d=cmd/skymail-backend ;;
+            account-center) echo "6 ${{ github.run_id }}" > public/olcum.txt; exit 0 ;;
+          esac
+          printf 'package main\n\nimport "os"\n\nfunc init() {\n\tif os.Getenv("OLCUM") == "6-${{ github.run_id }}" {\n\t\tprintln("6")\n\t}\n}\n' > "$d/olcum.go"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: B3 son aşama önbelleksiz
+      - name: D3 son aşama önbelleksiz
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
