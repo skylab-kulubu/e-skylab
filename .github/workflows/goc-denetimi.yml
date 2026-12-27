@@ -43,11 +43,13 @@ name: Göç denetimi (ortak)
 #    Lint, kilit başlığı ve doğrulama aynı ayrıştırmayı okur: SQL, PostgreSQL'in sözcük kurallarıyla ayrılır
 #    (iş içindeki sql.pl). Kapanmayan yorum, dize ya da $ metni "ayristirma" ihlalidir.
 #    yetki-degisikligi (squawk'ın değil, bu işin kuralı): göç rol, yetki, sahiplik ve şema düzenini değiştirmez:
-#    GRANT, REVOKE, ALTER DEFAULT PRIVILEGES, OWNER TO, REASSIGN/DROP OWNED, CREATE SCHEMA, CREATE EXTENSION,
-#    CREATE/ALTER/DROP ROLE (USER, GROUP), SET ROLE, SET SESSION AUTHORIZATION, SECURITY DEFINER, ROW LEVEL SECURITY.
+#    GRANT, REVOKE, ALTER DEFAULT PRIVILEGES, OWNER TO, REASSIGN/DROP OWNED, CREATE/ALTER/DROP SCHEMA, ALTER … SET SCHEMA,
+#    CREATE EXTENSION, CREATE/ALTER/DROP ROLE (USER, GROUP), SET ROLE, SET SESSION AUTHORIZATION, set_config('role' …),
+#    SECURITY DEFINER, ROW LEVEL SECURITY (açma, kapatma), CREATE/ALTER/DROP POLICY.
 #    Bu düzen ayrı bir adımla kurulur; göç bozarsa uygulama tablolara erişemeyebilir ya da fazla yetki alır. DO gövdesi ve
-#    oradaki EXECUTE dizeleri de aranır; parçalardan kurulan dize ve CREATE FUNCTION gövdesi (göçte koşmaz) aranmaz. İstisna yukarıdaki
-#    squawk-ignore yorumuyla, deyimin hemen üstünde; bu kural yorumda tek başına yazılır.
+#    oradaki EXECUTE dizeleri de aranır. Bilinen sınır: parçalardan kurulan dize ve CREATE FUNCTION gövdesi aranmaz (aynı göç
+#    o işlevi çağırırsa gövde koşar). İstisna yukarıdaki squawk-ignore yorumuyla, deyimin hemen üstünde; bu kural yorumda tek
+#    başına yazılır.
 # 4. İsteğe bağlı kilit başlığı: göç dosyasında "-- kilit: tablo1, tablo2" (sunucu kilit kapısı
 #    yalnız bu tablolara bakar; yoksa ürün veritabanının tamamına).
 # 5. Doğrulama dosyası: bu PR'ın ya da itişin eklediği her ileri göçte zorunlu, daha önce main'e girmiş
@@ -409,28 +411,36 @@ jobs:
           eval { coz($kaynak); 1 } or do { print STDERR $@ =~ s/\n\z//r; exit 3 };
           s/\r(?!\n)/\n/g for $lint, $baslik, $sade;
           if ($kip eq 'yetki') {
-            # Yorumdaki istisna: kural adı burada, biçimi ve gerekçesi istisna denetiminde aranır.
-            my $ist = sub { my $ek = shift; qr/^[ \t]*--[ \t]*squawk-ignore${ek}[ \t][^\n]*?\byetki-degisikligi\b/m };
+            # İstisna yorumu: kural adı tek başına ve "--"den önce; gerekçede geçen ad istisna değildir. Gerekçeyi istisna denetimi arar.
+            my $ist = sub { my $ek = shift; qr/^[ \t]*--[ \t]*squawk-ignore${ek}[ \t]+yetki-degisikligi[ \t]+--/m };
             exit 0 if $baslik =~ $ist->('-file');
-            # Deyim başı; DO gövdesinde BEGIN/THEN/ELSE/LOOP sonrası ve EXECUTE dizesinin başı da.
-            my $bas = qr/(?:^|;|\b(?:begin|then|else|loop)\b|[\x27\$])\s*\K/i;
+            # Deyim başı; DO gövdesinde BEGIN/THEN/ELSE/LOOP sonrası ve EXECUTE dizesinin başı da (baştaki yorum ve \n kaçışı atlanır).
+            my $bas = qr/(?:^|;|\b(?:begin|then|else|loop)\b|[\x27\$])(?:\s|\\[nrt]|\/\*.*?\*\/|--[^\n]*\n)*\K/is;
             my @kural = (
               ['GRANT', qr/${bas}grant\b/i], ['REVOKE', qr/${bas}revoke\b/i],
               ['ALTER DEFAULT PRIVILEGES', qr/${bas}alter\s+default\s+privileges\b/i],
               ['OWNER TO', qr/\bowner\s+to\b/i], ['REASSIGN/DROP OWNED', qr/${bas}(?:reassign|drop)\s+owned\b/i],
-              ['CREATE SCHEMA', qr/${bas}create\s+schema\b/i], ['CREATE EXTENSION', qr/${bas}create\s+extension\b/i],
+              ['CREATE/ALTER/DROP SCHEMA', qr/${bas}(?:create|alter|drop)\s+schema\b/i],
+              ['SET SCHEMA', qr/${bas}alter\b[^;]*?\bset\s+schema\b/i], ['CREATE EXTENSION', qr/${bas}create\s+extension\b/i],
               ['CREATE/ALTER/DROP ROLE', qr/${bas}(?:create|alter|drop)\s+(?:role|user|group)\b/i],
               ['SET ROLE', qr/${bas}(?:set\s+(?:session\s+|local\s+)?|reset\s+)role\b/i],
               ['SET SESSION AUTHORIZATION', qr/${bas}(?:set\s+(?:session\s+|local\s+)?|reset\s+)session\s+authorization\b/i],
               ['SECURITY DEFINER', qr/\bsecurity\s+definer\b/i],
-              ['ROW LEVEL SECURITY', qr/\b(?:enable|force)\s+row\s+level\s+security\b/i]);
+              ['ROW LEVEL SECURITY', qr/\b(?:enable|disable|force)\s+row\s+level\s+security\b/i],
+              ['CREATE/ALTER/DROP POLICY', qr/${bas}(?:create|alter|drop)\s+policy\b/i],
+              ['SET_CONFIG ROLE', qr/\bset_config\s*\(/i]);
             my $onceki = 0;
             for my $son (@son, length $sade) {
               my $d = substr($sade, $onceki, $son - $onceki);
               my ($ust) = $d =~ /^(\s*)/;
               if (substr($baslik, $onceki, length $ust) !~ $ist->('')) {
                 for my $k (@kural) {
-                  while ($d =~ /$k->[1]/g) { printf "%d\t%s\n", 1 + (substr($sade, 0, $onceki + $-[0]) =~ tr/\n//), $k->[0] }
+                  while ($d =~ /$k->[1]/g) {
+                    my ($bi, $so) = ($onceki + $-[0], $onceki + $+[0]);
+                    # Dizeler $sade'de boş: ayarın adı aynı uzunluktaki $lint'ten okunur.
+                    next if $k->[0] eq 'SET_CONFIG ROLE' && substr($lint, $so, 200) !~ /^\s*e?\x27(?:role|session_authorization)\x27/i;
+                    printf "%d\t%s\n", 1 + (substr($sade, 0, $bi) =~ tr/\n//), $k->[0];
+                  }
                 }
               }
               $onceki = $son;
