@@ -1,0 +1,5 @@
+FROM alpine:3.22 AS mimari
+RUN uname -m > /mimari
+
+FROM alpine:3.22
+COPY --from=mimari /mimari /mimari

@@ -418,7 +418,7 @@ jobs:
           provenance: mode=max
           sbom: true
           cache-from: type=gha,scope=${{ needs.hazirlik.outputs.kisa_ad }}-${{ matrix.ad }}
-          cache-to: ${{ !inputs.deneme && format('type=gha,mode=max,scope={0}-{1}', needs.hazirlik.outputs.kisa_ad, matrix.ad) || '' }}
+          cache-to: type=gha,mode=max,scope=${{ needs.hazirlik.outputs.kisa_ad }}-${{ matrix.ad }}
 
       - name: Özeti sakla
         if: ${{ !inputs.deneme }}
