@@ -166,7 +166,15 @@ jobs:
             echo "DENEME_DEPO=$r"
             if [[ -d $s/pr || -f $s/pr.sil ]]; then
               taban=$(git -C "$r" rev-parse HEAD)
+              # İsteğe bağlı "araya": PR açıldıktan sonra main'e giren; taban eski kalır, HEAD birleştirme commit'idir.
+              if [[ -d $s/araya ]]; then git -C "$r" switch -q -c pr; fi
               katman pr
+              if [[ -d $s/araya ]]; then
+                echo "DENEME_PR_BAS=$(git -C "$r" rev-parse HEAD)"
+                git -C "$r" switch -q main
+                katman araya
+                git -C "$r" merge -q --no-ff -m birlestirme pr
+              fi
               echo "DENEME_OLAY=pull_request"
               echo "DENEME_TABAN=$taban"
             else
@@ -198,7 +206,7 @@ jobs:
           T="$RUNNER_TEMP/goc-denetimi"
           mkdir -p "$T/lint" "$T/kayit"
           if [[ -n $DENEME ]]; then
-            DEPO=$DENEME_DEPO; OLAY=$DENEME_OLAY; TABAN=${DENEME_TABAN:-}; PR_BAS=''; ONCEKI=${DENEME_ONCEKI:-}
+            DEPO=$DENEME_DEPO; OLAY=$DENEME_OLAY; TABAN=${DENEME_TABAN:-}; PR_BAS=${DENEME_PR_BAS:-}; ONCEKI=${DENEME_ONCEKI:-}
           else
             DEPO=$GITHUB_WORKSPACE; OLAY=$GH_OLAY; TABAN=$GH_TABAN; PR_BAS=$GH_PR_BAS; ONCEKI=$GH_ONCEKI
           fi

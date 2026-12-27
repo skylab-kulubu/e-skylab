@@ -96,6 +96,8 @@ jobs:
             motor: golang-migrate
           - senaryo: dogrulama-sonradan-main
             motor: golang-migrate
+          - senaryo: dogrulama-araya
+            motor: golang-migrate
     permissions:
       contents: read
     uses: ./.github/workflows/goc-denetimi.yml
