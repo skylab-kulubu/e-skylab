@@ -84,6 +84,10 @@ jobs:
             motor: golang-migrate
           - senaryo: gizli-deyim
             motor: golang-migrate
+          - senaryo: yetki
+            motor: golang-migrate
+          - senaryo: yetki-istisna
+            motor: golang-migrate
           - senaryo: dogrulama-gizli
             motor: golang-migrate
           - senaryo: dogrulama-zorunlu

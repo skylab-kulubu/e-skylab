@@ -42,6 +42,12 @@ name: Göç denetimi (ortak)
 #    (ürünün kendi lock_timeout testi onlara da bakar).
 #    Lint, kilit başlığı ve doğrulama aynı ayrıştırmayı okur: SQL, PostgreSQL'in sözcük kurallarıyla ayrılır
 #    (iş içindeki sql.pl). Kapanmayan yorum, dize ya da $ metni "ayristirma" ihlalidir.
+#    yetki-degisikligi (squawk'ın değil, bu işin kuralı): göç rol, yetki, sahiplik ve şema düzenini değiştirmez:
+#    GRANT, REVOKE, ALTER DEFAULT PRIVILEGES, OWNER TO, REASSIGN/DROP OWNED, CREATE SCHEMA, CREATE EXTENSION,
+#    CREATE/ALTER/DROP ROLE (USER, GROUP), SET ROLE, SET SESSION AUTHORIZATION, SECURITY DEFINER, ROW LEVEL SECURITY.
+#    Bu düzen ayrı bir adımla kurulur; göç bozarsa uygulama tablolara erişemeyebilir ya da fazla yetki alır. DO gövdesi ve
+#    oradaki EXECUTE dizeleri de aranır; parçalardan kurulan dize ve CREATE FUNCTION gövdesi (göçte koşmaz) aranmaz. İstisna yukarıdaki
+#    squawk-ignore yorumuyla, deyimin hemen üstünde; bu kural yorumda tek başına yazılır.
 # 4. İsteğe bağlı kilit başlığı: göç dosyasında "-- kilit: tablo1, tablo2" (sunucu kilit kapısı
 #    yalnız bu tablolara bakar; yoksa ürün veritabanının tamamına).
 # 5. Doğrulama dosyası: bu PR'ın ya da itişin eklediği her ileri göçte zorunlu, daha önce main'e girmiş
@@ -51,7 +57,9 @@ name: Göç denetimi (ortak)
 #    "SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END", parantez dışında FROM/WHERE/ORDER … yok (tek satır,
 #    0 ya da 1); yazma/DDL/kilit sözcüğü, tırnaklı ad, dolar tırnağı, ters bölü, pg_get_* dışında
 #    pg_*() ve query_to_*() çağrısı, blok yorum, LF ve sekme dışında denetim karakteri yok; en çok
-#    8192 bayt UTF-8. Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
+#    8192 bayt UTF-8. Sorgu information_schema yerine pg_catalog okusun (sütun için pg_attribute, NOT attisdropped):
+#    information_schema yalnız rolün yetkili olduğu nesneleri gösterir, göç yapılmışken 0 dönebilir.
+#    Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
 #    BEGIN READ ONLY içinde, statement_timeout ve lock_timeout ile koşar, tam bir satır 0/1 bekler:
 #    göçten önce 0, sonra 1.
 # PR'da yalnız PR'ın değiştirdiği göçlerin lint/başlık/doğrulama hataları kırmızıdır (main'deki
@@ -342,50 +350,93 @@ jobs:
           ad_re='^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$'
           yasak_re='\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|set|reset|lock|vacuum|analyze|cluster|reindex|comment|refresh|notify|listen|unlisten|begin|commit|rollback|savepoint|prepare|execute|deallocate|discard|into|import|share|nextval|setval|set_config|txid_current|pg_notify|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_sleep[a-z_]*|pg_advisory[a-z_]*|pg_try_advisory[a-z_]*|lo_[a-z_]+|dblink[a-z_]*|query_to_[a-z_]+|cursor_to_[a-z_]+|pg_(?!get_)[a-z0-9_]+(?=\s*\())\b'
           cat >"$T/sql.pl" <<'SQL_PL'
-          # sql.pl lint|baslik|govde DOSYA: SQL'i PostgreSQL'in sözcük kurallarıyla (scan.l) ayırır. \r satır bitirir, blok yorumlar
+          # sql.pl lint|baslik|govde|yetki DOSYA: SQL'i PostgreSQL'in sözcük kurallarıyla (scan.l) ayırır. \r satır bitirir, blok yorumlar
           # iç içe geçer; E'…' kaçışı ve satır atlayan devamı, $etiket$ metni, tırnaklı ad tek parçadır.
           # lint: aynı satırlar, blok yorum boşluk olur, tek başına \r satır sonu olur (satır satır okunan başlıklar için).
           # baslik: lint gibi, ama dize, $ metni ve tırnaklı ad da boşluk (-- kilit: yalnız gerçek yorumdan okunur).
           # govde: yorum boşluk, dize '', metin $$, tırnaklı ad "" olur; tek satır. Kapanmayan parça: çıkış 3.
+          # yetki: rol, yetki, sahiplik ve şema düzenini değiştiren, istisnasız her deyim için "satır<sekme>deyim".
           use strict; use warnings;
           my ($kip, $dosya) = @ARGV;
           open my $f, '<:raw', $dosya or die "$dosya: $!\n";
-          local $/; $_ = <$f>;
-          my ($lint, $baslik, $govde) = ('', '', '');
-          sub parca { $lint .= $_[0]; $baslik .= $_[0]; $govde .= $_[1] }
+          local $/; my $kaynak = <$f>;
+          # $sade: yorum ve dize boşluk; DO gövdesinde dizeler durur. Uzunluğu $lint ile aynı. @son: deyim sonları.
+          our ($lint, $baslik, $govde, $sade, $ic, @son) = ('', '', '', '', 0);
+          sub parca { $lint .= $_[0]; $baslik .= $_[0]; $govde .= $_[1]; $sade .= $_[2] // $_[0] }
           sub bos { (my $b = $_[0]) =~ s/[^\n\r]/ /g; $b }
-          sub metin { $lint .= $_[0]; $baslik .= bos($_[0]); $govde .= $_[1] }
-          sub kapanmayan { print STDERR "kapanmayan $_[0]"; exit 3 }
-          my $devam = qr/(?:[ \t\f\x0b]|--[^\n\r]*)*[\n\r](?:[ \t\n\r\f\x0b]|--[^\n\r]*[\n\r])*\x27/;
-          pos($_) = 0;
-          while (pos($_) < length $_) {
-            if (/\G--[^\n\r]*/gc) { parca($&, ' ') }
-            elsif (/\G\/\*/gc) {
-              my ($derinlik, $bas) = (1, pos($_) - 2);
-              while ($derinlik) {
-                if (/\G\/\*/gc) { $derinlik++ } elsif (/\G\*\//gc) { $derinlik-- }
-                elsif (!/\G(?:[^*\/]+|.)/gcs) { kapanmayan('yorum') }
-              }
-              parca(bos(substr($_, $bas, pos($_) - $bas)), ' ');
-            }
-            elsif (/\G[eE]\x27/gc) {
-              my $bas = pos($_) - 2;
-              do { /\G(?:[^\x27\\]++|\\.|\x27\x27)*+\x27/gcs or kapanmayan('dize') } while /\G$devam/gc;
-              metin(substr($_, $bas, pos($_) - $bas), "\x27\x27");
-            }
-            elsif (/\G(?:[A-Za-z_\x80-\xff][A-Za-z0-9_\$\x80-\xff]*|\$[0-9]+)/gc) { parca($&, $&) }
-            elsif (/\G\$(?:[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)?\$/gc) {
-              my ($etiket, $bas) = ($&, pos($_));
-              my $son = index($_, $etiket, $bas);
-              kapanmayan('$ metni') if $son < 0;
-              pos($_) = $son + length $etiket;
-              metin($etiket . substr($_, $bas, pos($_) - $bas), '$$');
-            }
-            elsif (/\G\x27/gc) { my $bas = pos($_) - 1; /\G(?:[^\x27]++|\x27\x27)*+\x27/gc or kapanmayan('dize'); metin(substr($_, $bas, pos($_) - $bas), "\x27\x27") }
-            elsif (/\G"/gc) { my $bas = pos($_) - 1; /\G(?:[^"]++|"")*+"/gc or kapanmayan('tırnaklı ad'); metin(substr($_, $bas, pos($_) - $bas), '""') }
-            else { /\G./gcs; parca($&, $&) }
+          sub metin { $lint .= $_[0]; $baslik .= bos($_[0]); $govde .= $_[1]; $sade .= $ic ? $_[0] : do_govdesi($_[0]) // bos($_[0]) }
+          sub do_govdesi {
+            return if substr($sade, @son ? $son[-1] : 0) !~ /^\s*do\b/i;
+            my ($etiket) = $_[0] =~ /^(\$[^\$]*\$)/ or return $_[0];
+            my $n = length $etiket;
+            local ($lint, $baslik, $govde, $sade, $ic, @son) = ('', '', '', '', 1);
+            my $g = substr($_[0], $n, -$n);
+            $etiket . (eval { coz($g); 1 } ? $sade : $g) . $etiket;
           }
-          s/\r(?!\n)/\n/g for $lint, $baslik;
+          sub kapanmayan { die "kapanmayan $_[0]\n" }
+          my $devam = qr/(?:[ \t\f\x0b]|--[^\n\r]*)*[\n\r](?:[ \t\n\r\f\x0b]|--[^\n\r]*[\n\r])*\x27/;
+          sub coz {
+            local $_ = $_[0];
+            pos($_) = 0;
+            while (pos($_) < length $_) {
+              if (/\G--[^\n\r]*/gc) { parca($&, ' ', bos($&)) }
+              elsif (/\G\/\*/gc) {
+                my ($derinlik, $bas) = (1, pos($_) - 2);
+                while ($derinlik) {
+                  if (/\G\/\*/gc) { $derinlik++ } elsif (/\G\*\//gc) { $derinlik-- }
+                  elsif (!/\G(?:[^*\/]+|.)/gcs) { kapanmayan('yorum') }
+                }
+                parca(bos(substr($_, $bas, pos($_) - $bas)), ' ');
+              }
+              elsif (/\G[eE]\x27/gc) {
+                my $bas = pos($_) - 2;
+                do { /\G(?:[^\x27\\]++|\\.|\x27\x27)*+\x27/gcs or kapanmayan('dize') } while /\G$devam/gc;
+                metin(substr($_, $bas, pos($_) - $bas), "\x27\x27");
+              }
+              elsif (/\G(?:[A-Za-z_\x80-\xff][A-Za-z0-9_\$\x80-\xff]*|\$[0-9]+)/gc) { parca($&, $&) }
+              elsif (/\G\$(?:[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)?\$/gc) {
+                my ($etiket, $bas) = ($&, pos($_));
+                my $son = index($_, $etiket, $bas);
+                kapanmayan('$ metni') if $son < 0;
+                pos($_) = $son + length $etiket;
+                metin($etiket . substr($_, $bas, pos($_) - $bas), '$$');
+              }
+              elsif (/\G\x27/gc) { my $bas = pos($_) - 1; /\G(?:[^\x27]++|\x27\x27)*+\x27/gc or kapanmayan('dize'); metin(substr($_, $bas, pos($_) - $bas), "\x27\x27") }
+              elsif (/\G"/gc) { my $bas = pos($_) - 1; /\G(?:[^"]++|"")*+"/gc or kapanmayan('tırnaklı ad'); metin(substr($_, $bas, pos($_) - $bas), '""') }
+              else { /\G./gcs; parca($&, $&); push @son, length $sade if $& eq ';' }
+            }
+          }
+          eval { coz($kaynak); 1 } or do { print STDERR $@ =~ s/\n\z//r; exit 3 };
+          s/\r(?!\n)/\n/g for $lint, $baslik, $sade;
+          if ($kip eq 'yetki') {
+            # Yorumdaki istisna: kural adı burada, biçimi ve gerekçesi istisna denetiminde aranır.
+            my $ist = sub { my $ek = shift; qr/^[ \t]*--[ \t]*squawk-ignore${ek}[ \t][^\n]*?\byetki-degisikligi\b/m };
+            exit 0 if $baslik =~ $ist->('-file');
+            # Deyim başı; DO gövdesinde BEGIN/THEN/ELSE/LOOP sonrası ve EXECUTE dizesinin başı da.
+            my $bas = qr/(?:^|;|\b(?:begin|then|else|loop)\b|[\x27\$])\s*\K/i;
+            my @kural = (
+              ['GRANT', qr/${bas}grant\b/i], ['REVOKE', qr/${bas}revoke\b/i],
+              ['ALTER DEFAULT PRIVILEGES', qr/${bas}alter\s+default\s+privileges\b/i],
+              ['OWNER TO', qr/\bowner\s+to\b/i], ['REASSIGN/DROP OWNED', qr/${bas}(?:reassign|drop)\s+owned\b/i],
+              ['CREATE SCHEMA', qr/${bas}create\s+schema\b/i], ['CREATE EXTENSION', qr/${bas}create\s+extension\b/i],
+              ['CREATE/ALTER/DROP ROLE', qr/${bas}(?:create|alter|drop)\s+(?:role|user|group)\b/i],
+              ['SET ROLE', qr/${bas}(?:set\s+(?:session\s+|local\s+)?|reset\s+)role\b/i],
+              ['SET SESSION AUTHORIZATION', qr/${bas}(?:set\s+(?:session\s+|local\s+)?|reset\s+)session\s+authorization\b/i],
+              ['SECURITY DEFINER', qr/\bsecurity\s+definer\b/i],
+              ['ROW LEVEL SECURITY', qr/\b(?:enable|force)\s+row\s+level\s+security\b/i]);
+            my $onceki = 0;
+            for my $son (@son, length $sade) {
+              my $d = substr($sade, $onceki, $son - $onceki);
+              my ($ust) = $d =~ /^(\s*)/;
+              if (substr($baslik, $onceki, length $ust) !~ $ist->('')) {
+                for my $k (@kural) {
+                  while ($d =~ /$k->[1]/g) { printf "%d\t%s\n", 1 + (substr($sade, 0, $onceki + $-[0]) =~ tr/\n//), $k->[0] }
+                }
+              }
+              $onceki = $son;
+            }
+            exit 0;
+          }
           $govde =~ s/\s+/ /g; $govde =~ s/^ | $//g;
           print $kip eq 'lint' ? $lint : $kip eq 'baslik' ? $baslik : $govde;
           SQL_PL
@@ -410,7 +461,8 @@ jobs:
             oncesi=false
             if [[ $degisti == false && " ${lint_disi[*]-} " == *" $v "* ]]; then oncesi=true; fi
             mkdir -p "$T/lint/agac/$(dirname "$dosya")"
-            cp "$T/lint/$p.icerik" "$T/lint/agac/$dosya"
+            # squawk kendi kuralı olmayan adı reddeder: yalnız bizim kuralın istisna yorumu ona boş satır gider.
+            sed -E 's/^[[:space:]]*--[[:space:]]*squawk-ignore(-file)?[[:space:]]+yetki-degisikligi[[:space:]]+--.*$//' "$T/lint/$p.icerik" >"$T/lint/agac/$dosya"
             rc=0
             if [[ $oncesi == true ]]; then
               echo '[]' >"$T/lint/$p.json"
@@ -427,6 +479,10 @@ jobs:
               ihlaller=$(jq -cn --arg e "squawk çalışmadı (çıkış $rc): $(head -c 500 "$T/lint/$p.err")" '[{kural: "squawk", satir: 0, mesaj: $e}]')
             fi
 
+            if [[ $oncesi == false && -z $ayr_hata ]]; then
+              ihlaller=$(perl "$T/sql.pl" yetki "$T/lint/$p.ham" | sort -n | jq -cR --slurp --argjson i "$ihlaller" '$i + (split("\n") | map(select(. != "") | split("\t")
+                | {kural: "yetki-degisikligi", satir: (.[0] | tonumber), mesaj: (.[1] + ": göç rol, yetki, sahiplik ve şema düzenini değiştirmez; değişirse uygulama tablolara erişemeyebilir ya da fazla yetki alır. Bilerek yapılıyorsa deyimin üstüne: -- squawk-ignore yetki-degisikligi -- <gerekçe>")}))')
+            fi
             if [[ -n $ayr_hata ]]; then ihlaller=$(jq -c --arg m "$ayr_hata" '. + [{kural: "ayristirma", satir: 0, mesaj: $m}]' <<<"$ihlaller"); fi
 
             # İstisna yorumları: kural adı ve gerekçe şart.
