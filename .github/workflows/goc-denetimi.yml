@@ -44,8 +44,10 @@ name: Göç denetimi (ortak)
 #    (iş içindeki sql.pl). Kapanmayan yorum, dize ya da $ metni "ayristirma" ihlalidir.
 # 4. İsteğe bağlı kilit başlığı: göç dosyasında "-- kilit: tablo1, tablo2" (sunucu kilit kapısı
 #    yalnız bu tablolara bakar; yoksa ürün veritabanının tamamına).
-# 5. İsteğe bağlı doğrulama dosyası: golang-migrate'te <dizin>/<sürüm>.verify.sql, account-center'da
-#    <dizin>/verify/<sürüm>.verify.sql. Statik denetim: tek deyim, biçimi
+# 5. Doğrulama dosyası: bu PR'ın ya da itişin eklediği her ileri göçte zorunlu, daha önce main'e girmiş
+#    göçte istenmez; production'da olmayan göçünkini silmek de kırmızıdır. Eksik dosya yalnız göçü ekleyen
+#    koşuda kırmızıdır: sonraki main raporu "gecti" olabilir, dogrulama null kalır ve yayın durur. Yeri: golang-migrate'te
+#    <dizin>/<sürüm>.verify.sql, account-center'da <dizin>/verify/<sürüm>.verify.sql. Statik denetim: tek deyim, biçimi
 #    "SELECT CASE WHEN <koşul> THEN 1 ELSE 0 END", parantez dışında FROM/WHERE/ORDER … yok (tek satır,
 #    0 ya da 1); yazma/DDL/kilit sözcüğü, tırnaklı ad, dolar tırnağı, ters bölü, pg_get_* dışında
 #    pg_*() ve query_to_*() çağrısı, blok yorum, LF ve sekme dışında denetim karakteri yok; en çok
@@ -61,7 +63,8 @@ name: Göç denetimi (ortak)
 #   goc_listesi[]: production'da olmayan göçler, sürüm sırasıyla: {surum, dosya, sha256,
 #     geri {dosya, sha256} | null, lint {sonuc, ihlaller [{kural, satir, mesaj}], istisnalar
 #     [{satir, tur, kurallar, gerekce}], istisna_hatalari [..]}, kilit [..] | null, kilit_hatasi,
-#     dogrulama {dosya, sha256, sonuc, hata} | null, pr_degisti}; lint.sonuc gecti | kaldi | oncesi
+#     dogrulama {dosya, sha256, sonuc, hata} | null (dosya yok), dogrulama_hatasi (zorunlu dosya yok;
+#     yalnız göçü ekleyen ya da dosyayı silen koşuda) | null, pr_degisti}; lint.sonuc gecti | kaldi | oncesi
 #     (lint_disi'ndaki, bu koşuda değişmemiş göç: lint'ten geçmedi, toplu yayın inceleme etiketine bakar);
 #   degismezlik {sonuc, hatalar [{dosya, neden}]}; sira {sonuc, hatalar [..]};
 #   tanınmayan dosyalar sira.hatalar'da.
@@ -164,7 +167,15 @@ jobs:
             echo "DENEME_DEPO=$r"
             if [[ -d $s/pr || -f $s/pr.sil ]]; then
               taban=$(git -C "$r" rev-parse HEAD)
+              # İsteğe bağlı "araya": PR açıldıktan sonra main'e giren; taban eski kalır, HEAD birleştirme commit'idir.
+              if [[ -d $s/araya ]]; then git -C "$r" switch -q -c pr; fi
               katman pr
+              if [[ -d $s/araya ]]; then
+                echo "DENEME_PR_BAS=$(git -C "$r" rev-parse HEAD)"
+                git -C "$r" switch -q main
+                katman araya
+                git -C "$r" merge -q --no-ff -m birlestirme pr
+              fi
               echo "DENEME_OLAY=pull_request"
               echo "DENEME_TABAN=$taban"
             else
@@ -196,7 +207,7 @@ jobs:
           T="$RUNNER_TEMP/goc-denetimi"
           mkdir -p "$T/lint" "$T/kayit"
           if [[ -n $DENEME ]]; then
-            DEPO=$DENEME_DEPO; OLAY=$DENEME_OLAY; TABAN=${DENEME_TABAN:-}; PR_BAS=''; ONCEKI=${DENEME_ONCEKI:-}
+            DEPO=$DENEME_DEPO; OLAY=$DENEME_OLAY; TABAN=${DENEME_TABAN:-}; PR_BAS=${DENEME_PR_BAS:-}; ONCEKI=${DENEME_ONCEKI:-}
           else
             DEPO=$GITHUB_WORKSPACE; OLAY=$GH_OLAY; TABAN=$GH_TABAN; PR_BAS=$GH_PR_BAS; ONCEKI=$GH_ONCEKI
           fi
@@ -266,16 +277,23 @@ jobs:
           # PR'da ve itişte: birleşmiş göç dosyası (ileri/geri) değişmez, silinmez.
           aralik_tabani=''
           if [[ $OLAY == pull_request && -n $TABAN ]]; then
-            aralik_tabani=$(git merge-base "$TABAN" "$BAS")
+            # HEAD, PR ucunun hedef dalla birleştirme commit'iyse ilk ebeveyni hedefin denetlenen halidir. base.sha
+            # ondan eski kalabilir; o arada main'e giren göçler PR'ın sayılırdı.
+            if [[ -n $PR_BAS && $(git rev-parse -q --verify "$BAS^2" || true) == "$PR_BAS" ]]; then
+              aralik_tabani=$(git rev-parse "$BAS^1")
+            else
+              aralik_tabani=$(git merge-base "$TABAN" "$BAS")
+            fi
           elif [[ $OLAY == push && $ONCEKI =~ ^[0-9a-f]{40}$ && $ONCEKI != 0000000000000000000000000000000000000000 ]] && git cat-file -e "$ONCEKI^{commit}" 2>/dev/null; then
             aralik_tabani=$ONCEKI
           fi
-          : >"$T/pr-degisen.txt"
+          : >"$T/pr-degisen.txt"; : >"$T/dogrulama-sart.txt"
           if [[ -n $aralik_tabani ]]; then
             while IFS= read -r -d '' st && IFS= read -r -d '' yol; do
               p=$(temiz "${yol#"$dizin/"}"); yol="$dizin/$p"
               t=$(tur "$p")
               if [[ $st == [AM] ]]; then echo "$p" >>"$T/pr-degisen.txt"; fi
+              if [[ $st == A && $t == ileri ]] || [[ $st == D && $t == dogrulama ]]; then surum_of "$p" >>"$T/dogrulama-sart.txt"; fi
               if [[ $st == [MDT] && ( $t == ileri || $t == geri ) ]]; then
                 if [[ $st == D ]]; then n="main'e birleşmiş göç dosyası silinmiş"; else n="main'e birleşmiş göç dosyası değişmiş"; fi
                 hata_ekle degismezlik "$yol" "$n"
@@ -448,7 +466,10 @@ jobs:
             fi
 
             # Doğrulama dosyası.
-            dogrulama='null'
+            dogrulama='null'; dog_hata='null'
+            if [[ -z $(blob_of "$T/bas.txt" "$dp") ]] && grep -qxF -- "$v" "$T/dogrulama-sart.txt"; then
+              dog_hata=$(jq -cn --arg d "$dizin/$dp" '"doğrulama dosyası yok: " + $d + " (SELECT CASE WHEN <göç uygulandı mı> THEN 1 ELSE 0 END;)"')
+            fi
             if [[ -n $(blob_of "$T/bas.txt" "$dp") ]]; then
               git show "$BAS:$dizin/$dp" >"$T/lint/dogrulama-$v.sql"
               ds=$(sha256sum "$T/lint/dogrulama-$v.sql" | cut -d' ' -f1)
@@ -478,12 +499,12 @@ jobs:
 
             jq -cn --arg v "$v" --arg d "$dosya" --arg s "$sha" --argjson geri "$geri" \
               --argjson ih "$ihlaller" --argjson ist "$istisnalar" --argjson ish "$ist_hata" \
-              --argjson kilit "$kilit" --argjson kh "$kilit_hata" --argjson dog "$dogrulama" --argjson pr "$degisti" \
+              --argjson kilit "$kilit" --argjson kh "$kilit_hata" --argjson dog "$dogrulama" --argjson dh "$dog_hata" --argjson pr "$degisti" \
               --argjson oncesi "$oncesi" \
               '{surum: $v, dosya: $d, sha256: $s, geri: $geri,
                 lint: {sonuc: (if ($ih | length) > 0 or ($ish | length) > 0 then "kaldi" elif $oncesi then "oncesi" else "gecti" end),
                        ihlaller: $ih, istisnalar: $ist, istisna_hatalari: $ish},
-                kilit: $kilit, kilit_hatasi: $kh, dogrulama: $dog, pr_degisti: $pr}' >>"$T/gocler.jsonl"
+                kilit: $kilit, kilit_hatasi: $kh, dogrulama: $dog, dogrulama_hatasi: $dh, pr_degisti: $pr}' >>"$T/gocler.jsonl"
           done <"$T/yeni-ileri.txt"
 
           # Rapor.
@@ -503,7 +524,7 @@ jobs:
              degismezlik: {sonuc: (if (\$dg | length) == 0 then \"gecti\" else \"kaldi\" end), hatalar: \$dg},
              sira: {sonuc: (if (\$sr | length) == 0 then \"gecti\" else \"kaldi\" end), hatalar: \$sr}}
             | .sonuc = (if .degismezlik.sonuc == \"kaldi\" or .sira.sonuc == \"kaldi\"
-                           or any(.goc_listesi[]; ($ilgili) and kirmizi) then \"kaldi\" else \"gecti\" end)
+                           or any(.goc_listesi[]; .dogrulama_hatasi != null or (($ilgili) and kirmizi)) then \"kaldi\" else \"gecti\" end)
             " >"$T/goc-denetimi.json"
 
           sonuc=$(jq -r .sonuc "$T/goc-denetimi.json")
@@ -517,9 +538,10 @@ jobs:
             # İş akışı komutu kaçışları: % → %25, CR → %0D, LF → %0A; özellikte ayrıca : ve , .
             jq -r --arg i "$ilgili" 'def m: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
               def o: m | gsub(":"; "%3A") | gsub(","; "%2C");
-              .goc_listesi[] | select(.pr_degisti or ($i == "true")) | . as $g
+              (.goc_listesi[] | select(.dogrulama_hatasi) | "::error file=\(.dosya | o),title=dogrulama::\(.dogrulama_hatasi | m)"),
+              (.goc_listesi[] | select(.pr_degisti or ($i == "true")) | . as $g
               | (.lint.ihlaller[] | "::error file=\($g.dosya | o),line=\(.satir),title=\(.kural | o)::\(.mesaj | m)"),
-                (.lint.istisna_hatalari[] | "::error file=\($g.dosya | o),line=\(.satir),title=istisna::\(.mesaj | m)")' "$T/goc-denetimi.json"
+                (.lint.istisna_hatalari[] | "::error file=\($g.dosya | o),line=\(.satir),title=istisna::\(.mesaj | m)"))' "$T/goc-denetimi.json"
             jq -r 'def m: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
               (.degismezlik.hatalar[], .sira.hatalar[]) | "::error file=\(.dosya | m | gsub(":"; "%3A") | gsub(","; "%2C"))::\(.neden | m)"' "$T/goc-denetimi.json"
           fi
@@ -533,7 +555,7 @@ jobs:
             if [[ -s $T/gocler.jsonl ]]; then
               echo "| Sürüm | Dosya | sha256 | Lint | Kilit | Doğrulama | Bu PR'da |"
               echo "|---|---|---|---|---|---|---|"
-              jq -r '.goc_listesi[] | "| \(.surum) | `\(.dosya)` | `\(.sha256[0:12])` | \(.lint.sonuc)\(if (.lint.ihlaller | length) > 0 then ": " + ([.lint.ihlaller[].kural] | unique | join(", ")) else "" end)\(if (.lint.istisnalar | length) > 0 then " (istisna: " + ([.lint.istisnalar[].kurallar[]] | unique | join(", ")) + ")" else "" end)\(if (.lint.istisna_hatalari | length) > 0 then " (gerekçesiz istisna)" else "" end) | \(if .kilit_hatasi then "HATA: " + .kilit_hatasi elif .kilit then (.kilit | join(", ")) else "—" end) | \(if .dogrulama == null then "—" elif .dogrulama.sonuc == "gecti" then "var" else "HATA: " + .dogrulama.hata end) | \(if .pr_degisti then "evet" else "" end) |"' "$T/goc-denetimi.json"
+              jq -r '.goc_listesi[] | "| \(.surum) | `\(.dosya)` | `\(.sha256[0:12])` | \(.lint.sonuc)\(if (.lint.ihlaller | length) > 0 then ": " + ([.lint.ihlaller[].kural] | unique | join(", ")) else "" end)\(if (.lint.istisnalar | length) > 0 then " (istisna: " + ([.lint.istisnalar[].kurallar[]] | unique | join(", ")) + ")" else "" end)\(if (.lint.istisna_hatalari | length) > 0 then " (gerekçesiz istisna)" else "" end) | \(if .kilit_hatasi then "HATA: " + .kilit_hatasi elif .kilit then (.kilit | join(", ")) else "—" end) | \(if .dogrulama_hatasi then "HATA: dosya yok" elif .dogrulama == null then "—" elif .dogrulama.sonuc == "gecti" then "var" else "HATA: " + .dogrulama.hata end) | \(if .pr_degisti then "evet" else "" end) |"' "$T/goc-denetimi.json"
             else
               echo "production'da olmayan göç yok."
             fi
