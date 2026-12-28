@@ -277,8 +277,14 @@ merge_examples = examples.merge(
   "özet dosyasında alan yok" => [0, missing, false, 0, unreadable, "{}"]
 )
 
-{"birlestir" => "dizin", "terfi" => "terfi", "etiketle" => "etiketle", "sandbox" => "sandbox"}.each do |job, id|
-  script = jobs.fetch(job).fetch("steps").find { |step| step["id"] == id }.fetch("run")
+scripts = {"birlestir" => "dizin", "terfi" => "terfi", "etiketle" => "etiketle", "sandbox" => "sandbox"}.to_h do |job, id|
+  [job, jobs.fetch(job).fetch("steps").find { |step| step["id"] == id }.fetch("run")]
+end
+# API belge sayfasının terfisi de aynı okumayı kullanır (işlevi ghcr-yayin.yml'den alır).
+docs = YAML.safe_load(File.read(File.join(__dir__, "../workflows/api-docs-terfi.yml")))
+scripts["api-docs"] = docs.fetch("jobs").fetch("terfi").fetch("steps").find { |step| step["id"] == "production" }.fetch("run")
+
+scripts.each do |job, script|
   (job == "birlestir" ? merge_examples : examples).each do |name, (fails, error, success, sleeps, message, written)|
     Dir.mktmpdir do |dir|
       Dir.mkdir("#{dir}/ozetler")
@@ -289,10 +295,10 @@ merge_examples = examples.merge(
         "GITHUB_SHA" => "a" * 40, "GITHUB_REF" => "refs/heads/main", "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app",
         "ETIKETLER" => "ghcr.io/example/app:sha-aaaaaaa\n", "PLATFORMLAR" => "linux/amd64", "SAYI" => "1",
         "KAYNAK_ADRESI" => "https://github.com/example/app", "KAYNAK" => "ghcr.io/example/app:sha-bbbbbbb",
-        "DOGRULANAN" => digest, "OZET" => digest,
+        "DOGRULANAN" => digest, "OZET" => digest, "IMAGE" => "ghcr.io/example/app", "SHA" => "a" * 40,
         "INDEX" => index, "METADATA" => written || metadata, "OLD" => old, "FAILS" => fails.to_s, "ERROR" => error
       }
-      log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true)
+      log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true, chdir: File.join(__dir__, "../.."))
       slept = File.readlines("#{dir}/calls", chomp: true).count("sleep")
       result = File.exist?("#{dir}/out") ? File.read("#{dir}/out") : ""
       output = {"birlestir" => "digest=#{digest}\n", "terfi" => "digest=#{digest}\n", "sandbox" => "ilerledi=true\n"}.fetch(job, "")
