@@ -188,3 +188,18 @@ Bir Competition'ın en çok on Stage'i olur; Stage'ler arka arkaya gelir ve tari
 - **Farklı stratejilerin puanı olduğu gibi toplanmaz.** Ağırlıklı toplamda puanlar önce Stage'in en yükseğine ya da en düşük ve en yüksek arasına oranlanır; oranlamadan toplamak yalnız bütün Stage'ler aynı stratejideyse seçilir.
 - **Eşit toplamda son Stage'deki derece ayırır;** o da eşitse derece paylaşılır.
 - **İlan edilmiş sonuç değişmez.** Geçiş, geri alma, yeni Stage ya da başka bir birleştirme kuralı yalnız bir sonraki sürüme girer.
+
+## Ek: küçük CTF bayrakla puanlanır (2026-12-29)
+
+`ctf` stratejisinde Stage'in Item'ları birer görevdir. Entrant görevde bulduğu bayrağı yazar, core doğru olup olmadığını hemen söyler. Görevin metni, dosyaları ve sunucusu core'da değildir. core'da bir ayarla açılır, kapalı doğar ve bayrak anahtarı yoksa açılmaz.
+
+- **Bayrak hiçbir yerde düz metin durmaz.** Sabit bayrağın anahtarlı özeti, düzenli ifadenin şifrelisi saklanır. Bayrak yazana da geri dönmez; yanlış denenen metin de saklanmaz. Anahtar değişirse bayraklar yeniden yazılır, çözülmüş görev çözülmüş kalır.
+- **Doğru bayrak defterde kabul edilmiş bir karardır,** ipucunun bedeli bir düzeltmedir. Organizatör ikisini de öteki satırlar gibi nedeniyle geri alır.
+- **Görevin değeri sabittir ya da çözüldükçe düşer;** düşüş önce çözenlere de işler. Çekilen, diskalifiye olan ya da çözümü geri alınan Entrant sayılmaz. İlk çözene ek puan verilebilir. Eşit puanda son çözümü erken olan öndedir.
+- **Takım birlikte çözer:** tek çözüm, ortak yanlış sayısı, ipucuna tek bedel. Puan ipucunun bedelinden azsa ipucu açılmaz; birinin açtığı ipucu değişmez.
+- **Deneme yalnız yarışma sürerken, Stage'in tarihleri arasında** ve sınırlıdır: dakikada yanlış sayısı (varsayılan 10) ve istenirse görev başına toplam. Görevler Stage başlamadan görünmez.
+- **Değeri düşen görevin puanı tabloyu ele vermez:** tablo Entrant'a kapalıyken görünmez, donmuşken donduğu andaki değerdir.
+- **Kendi de yarışan organizatör** ilk sonuç ilanına kadar ipuçlarını ve denemeleri okuyamaz, bayrak yazamaz.
+- **Denemeyi takımdan kimin yaptığı tutulmaz.** Denemeler etkinlikten 90 gün sonra silinir; yanlış sayısı ve çözümler kalır. Bayrak ve ipucu kopyalanan yarışmaya geçmez.
+
+**Karşılaştırma.** Değer formülleri CTFd'nin kodundakidir. Sapmalar: bayraklar ve denemeler düz metin saklanmaz; değerler tam sayıyla hesaplanır, CTFd'nin kayan noktası çok seyrek bir puan fazla verir; ilk çözen ek puanı bizimdir; eşitlikte ipucu açma anına bakılmaz.
