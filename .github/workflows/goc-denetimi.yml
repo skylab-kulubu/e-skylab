@@ -49,7 +49,7 @@ name: Göç denetimi (ortak)
 #    Bu düzen ayrı bir adımla kurulur; göç bozarsa uygulama tablolara erişemeyebilir ya da fazla yetki alır. DO gövdesi ve
 #    oradaki EXECUTE dizeleri de aranır. Bilinen sınır: parçalardan kurulan dize ve CREATE FUNCTION gövdesi aranmaz (aynı göç
 #    o işlevi çağırırsa gövde koşar). İstisna yukarıdaki squawk-ignore yorumuyla, deyimin hemen üstünde; bu kural yorumda tek
-#    başına yazılır.
+#    başına yazılır. Aynı deyime squawk istisnası da gerekiyorsa o, deyime bitişik durur; bu kuralınki onun üstündedir.
 # 4. İsteğe bağlı kilit başlığı: göç dosyasında "-- kilit: tablo1, tablo2" (sunucu kilit kapısı
 #    yalnız bu tablolara bakar; yoksa ürün veritabanının tamamına).
 # 5. Doğrulama dosyası: bu PR'ın ya da itişin eklediği her ileri göçte zorunlu, daha önce main'e girmiş
@@ -352,11 +352,12 @@ jobs:
           ad_re='^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$'
           yasak_re='\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|set|reset|lock|vacuum|analyze|cluster|reindex|comment|refresh|notify|listen|unlisten|begin|commit|rollback|savepoint|prepare|execute|deallocate|discard|into|import|share|nextval|setval|set_config|txid_current|pg_notify|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_sleep[a-z_]*|pg_advisory[a-z_]*|pg_try_advisory[a-z_]*|lo_[a-z_]+|dblink[a-z_]*|query_to_[a-z_]+|cursor_to_[a-z_]+|pg_(?!get_)[a-z0-9_]+(?=\s*\())\b'
           cat >"$T/sql.pl" <<'SQL_PL'
-          # sql.pl lint|baslik|govde|yetki DOSYA: SQL'i PostgreSQL'in sözcük kurallarıyla (scan.l) ayırır. \r satır bitirir, blok yorumlar
+          # sql.pl lint|baslik|govde|squawk|yetki DOSYA: SQL'i PostgreSQL'in sözcük kurallarıyla (scan.l) ayırır. \r satır bitirir, blok yorumlar
           # iç içe geçer; E'…' kaçışı ve satır atlayan devamı, $etiket$ metni, tırnaklı ad tek parçadır.
           # lint: aynı satırlar, blok yorum boşluk olur, tek başına \r satır sonu olur (satır satır okunan başlıklar için).
           # baslik: lint gibi, ama dize, $ metni ve tırnaklı ad da boşluk (-- kilit: yalnız gerçek yorumdan okunur).
           # govde: yorum boşluk, dize '', metin $$, tırnaklı ad "" olur; tek satır. Kapanmayan parça: çıkış 3.
+          # squawk: lint gibi, ama yetki istisnası yorumu boşluk (squawk kendi kuralı olmayan adı reddeder).
           # yetki: rol, yetki, sahiplik ve şema düzenini değiştiren, istisnasız her deyim için "satır<sekme>deyim".
           use strict; use warnings;
           my ($kip, $dosya) = @ARGV;
@@ -410,16 +411,23 @@ jobs:
           }
           eval { coz($kaynak); 1 } or do { print STDERR $@ =~ s/\n\z//r; exit 3 };
           s/\r(?!\n)/\n/g for $lint, $baslik, $sade;
+          # İstisna yorumu: kural adı tek başına ve "--"den önce; gerekçede geçen ad istisna değildir. Gerekçeyi istisna denetimi arar.
+          my $ist = sub { my $ek = shift; qr/^[ \t]*\K--[ \t]*squawk-ignore${ek}[ \t]+yetki-degisikligi[ \t]+--/m };
+          if ($kip eq 'squawk') {
+            # Yer $baslik'ten: dizede duran aynı metin yorum değildir, silinirse yanındaki deyim squawk'tan gizlenir.
+            my $yorum = $ist->('(?:-file)?');
+            while ($baslik =~ /$yorum[^\n\r]*/g) { substr($lint, $-[0], $+[0] - $-[0]) = bos($&) }
+            print $lint; exit 0;
+          }
           if ($kip eq 'yetki') {
-            # İstisna yorumu: kural adı tek başına ve "--"den önce; gerekçede geçen ad istisna değildir. Gerekçeyi istisna denetimi arar.
-            my $ist = sub { my $ek = shift; qr/^[ \t]*--[ \t]*squawk-ignore${ek}[ \t]+yetki-degisikligi[ \t]+--/m };
             exit 0 if $baslik =~ $ist->('-file');
             # Deyim başı; DO gövdesinde BEGIN/THEN/ELSE/LOOP sonrası ve EXECUTE dizesinin başı da (baştaki yorum ve \n kaçışı atlanır).
             my $bas = qr/(?:^|;|\b(?:begin|then|else|loop)\b|[\x27\$])(?:\s|\\[nrt]|\/\*.*?\*\/|--[^\n]*\n)*\K/is;
             my @kural = (
               ['GRANT', qr/${bas}grant\b/i], ['REVOKE', qr/${bas}revoke\b/i],
               ['ALTER DEFAULT PRIVILEGES', qr/${bas}alter\s+default\s+privileges\b/i],
-              ['OWNER TO', qr/\bowner\s+to\b/i], ['REASSIGN/DROP OWNED', qr/${bas}(?:reassign|drop)\s+owned\b/i],
+              # RENAME [COLUMN] owner TO …: "owner" adlı sütun, sahiplik değil.
+              ['OWNER TO', qr/\brename\s+(?:column\s+)?owner\s+to\b(*SKIP)(*F)|\bowner\s+to\b/i], ['REASSIGN/DROP OWNED', qr/${bas}(?:reassign|drop)\s+owned\b/i],
               ['CREATE/ALTER/DROP SCHEMA', qr/${bas}(?:create|alter|drop)\s+schema\b/i],
               ['SET SCHEMA', qr/${bas}alter\b[^;]*?\bset\s+schema\b/i], ['CREATE EXTENSION', qr/${bas}create\s+extension\b/i],
               ['CREATE/ALTER/DROP ROLE', qr/${bas}(?:create|alter|drop)\s+(?:role|user|group)\b/i],
@@ -473,8 +481,7 @@ jobs:
             oncesi=false
             if [[ $degisti == false && " ${lint_disi[*]-} " == *" $v "* ]]; then oncesi=true; fi
             mkdir -p "$T/lint/agac/$(dirname "$dosya")"
-            # squawk kendi kuralı olmayan adı reddeder: yalnız bizim kuralın istisna yorumu ona boş satır gider.
-            sed -E 's/^[[:space:]]*--[[:space:]]*squawk-ignore(-file)?[[:space:]]+yetki-degisikligi[[:space:]]+--.*$//' "$T/lint/$p.icerik" >"$T/lint/agac/$dosya"
+            perl "$T/sql.pl" squawk "$T/lint/$p.ham" >"$T/lint/agac/$dosya" 2>/dev/null || cp "$T/lint/$p.ham" "$T/lint/agac/$dosya"
             rc=0
             if [[ $oncesi == true ]]; then
               echo '[]' >"$T/lint/$p.json"
@@ -507,7 +514,7 @@ jobs:
               else
                 ist_hata=$(jq -c --argjson n "$no" '. + [{satir: $n, mesaj: "istisna yorumu kural adı ve aynı satırda gerekçe ister: -- squawk-ignore <kural> -- <gerekçe, en az 10 karakter> (account-center: squawk-disable-assume-in-transaction yok)"}]' <<<"$ist_hata")
               fi
-            done < <(grep -n -E 'squawk-(ignore|disable-assume-in-transaction)' "$T/lint/$p.icerik" || true)
+            done < <(grep -a -n -E 'squawk-(ignore|disable-assume-in-transaction)' "$T/lint/$p.icerik" || true)
 
             # Kilit başlığı.
             kilit='null'; kilit_hata='null'
