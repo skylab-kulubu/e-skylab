@@ -696,6 +696,14 @@ _Avoid_: Competitor; a separate identity store for teams; a Competition-only app
 A pure function that computes score, tie-break keys and display detail for a Stage from its ledger: `manual`, `problems`, `rubric`, `ctf` or `metric`. The ledger (submissions, verdicts, judge scores, imported results, corrections) is append-only; a correction reverses a row with a reason and writes a new one, and standings can be rebuilt from it at any time. Scores are fixed-point integers. Equal scores share a rank (1, 1, 3). A new kind of scoring is a new strategy in code.
 _Avoid_: separate tables and endpoints per contest type; runtime plugins or a formula language; floating-point scores; editing or deleting a ledger row
 
+**Prediction** (Tahmin):
+One file an Entrant sends in a Stage the `metric` strategy scores, with a predicted value for every row of the test set. It has two scores: the public one, of a part of the rows, ranks the Entrants while the contest runs; the private one, of the rest, makes the result. The Entrant chooses which Predictions count for it.
+_Avoid_: showing the private score to anyone but the organizers before a result is published; running a competitor's code
+
+**Answer key** (Cevap anahtarı):
+The organizers' file with the right value of every row of the test set. core scores Predictions with it, and decides at random which rows are public. Nobody gets it back, and it stays as it is from the first Prediction on.
+_Avoid_: letting anyone choose or see which rows are public; copying it with a Competition
+
 **Leaderboard** (Puan tablosu):
 The standings as shown to one viewer: hidden, live, frozen, or entrants-only. A freeze is applied on the server: public reads ignore every row after the freeze time, while organizers see the live table.
 _Avoid_: freezing only in the client; treating the Leaderboard as the result
