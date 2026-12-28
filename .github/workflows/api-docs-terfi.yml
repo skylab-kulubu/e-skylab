@@ -73,6 +73,7 @@ jobs:
           exit 1
 
       - name: production = sha-<7>
+        id: production
         env:
           SHA: ${{ inputs.sha }}
           OZET: ${{ steps.kanit.outputs.ozet }}
@@ -82,6 +83,7 @@ jobs:
           # Kanıtı doğrulanan özet terfi eder.
           src="${IMAGE}@${OZET}"
           docker buildx imagetools create --prefer-index=false -t "${IMAGE}:production" "$src"
-          b=sha256:$(docker buildx imagetools inspect --raw "${IMAGE}:production" | sha256sum | cut -d' ' -f1)
-          [[ "$OZET" == "$b" ]] || { echo "production ile kaynak farklı: $OZET $b"; exit 1; }
+          # Etiket kısa süre eski özeti gösterebilir: ortak akışın okuma işlevi beklenen özeti görene dek yeniden okur.
+          eval "$(ruby -ryaml -e 'puts YAML.load_file(".github/workflows/ghcr-yayin.yml")["env"]["ETIKET_OKUMA"]')"
+          basilan "${IMAGE}:production" "$OZET"
           echo "### ${IMAGE}:production = sha-${SHA:0:7} ($OZET, kanıt doğrulandı)" >> "$GITHUB_STEP_SUMMARY"

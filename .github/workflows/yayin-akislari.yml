@@ -50,7 +50,8 @@ jobs:
           "$d/actionlint" -color \
             .github/workflows/ghcr-yayin.yml .github/workflows/surum-etiketi.yml \
             .github/workflows/pr-basligi.yml .github/workflows/imaj-tarama.yml \
-            .github/workflows/yayin-akislari.yml .github/workflows/pr.yml
+            .github/workflows/yayin-akislari.yml .github/workflows/pr.yml \
+            .github/workflows/api-docs-terfi.yml
 
       - name: GHCR etiket okuma denemesi (çevrimdışı)
         run: ruby .github/ghcr-deneme/check-tags.rb
