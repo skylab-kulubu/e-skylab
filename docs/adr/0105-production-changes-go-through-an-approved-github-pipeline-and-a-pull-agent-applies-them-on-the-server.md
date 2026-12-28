@@ -6,6 +6,8 @@ status: accepted
 
 _Güncelleme (2026-12-08): ürünleri tek onayla production'a çıkaran iş akışının adı "yayın treni" yerine "toplu yayın" oldu (kodda `toplu`). Hiçbir karar değişmedi, yalnız ad değişti. Ayrıntı en alttaki ekte._
 
+_Güncelleme (2026-12-28): karar 5'te ajanın OpenBao'dan okudukları arasından dört ürünün (core-backend, skymail-backend, skynotify-backend, account-center) veritabanı sahip rolü kimlikleri çıktı; bu kimlik hiçbir yerde saklanmaz, ajan onu yalnız göç işi için kısa süreli üretip siler ([ADR-0050 eki](0050-secrets-rotate-nightly-and-database-logins-alternate.md#ek-2026-12-28))._
+
 ADR-0089 yayının nasıl yapıldığını yazdı: main kendiliğinden sandbox'a gider, production'a aynı ağacın imajı squash'lı production dalıyla terfi eder, yayını insan Mac'ten tek komutla başlatır. O ADR iki şeyi bilinçli sapma olarak bıraktı: GitOps yok (sapma 3), değişiklik kaydı yok (sapma 5). GitHub Environments onayını da kullanmadı (karar 7), çünkü yayının yarısı sunucudadır ve sunucu anahtarı Actions'a verilmez.
 
 Bugünkü durum (2026-12-07):
