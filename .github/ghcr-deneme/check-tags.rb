@@ -5,7 +5,12 @@ require "open3"
 require "tmpdir"
 require "yaml"
 
-jobs = YAML.safe_load(File.read(File.join(__dir__, "../workflows/ghcr-yayin.yml"))).fetch("jobs")
+workflow = YAML.safe_load(File.read(File.join(__dir__, "../workflows/ghcr-yayin.yml")))
+jobs = workflow.fetch("jobs")
+# Basılan etiketi okuyan işlev iki iş akışında da aynı metindir.
+reader = workflow.fetch("env").fetch("ETIKET_OKUMA")
+tag_workflow = YAML.safe_load(File.read(File.join(__dir__, "../workflows/surum-etiketi.yml")))
+tag_workflow.fetch("env").fetch("ETIKET_OKUMA") == reader or abort "ETIKET_OKUMA iki iş akışında farklı"
 stubs = <<~'BASH'
   git() { echo "$GITHUB_SHA"; }
   gh() { echo ahead; }
@@ -44,7 +49,7 @@ cases = {
   examples.each do |error, result|
     Dir.mktmpdir do |dir|
       env = {
-        "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
+        "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader,
         "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
         "GITHUB_SHA" => "a" * 40, "GITHUB_REF" => "refs/heads/main", "GITHUB_EVENT_NAME" => "push",
         "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app", "PLATFORMLAR" => "linux/amd64",
@@ -72,7 +77,7 @@ script = jobs.fetch("hazirlik").fetch("steps").find { |step| step["id"] == "kara
 }.each do |branch, (extra, now, later)|
   Dir.mktmpdir do |dir|
     env = {
-      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader,
       "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
       "GITHUB_SHA" => sha, "GITHUB_REF" => "refs/heads/#{branch.strip}", "GITHUB_EVENT_NAME" => "push",
       "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app", "PLATFORMLAR" => "linux/amd64",
@@ -143,7 +148,7 @@ BASH
 }.each do |name, (runs, success, polls, workflow, backup)|
   Dir.mktmpdir do |dir|
     env = {
-      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader, "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
       "GITHUB_SHA" => sha, "GITHUB_REPOSITORY" => "example/app",
       "GATE_IS_AKISI" => workflow || "checks.yml", "GATE_ISI" => "gate", "RUNS" => runs, "BACKUP" => backup.to_s,
       "GITHUB_REF" => "refs/heads/main"
@@ -170,7 +175,7 @@ BASH
 }.each do |name, (branch, head, success)|
   Dir.mktmpdir do |dir|
     env = {
-      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader, "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
       "GITHUB_SHA" => sha, "GITHUB_REPOSITORY" => "example/app", "GITHUB_REF" => "refs/heads/#{branch}", "HEAD" => head,
       "IMAJ" => "ghcr.io/example/app", "OZET" => "sha256:#{Digest::SHA256.hexdigest('{}')}", "ETIKETLER" => "ghcr.io/example/app:x\n"
     }
@@ -227,50 +232,65 @@ unnamed = '{"targets":[{"name":"builder","base":"golang"},{"default":true,"base"
   end
 end
 
-# Basılan etiketin okunması: "not found" yeniden denenir, başka hata ve özet uyuşmazlığı hemen durdurur.
+# Basılan etiketin okunması: "not found" ve etiketin eski özeti yeniden denenir, süre dolunca iş iki özeti de yazıp durur;
+# başka hata hemen durdurur.
 index = '{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[{"platform":{"os":"linux","architecture":"amd64"}}]}'
 digest = "sha256:#{Digest::SHA256.hexdigest(index)}"
+old = '{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[{"platform":{"os":"linux","architecture":"amd64"}}],"eski":1}'
+old_digest = "sha256:#{Digest::SHA256.hexdigest(old)}"
 stubs = <<~'BASH'
   sleep() { echo sleep >> "$RUNNER_TEMP/calls"; }
   docker() {
     echo "$3" >> "$RUNNER_TEMP/calls"
-    if [[ $3 == create ]]; then touch "$RUNNER_TEMP/created"; return; fi
+    if [[ $3 == create ]]; then
+      touch "$RUNNER_TEMP/created"
+      while (( $# )); do
+        if [[ $1 == --metadata-file ]]; then printf '{"containerimage.descriptor":{"digest":"%s"}}' "$DIGEST" > "$2"; fi
+        shift
+      done
+      return
+    fi
     if [[ $5 == *@sha256:* ]]; then printf '%s' "$INDEX"; return; fi
     if [[ ! -f $RUNNER_TEMP/created ]]; then echo "ERROR: $5: not found" >&2; return 1; fi
     echo read >> "$RUNNER_TEMP/reads"
-    if (( $(wc -l < "$RUNNER_TEMP/reads") <= FAILS )); then echo "${ERROR//REF/$5}" >&2; return 1; fi
-    printf '%s' "$PUSHED"
+    if (( $(wc -l < "$RUNNER_TEMP/reads") > FAILS )); then printf '%s' "$INDEX"; return; fi
+    if [[ $ERROR == eski ]]; then printf '%s' "$OLD"; return; fi
+    echo "${ERROR//REF/$5}" >&2
+    return 1
   }
 BASH
 missing = "ERROR: REF: not found"
 
 examples = {
-  "hemen okunuyor" => [0, missing, index, true, 0],
-  "ikinci okumada geliyor" => [1, missing, index, true, 1],
-  "beşinci okumada geliyor" => [4, missing, index, true, 4],
-  "hiç gelmiyor" => [99, missing, index, false, 4],
-  "başka hata" => [1, "ERROR: REF: denied", index, false, 0],
-  "özet başka" => [0, missing, "{}", false, 0]
+  "hemen okunuyor" => [0, missing, true, 0, ""],
+  "ikinci okumada geliyor" => [1, missing, true, 1, ""],
+  "yedinci okumada geliyor" => [6, missing, true, 6, ""],
+  "hiç gelmiyor" => [99, missing, false, 6, "beklenen #{digest}, okunan not found"],
+  "iki kez eski, sonra yeni" => [2, "eski", true, 2, "beklenen #{digest}, okunan #{old_digest}"],
+  "hep eski" => [99, "eski", false, 6, "(okuma 7/7): beklenen #{digest}, okunan #{old_digest}"],
+  "başka hata" => [1, "ERROR: REF: denied", false, 0, "denied"]
 }
 
 {"birlestir" => "dizin", "terfi" => "terfi", "etiketle" => "etiketle", "sandbox" => "sandbox"}.each do |job, id|
   script = jobs.fetch(job).fetch("steps").find { |step| step["id"] == id }.fetch("run")
-  examples.each do |name, (fails, error, pushed, success, sleeps)|
+  examples.each do |name, (fails, error, success, sleeps, message)|
     Dir.mktmpdir do |dir|
       Dir.mkdir("#{dir}/ozetler")
       File.write("#{dir}/ozetler/#{'c' * 64}", "")
       env = {
-        "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
+        "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader,
         "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
         "GITHUB_SHA" => "a" * 40, "GITHUB_REF" => "refs/heads/main", "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app",
         "ETIKETLER" => "ghcr.io/example/app:sha-aaaaaaa\n", "PLATFORMLAR" => "linux/amd64", "SAYI" => "1",
         "KAYNAK_ADRESI" => "https://github.com/example/app", "KAYNAK" => "ghcr.io/example/app:sha-bbbbbbb",
         "DOGRULANAN" => digest, "OZET" => digest,
-        "INDEX" => index, "PUSHED" => pushed, "FAILS" => fails.to_s, "ERROR" => error
+        "INDEX" => index, "DIGEST" => digest, "OLD" => old, "FAILS" => fails.to_s, "ERROR" => error
       }
       log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true)
       slept = File.readlines("#{dir}/calls", chomp: true).count("sleep")
-      unless status.success? == success && slept == sleeps
+      result = File.exist?("#{dir}/out") ? File.read("#{dir}/out") : ""
+      output = {"birlestir" => "digest=#{digest}\n", "terfi" => "digest=#{digest}\n", "sandbox" => "ilerledi=true\n"}.fetch(job, "")
+      unless status.success? == success && slept == sleeps && log.b.include?(message.b) && result == (success ? output : "")
         abort "#{job} / #{name}: çıkış #{status.exitstatus}, bekleme #{slept} (beklenen #{sleeps})\n#{log}"
       end
     end
@@ -279,7 +299,7 @@ end
 
 # Sürüm etiketi: basmadan önce yalnız tam "not found" yok sayılır, başka hata hiçbir etiket basmadan durdurur;
 # basılan her etiket aynı biçimde beklenir.
-tagging = YAML.safe_load(File.read(File.join(__dir__, "../workflows/surum-etiketi.yml"))).fetch("jobs").fetch("etiketle")
+tagging = tag_workflow.fetch("jobs").fetch("etiketle")
 script = tagging.fetch("steps").find { |step| step["id"] == "etiket" }.fetch("run")
 stubs = <<~'BASH'
   sleep() { echo sleep >> "$RUNNER_TEMP/calls"; }
@@ -306,8 +326,10 @@ stubs = <<~'BASH'
     if [[ ! -f $RUNNER_TEMP/created && -n $EXISTING ]]; then printf '%s' "$EXISTING"; return; fi
     if [[ ! -f $RUNNER_TEMP/created ]]; then echo "${TAG_ERROR//REF/$ref}" >&2; return 1; fi
     echo read >> "$RUNNER_TEMP/reads"
-    if (( $(wc -l < "$RUNNER_TEMP/reads") <= FAILS )); then echo "${ERROR//REF/$ref}" >&2; return 1; fi
-    printf '%s' "$PUSHED"
+    if (( $(wc -l < "$RUNNER_TEMP/reads") > FAILS )); then printf '%s' "$INDEX"; return; fi
+    if [[ $ERROR == eski ]]; then printf '%s' "$OLD"; return; fi
+    echo "${ERROR//REF/$ref}" >&2
+    return 1
   }
 BASH
 
@@ -321,18 +343,18 @@ denied = "ERROR: REF: denied"
   "kaynak okunamıyor" => [false, 2, {"SOURCE_ERROR" => denied, "AGAC_YEDEGI" => "true"}],
   "kaynak yok" => [false, 0, {"SOURCE_ERROR" => missing}],
   "kaynak yok, ağaç yedeği var" => [true, 0, {"SOURCE_ERROR" => missing, "AGAC_YEDEGI" => "true"}]
-}.each { |name, (success, sleeps, extra)| tagged << [name, [0, missing, index, success, sleeps], extra] }
+}.each { |name, (success, sleeps, extra)| tagged << [name, [0, missing, success, sleeps, ""], extra] }
 
-tagged.each do |name, (fails, error, pushed, success, sleeps), extra|
+tagged.each do |name, (fails, error, success, sleeps, message), extra|
   Dir.mktmpdir do |dir|
     File.write("#{dir}/calls", "")
     File.write("#{dir}/tags", "")
     env = {
-      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir,
+      "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader,
       "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
       "GITHUB_REPOSITORY" => "example/app", "IMAJLAR" => "ghcr.io/example/app", "ETIKET" => "v1.2.3",
       "AGAC_YEDEGI" => "false", "COMMIT" => "a" * 40,
-      "INDEX" => index, "PUSHED" => pushed, "FAILS" => fails.to_s, "ERROR" => error,
+      "INDEX" => index, "OLD" => old, "FAILS" => fails.to_s, "ERROR" => error,
       "SOURCE_ERROR" => "", "TAG_ERROR" => missing, "EXISTING" => ""
     }.merge(extra)
     log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true)
@@ -340,7 +362,7 @@ tagged.each do |name, (fails, error, pushed, success, sleeps), extra|
     tags = File.readlines("#{dir}/tags", chomp: true).map { |tag| tag.split(":").last }
     output = File.exist?("#{dir}/out") ? File.read("#{dir}/out") : ""
     expected = extra.empty? || success ? %w[v1.2.3 v1.2 v1 latest] : []
-    unless status.success? == success && slept == sleeps && tags == expected &&
+    unless status.success? == success && slept == sleeps && log.b.include?(message.b) && tags == expected &&
            output == (success ? "digest=#{digest}\n" : "")
       abort "sürüm etiketi / #{name}: çıkış #{status.exitstatus}, bekleme #{slept} (beklenen #{sleeps}), etiketler #{tags.inspect}\n#{log}"
     end

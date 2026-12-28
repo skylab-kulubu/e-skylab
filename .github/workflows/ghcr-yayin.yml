@@ -134,6 +134,32 @@ on:
 # İzinler yalnız iş düzeyinde: çağıran, işlerin istediğinden fazlasını vermek zorunda kalmaz.
 permissions: {}
 
+env:
+  # basilan REF ÖZET: az önce basılan etiket beklenen özeti gösterene dek okur; okunan dizin $RUNNER_TEMP/ham'da kalır.
+  # GHCR birkaç saniye "not found" ya da etiketin eski özetini dönebilir: yalnız bu ikisi yeniden denenir, adım başına toplam
+  # en çok 42 sn. Süre dolarsa iş durur, ileti iki özeti de yazar. Başka hata hemen durdurur. Etiket basan adımlar bunu eval ile
+  # tanımlar; ghcr-yayin.yml ile surum-etiketi.yml'deki metin birebir aynıdır (.github/ghcr-deneme/check-tags.rb bakar).
+  ETIKET_OKUMA: |
+    tutmayan=0
+    basilan() {
+      local okunan
+      while :; do
+        if docker buildx imagetools inspect --raw "$1" >"$RUNNER_TEMP/ham" 2>"$RUNNER_TEMP/hata"; then
+          okunan="sha256:$(sha256sum <"$RUNNER_TEMP/ham" | cut -d' ' -f1)"
+          if [[ $okunan == "$2" ]]; then return 0; fi
+        elif [[ $(<"$RUNNER_TEMP/hata") == "ERROR: $1: not found" ]]; then
+          okunan="not found"
+        else
+          echo "$1 basıldıktan sonra okunamadı: $(<"$RUNNER_TEMP/hata")" >&2
+          return 1
+        fi
+        tutmayan=$(( tutmayan + 1 ))
+        echo "$1 beklenen özeti göstermiyor (okuma $tutmayan/7): beklenen $2, okunan $okunan" >&2
+        if (( tutmayan == 7 )); then return 1; fi
+        sleep $(( tutmayan * 2 ))
+      done
+    }
+
 jobs:
   hazirlik:
     runs-on: ubuntu-24.04
@@ -484,42 +510,26 @@ jobs:
           args=()
           while IFS= read -r e; do [[ -z $e ]] || args+=(--tag "$e"); done <<<"$ETIKETLER"
           (( ${#args[@]} > 0 )) || { echo "etiket yok" >&2; exit 1; }
-          docker buildx imagetools create "${args[@]}" \
+          docker buildx imagetools create "${args[@]}" --metadata-file "$RUNNER_TEMP/dizin.json" \
             --annotation "index:org.opencontainers.image.source=$KAYNAK_ADRESI" \
             --annotation "index:org.opencontainers.image.revision=$GITHUB_SHA" \
             "${kaynaklar[@]}"
 
-          # basilan REF: az önce basılan etiketin ham dizini. GHCR etiketi birkaç saniye "not found" gösterebilir;
-          # yalnız bu yanıt yeniden denenir, başka hata hemen durdurur.
-          basilan() {
-            local i
-            for i in 1 2 3 4 5; do
-              if docker buildx imagetools inspect --raw "$1" >"$RUNNER_TEMP/ham" 2>"$RUNNER_TEMP/hata"; then
-                cat "$RUNNER_TEMP/ham"
-                return 0
-              fi
-              if (( i == 5 )) || [[ $(<"$RUNNER_TEMP/hata") != "ERROR: $1: not found" ]]; then break; fi
-              echo "$1 basıldı ama henüz okunmuyor (deneme $i/5)" >&2
-              sleep $(( i * 2 ))
-            done
-            echo "$1 basıldıktan sonra okunamadı: $(<"$RUNNER_TEMP/hata")" >&2
-            return 1
-          }
-          # Bütün karşılaştırmalar dizin özetiyle (ham dizinin sha256'sı = kayıt defterinin özeti).
-          ozet() { basilan "$1" | sha256sum | cut -d' ' -f1; }
-          ilk=$(sed -n '1p' <<<"$ETIKETLER")
-          digest=$(ozet "$ilk")
-          ham=$(basilan "$ilk")
-          [[ $(jq -r '.mediaType' <<<"$ham") == application/vnd.oci.image.index.v1+json ]] || { echo "$ilk bir OCI dizini değil" >&2; exit 1; }
+          eval "$ETIKET_OKUMA"
+          # Beklenen özet basan komutun kendisinden gelir: etiketten okunsaydı eski dizin doğru sayılabilirdi.
+          digest=$(jq -r '."containerimage.descriptor".digest // ""' "$RUNNER_TEMP/dizin.json")
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "basılan dizinin özeti okunamadı: '$digest'" >&2; exit 1; }
+          while IFS= read -r e; do
+            [[ -z $e ]] || basilan "$e" "$digest"
+          done <<<"$ETIKETLER"
+          ham=$(<"$RUNNER_TEMP/ham")
+          [[ $(jq -r '.mediaType' <<<"$ham") == application/vnd.oci.image.index.v1+json ]] || { echo "$IMAJ@$digest bir OCI dizini değil" >&2; exit 1; }
           var=$(jq -r '[.manifests[] | select(.platform.os != "unknown") | "\(.platform.os)/\(.platform.architecture)"] | sort | join(",")' <<<"$ham")
           bek=$(tr -d ' ' <<<"$PLATFORMLAR" | tr ',' '\n' | sort | paste -sd, -)
           [[ $var == "$bek" ]] || { echo "dizindeki platformlar $var, beklenen $bek" >&2; exit 1; }
-          while IFS= read -r e; do
-            [[ -z $e ]] || [[ $(ozet "$e") == "$digest" ]] || { echo "$e özeti dizinle aynı değil" >&2; exit 1; }
-          done <<<"$ETIKETLER"
-          echo "digest=sha256:$digest" >>"$GITHUB_OUTPUT"
+          echo "digest=$digest" >>"$GITHUB_OUTPUT"
           {
-            echo "Derlendi ve basıldı: $IMAJ@sha256:$digest ($var; SBOM, provenance)"
+            echo "Derlendi ve basıldı: $IMAJ@$digest ($var; SBOM, provenance)"
             while IFS= read -r e; do echo "- $e"; done <<<"$ETIKETLER"
           } >>"$GITHUB_STEP_SUMMARY"
 
@@ -646,29 +656,14 @@ jobs:
             bas=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq .object.sha)
             [[ $bas == "$GITHUB_SHA" ]] || { echo "production artık $bas commit'inde; $GITHUB_SHA imajı etiketlenmedi." >&2; exit 1; }
           fi
-          # basilan REF: az önce basılan etiketin ham dizini. GHCR etiketi birkaç saniye "not found" gösterebilir;
-          # yalnız bu yanıt yeniden denenir, başka hata hemen durdurur.
-          basilan() {
-            local i
-            for i in 1 2 3 4 5; do
-              if docker buildx imagetools inspect --raw "$1" >"$RUNNER_TEMP/ham" 2>"$RUNNER_TEMP/hata"; then
-                cat "$RUNNER_TEMP/ham"
-                return 0
-              fi
-              if (( i == 5 )) || [[ $(<"$RUNNER_TEMP/hata") != "ERROR: $1: not found" ]]; then break; fi
-              echo "$1 basıldı ama henüz okunmuyor (deneme $i/5)" >&2
-              sleep $(( i * 2 ))
-            done
-            echo "$1 basıldıktan sonra okunamadı: $(<"$RUNNER_TEMP/hata")" >&2
-            return 1
-          }
+          eval "$ETIKET_OKUMA"
           args=()
           while IFS= read -r e; do [[ -z $e ]] || args+=(--tag "$e"); done <<<"$ETIKETLER"
           (( ${#args[@]} > 0 )) || { echo "etiket yok" >&2; exit 1; }
           docker buildx imagetools create --prefer-index=false "${args[@]}" "$IMAJ@$OZET"
           while IFS= read -r e; do
             [[ -z $e ]] && continue
-            [[ sha256:$(basilan "$e" | sha256sum | cut -d' ' -f1) == "$OZET" ]] || { echo "$e özeti $OZET değil" >&2; exit 1; }
+            basilan "$e" "$OZET"
             echo "$e → $OZET" >>"$GITHUB_STEP_SUMMARY"
           done <<<"$ETIKETLER"
 
@@ -742,26 +737,9 @@ jobs:
           PLATFORMLAR: ${{ inputs.platformlar }}
         run: |
           set -euo pipefail
-          # basilan REF: az önce basılan etiketin ham dizini. GHCR etiketi birkaç saniye "not found" gösterebilir;
-          # yalnız bu yanıt yeniden denenir, başka hata hemen durdurur.
-          basilan() {
-            local i
-            for i in 1 2 3 4 5; do
-              if docker buildx imagetools inspect --raw "$1" >"$RUNNER_TEMP/ham" 2>"$RUNNER_TEMP/hata"; then
-                cat "$RUNNER_TEMP/ham"
-                return 0
-              fi
-              if (( i == 5 )) || [[ $(<"$RUNNER_TEMP/hata") != "ERROR: $1: not found" ]]; then break; fi
-              echo "$1 basıldı ama henüz okunmuyor (deneme $i/5)" >&2
-              sleep $(( i * 2 ))
-            done
-            echo "$1 basıldıktan sonra okunamadı: $(<"$RUNNER_TEMP/hata")" >&2
-            return 1
-          }
-          ozet() { basilan "$1" | sha256sum | cut -d' ' -f1; }
+          eval "$ETIKET_OKUMA"
           # Kanıtı doğrulanan özet terfi eder (etiket arada başka bayta dönmüş olsa bile).
           [[ $DOGRULANAN =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "doğrulanmış özet yok" >&2; exit 1; }
-          digest=${DOGRULANAN#sha256:}
           kaynak="$IMAJ@$DOGRULANAN"
           args=()
           while IFS= read -r e; do [[ -z $e ]] || args+=(--tag "$e"); done <<<"$ETIKETLER"
@@ -770,15 +748,15 @@ jobs:
           # platformlu bir imajın da yeni bir dizine sarılıp başka özet almasını önler.
           docker buildx imagetools create --prefer-index=false "${args[@]}" "$kaynak"
           while IFS= read -r e; do
-            [[ -z $e ]] || [[ $(ozet "$e") == "$digest" ]] || { echo "$e özeti kaynakla aynı değil" >&2; exit 1; }
+            [[ -z $e ]] || basilan "$e" "$DOGRULANAN"
           done <<<"$ETIKETLER"
           ham=$(docker buildx imagetools inspect --raw "$kaynak")
           var=$(jq -r 'if .manifests then [.manifests[] | select(.platform.os != "unknown") | "\(.platform.os)/\(.platform.architecture)"] | sort | join(",") else "tek manifest" end' <<<"$ham")
           bek=$(tr -d ' ' <<<"$PLATFORMLAR" | tr ',' '\n' | sort | paste -sd, -)
           [[ $var == "$bek" ]] || echo "::warning::Terfi edilen imajın platformları $var (beklenen $bek); test edilen bayt olduğu gibi taşındı."
-          echo "digest=sha256:$digest" >>"$GITHUB_OUTPUT"
+          echo "digest=$DOGRULANAN" >>"$GITHUB_OUTPUT"
           {
-            echo "Terfi etti, yeniden derlenmedi: $KAYNAK (sha256:$digest; $var)"
+            echo "Terfi etti, yeniden derlenmedi: $KAYNAK ($DOGRULANAN; $var)"
             while IFS= read -r e; do echo "- $e"; done <<<"$ETIKETLER"
           } >>"$GITHUB_STEP_SUMMARY"
 
@@ -812,22 +790,7 @@ jobs:
           OZET: ${{ needs.birlestir.outputs.digest }}
         run: |
           set -euo pipefail
-          # basilan REF: az önce basılan etiketin ham dizini. GHCR etiketi birkaç saniye "not found" gösterebilir;
-          # yalnız bu yanıt yeniden denenir, başka hata hemen durdurur.
-          basilan() {
-            local i
-            for i in 1 2 3 4 5; do
-              if docker buildx imagetools inspect --raw "$1" >"$RUNNER_TEMP/ham" 2>"$RUNNER_TEMP/hata"; then
-                cat "$RUNNER_TEMP/ham"
-                return 0
-              fi
-              if (( i == 5 )) || [[ $(<"$RUNNER_TEMP/hata") != "ERROR: $1: not found" ]]; then break; fi
-              echo "$1 basıldı ama henüz okunmuyor (deneme $i/5)" >&2
-              sleep $(( i * 2 ))
-            done
-            echo "$1 basıldıktan sonra okunamadı: $(<"$RUNNER_TEMP/hata")" >&2
-            return 1
-          }
+          eval "$ETIKET_OKUMA"
           kaynak="$IMAJ@$OZET"
           ham=''
           for i in 1 2 3; do
@@ -848,8 +811,7 @@ jobs:
             fi
           fi
           docker buildx imagetools create --prefer-index=false --tag "$IMAJ:sandbox" "$kaynak"
-          [[ sha256:$(basilan "$IMAJ:sandbox" | sha256sum | cut -d' ' -f1) == "$OZET" ]] \
-            || { echo "$IMAJ:sandbox özeti $OZET değil" >&2; exit 1; }
+          basilan "$IMAJ:sandbox" "$OZET"
           echo "sandbox → $kaynak" >>"$GITHUB_STEP_SUMMARY"
           echo "ilerledi=true" >>"$GITHUB_OUTPUT"
 
