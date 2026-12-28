@@ -193,12 +193,12 @@ Bir Competition'ın en çok on Stage'i olur; Stage'ler arka arkaya gelir ve tari
 
 `metric` stratejisinde Entrant bir tahmin dosyası gönderir, core dosyayı organizatörün cevap anahtarıyla karşılaştırıp puanlar. Yarışmacının yazdığı hiçbir şey çalıştırılmaz. core'da bir ayarla açılır ve kapalı doğar.
 
-- **Bir dosyadan iki puan çıkar.** Herkese açık puan satırların bir bölümünden hesaplanır (varsayılan %30) ve yarışma sürerken tabloyu sıralar. Gizli puan kalan satırlarındır ve sonucu belirler. Satırları core rastgele böler; kimse seçemez ve göremez.
+- **Bir dosyadan iki puan çıkar.** Herkese açık puan satırların bir bölümünden hesaplanır (varsayılan %30) ve yarışma sürerken tabloyu sıralar. Gizli puan kalan satırlarındır ve sonucu belirler. Satırları core rastgele böler; kimse seçemez ve hiçbir yanıt hangileri olduğunu söylemez. Hata ölçülerinde yarışmacı, puandan hangi satırların herkese açık olduğunu çıkarabilir; bu, gizli satırların cevapları hakkında bir şey vermez.
 - **Gizli puanı ilk sonuç ilanına kadar yalnız organizatör görür.** Kendi de yarışan organizatör göremez. İlandan sonra Entrant kendininkileri görür.
-- **Cevap anahtarı hiç kimseye geri dönmez,** yükleyene de. İlk tahmin geldikten sonra anahtar, ölçü ve satırların bölünmesi değişmez.
-- **Günlük gönderim sınırı Entrant'ındır** (varsayılan 5): takım birlikte kullanır, gün Türkiye saatiyledir. Okunamayan dosya haktan düşmez.
-- **Sonuç için Entrant tahmin seçer** (varsayılan 2). Seçmediği kadarını en iyi herkese açık puanlıları doldurur. Eşit puanda erken gönderen öndedir.
+- **Cevap anahtarı hiç kimseye geri dönmez,** yükleyene de. Puanlanmış ya da sırada bekleyen bir tahmin varken anahtar, ölçü ve satırların bölünmesi değişmez. Yalnız puanlanamamış tahminler varsa değişir: yanlış anahtar gelen dosyaları düşürür, düzeltilebilmelidir.
+- **Günlük gönderim sınırı Entrant'ındır** (varsayılan 5): takım birlikte kullanır, gün Türkiye saatiyledir. Okunamayan dosya haktan düşmez. Dosyaların durduğu özel depoya ulaşılamazsa tahmin düşmez, sırada bekler.
+- **Sonuç için Entrant tahmin seçer** (varsayılan 2). Seçmediği kadarını en iyi herkese açık puanlıları doldurur. Eşit puanda varsayılan olarak erken gönderen öndedir; yarışma dereceyi paylaştırabilir.
 - **Dosya etkinlikten 90 gün sonra silinir,** puan kalır. Cevap anahtarı aşamayla birlikte durur; kopyalanan yarışmaya geçmez.
-- **Ölçüler:** `accuracy`, `f1_macro`, `rmse`, `mae`. Hata ölçüsünün puanı eksi yazılır, çünkü her tabloda yüksek puan öndedir.
+- **Ölçüler:** `accuracy`, `f1_macro`, `rmse`, `mae`. Hata ölçüsünün puanı eksi yazılır, çünkü her tabloda yüksek puan öndedir. En iyisi 0 olduğu için birden çok aşamalı ağırlıklı toplamda yalnız en düşük ve en yükseğin arasına oranlanır; başka türlü, hiç göndermeyen gönderenin önüne geçerdi.
 
-**Karşılaştırma.** Model Kaggle'ındır: iki tablo, takımın ortak günlük sınırı, sonuç için seçilen gönderimler. Sapmalar: varsayılan sayılar ve eşitlikte erken gönderenin önde olması bizimdir; Kaggle hatayı küçükten büyüğe sıralar, biz eksi puanla büyükten küçüğe.
+**Karşılaştırma.** Model Kaggle'ındır: iki tablo, takımın ortak günlük sınırı, sonuç için seçilen gönderimler. Kaggle'ın yarışmaya bıraktığı sayılar ile eşitlikte erken gönderenin önde olması bizim varsayılanımızdır, değiştirilebilir. Sapma: Kaggle hatayı küçükten büyüğe sıralar, biz eksi puanla büyükten küçüğe.
