@@ -696,6 +696,14 @@ _Avoid_: Competitor; a separate identity store for teams; a Competition-only app
 A pure function that computes score, tie-break keys and display detail for a Stage from its ledger: `manual`, `problems`, `rubric`, `ctf` or `metric`. The ledger (submissions, verdicts, judge scores, imported results, corrections) is append-only; a correction reverses a row with a reason and writes a new one, and standings can be rebuilt from it at any time. Scores are fixed-point integers. Equal scores share a rank (1, 1, 3). A new kind of scoring is a new strategy in code.
 _Avoid_: separate tables and endpoints per contest type; runtime plugins or a formula language; floating-point scores; editing or deleting a ledger row
 
+**Flag** (Bayrak):
+The text hidden in a task (an Item of a Stage the `ctf` strategy scores) that solves it when an Entrant sends it. An organizer sets it as a text or a pattern. core keeps only a keyed digest or an encrypted pattern, shows it to nobody, and keeps no wrong one that was tried.
+_Avoid_: a flag in plain text in a table, a log, an answer or the history; keeping who of a team tried it
+
+**Hint** (İpucu):
+A text an Entrant may open on a task, free or for points. The cost is a correction in the ledger, paid once by the whole Entrant, and an opened hint does not change. It counts while its task does: not once the task is archived.
+_Avoid_: showing the text before it is opened; opening one that costs more than the Entrant's score
+
 **Leaderboard** (Puan tablosu):
 The standings as shown to one viewer: hidden, live, frozen, or entrants-only. A freeze is applied on the server: public reads ignore every row after the freeze time, while organizers see the live table.
 _Avoid_: freezing only in the client; treating the Leaderboard as the result
