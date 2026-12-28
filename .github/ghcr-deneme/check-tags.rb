@@ -186,6 +186,53 @@ BASH
   end
 end
 
+# Terfi ve production kancası da öyle: dalın ucu başka bir commit'teyse ya da üç denemede okunamıyorsa hiçbir şey değişmez.
+terfi = jobs.fetch("terfi").fetch("steps").find { |step| step["id"] == "terfi" }
+kanca = jobs.fetch("kanca").fetch("steps").find { |step| step["name"] == "Dokploy kancası (production)" }
+[terfi, kanca].each { |step| step["env"]["GH_TOKEN"] == "${{ github.token }}" or abort "#{step['name']}: GH_TOKEN yok" }
+jobs.fetch("kanca").fetch("permissions") == {"contents" => "read"} or abort "kanca: dalın ucunu okuyacak izin yok"
+moved = %w[ghcr.io/example/app:sha-aaaaaaa ghcr.io/example/app:production]
+head_stubs = <<~'BASH'
+  sleep() { :; }
+  gh() {
+    [[ $2 == repos/example/app/git/ref/heads/production ]] || { echo "beklenmeyen çağrı: gh $*" >&2; return 9; }
+    echo x >> "$RUNNER_TEMP/reads"
+    if (( $(wc -l < "$RUNNER_TEMP/reads") <= FAILS )); then echo "HTTP 502" >&2; return 1; fi
+    echo "$HEAD"
+  }
+  docker() {
+    if [[ $3 != create ]]; then printf '{}'; return; fi
+    while (( $# )); do
+      if [[ $1 == --tag ]]; then echo "$2" >> "$RUNNER_TEMP/moved"; fi
+      shift
+    done
+  }
+  curl() { echo kanca >> "$RUNNER_TEMP/moved"; }
+BASH
+{terfi => moved, kanca => %w[kanca]}.each do |step, changes|
+  {
+    "baş" => [sha, 0, true, ""],
+    "bir kez okunamıyor" => [sha, 1, true, "HTTP 502"],
+    "dal ilerlemiş" => ["b" * 40, 0, false, "production artık #{'b' * 40} commit'inde"],
+    "dal okunamıyor" => [sha, 99, false, "production dalının ucu okunamadı"]
+  }.each do |name, (head, fails, success, message)|
+    Dir.mktmpdir do |dir|
+      env = {
+        "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader, "PRODUCTION_UCU" => workflow["env"]["PRODUCTION_UCU"].to_s,
+        "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary", "GITHUB_SHA" => sha,
+        "GITHUB_REPOSITORY" => "example/app", "GITHUB_REF" => "refs/heads/production", "HEAD" => head, "FAILS" => fails.to_s,
+        "IMAJ" => "ghcr.io/example/app", "DOGRULANAN" => "sha256:#{Digest::SHA256.hexdigest('{}')}", "KAYNAK" => "ghcr.io/example/app:sha-bbbbbbb",
+        "ETIKETLER" => moved.join("\n"), "PLATFORMLAR" => "linux/amd64", "KANCA" => "https://example.invalid"
+      }
+      log, status = Open3.capture2e(env, "bash", "-c", head_stubs + step.fetch("run"), unsetenv_others: true)
+      changed = File.exist?("#{dir}/moved") ? File.readlines("#{dir}/moved", chomp: true) : []
+      unless status.success? == success && changed == (success ? changes : []) && log.b.include?(message.b)
+        abort "#{step['name']} / #{name}: çıkış #{status.exitstatus}, değişen #{changed.inspect}\n#{log}"
+      end
+    end
+  end
+end
+
 # Etiketi ya da kancayı oynatan her iş sınavı bekler.
 {"etiketle" => "sinav", "sandbox" => "sinav", "kanca" => "etiketle"}.each do |job, gate|
   definition = jobs.fetch(job)
@@ -239,6 +286,7 @@ digest = "sha256:#{Digest::SHA256.hexdigest(index)}"
 old = '{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[{"platform":{"os":"linux","architecture":"amd64"}}],"eski":1}'
 old_digest = "sha256:#{Digest::SHA256.hexdigest(old)}"
 stubs = <<~'BASH'
+  gh() { echo "$GITHUB_SHA"; }
   sleep() { echo sleep >> "$RUNNER_TEMP/calls"; }
   docker() {
     echo "$3" >> "$RUNNER_TEMP/calls"
@@ -290,7 +338,7 @@ scripts.each do |job, script|
       Dir.mkdir("#{dir}/ozetler")
       File.write("#{dir}/ozetler/#{'c' * 64}", "")
       env = {
-        "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader,
+        "PATH" => ENV.fetch("PATH"), "RUNNER_TEMP" => dir, "ETIKET_OKUMA" => reader, "PRODUCTION_UCU" => workflow["env"]["PRODUCTION_UCU"].to_s,
         "GITHUB_OUTPUT" => "#{dir}/out", "GITHUB_STEP_SUMMARY" => "#{dir}/summary",
         "GITHUB_SHA" => "a" * 40, "GITHUB_REF" => "refs/heads/main", "GITHUB_REPOSITORY" => "example/app", "IMAJ" => "ghcr.io/example/app",
         "ETIKETLER" => "ghcr.io/example/app:sha-aaaaaaa\n", "PLATFORMLAR" => "linux/amd64", "SAYI" => "1",

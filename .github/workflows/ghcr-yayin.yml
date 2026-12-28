@@ -51,7 +51,8 @@ name: GHCR yayını (ortak)
 #   Terfiden önce test edilmiş dizin özetinin attestation'ı `gh attestation verify` ile doğrulanır:
 #   kaynak deposu çağıran ürün ve main dalı (gate-kosusu'nda test edilen commit de), imzalayan bu iş
 #   akışı, GitHub'ın koşucusu. Tutmazsa iş durur, terfi olmaz, derlemeye de düşmez. Özet hazirlik'te
-#   bir kez çözülür; terfi o özetten yapılır.
+#   bir kez çözülür; terfi o özetten yapılır. Etiketler taşınmadan ve kancadan hemen önce production dalının ucu okunur:
+#   başka bir commit'teyse (örneğin arada geri alma yapıldıysa) ya da okunamazsa iş hiçbir şeyi değiştirmeden durur.
 #   Test edilmiş imajı bulma yolu kaynak_bulma girdisidir:
 #     gate-kosusu   main push'unda gate_is_akisi'nin gate_isi işi aynı ağaçta yeşil ve o commit'in
 #                   sha-<7> imajı var (skynotify, skymail).
@@ -158,6 +159,22 @@ env:
         if (( tutmayan == 7 )); then return 1; fi
         sleep $(( tutmayan * 2 ))
       done
+    }
+  # production_ucu_bizde: production dalı hâlâ bu koşunun commit'indeyse geçer. Main'i bekleyen ya da sonradan yeniden
+  # koşturulan eski bir koşu, arada gelen commit'i (örneğin geri almayı) ezmesin; dal okunamazsa da iş durur.
+  PRODUCTION_UCU: |
+    production_ucu_bizde() {
+      local i bas
+      for i in 1 2 3; do
+        if bas=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq .object.sha); then
+          if [[ $bas == "$GITHUB_SHA" ]]; then return 0; fi
+          echo "production artık $bas commit'inde, bu koşu $GITHUB_SHA için: iş burada durdu, yeni commit'in yayınını ezmez." >&2
+          return 1
+        fi
+        if (( i < 3 )); then sleep 15; fi
+      done
+      echo "production dalının ucu okunamadı: iş burada durdu. GitHub yanıt verince bu koşunun düşen işlerini yeniden koştur." >&2
+      return 1
     }
 
 jobs:
@@ -730,6 +747,7 @@ jobs:
       - name: Test edilmiş imajı terfi ettir (yeniden derleme yok)
         id: terfi
         env:
+          GH_TOKEN: ${{ github.token }}
           IMAJ: ${{ inputs.imaj }}
           KAYNAK: ${{ needs.hazirlik.outputs.kaynak }}
           DOGRULANAN: ${{ steps.kanit.outputs.digest }}
@@ -738,12 +756,14 @@ jobs:
         run: |
           set -euo pipefail
           eval "$ETIKET_OKUMA"
+          eval "$PRODUCTION_UCU"
           # Kanıtı doğrulanan özet terfi eder (etiket arada başka bayta dönmüş olsa bile).
           [[ $DOGRULANAN =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "doğrulanmış özet yok" >&2; exit 1; }
           kaynak="$IMAJ@$DOGRULANAN"
           args=()
           while IFS= read -r e; do [[ -z $e ]] || args+=(--tag "$e"); done <<<"$ETIKETLER"
           (( ${#args[@]} > 0 )) || { echo "etiket yok" >&2; exit 1; }
+          production_ucu_bizde
           # Tek kaynak bayt bayt kopyalanır: dizin dizin kalır; --prefer-index=false eski tek
           # platformlu bir imajın da yeni bir dizine sarılıp başka özet almasını önler.
           docker buildx imagetools create --prefer-index=false "${args[@]}" "$kaynak"
@@ -859,12 +879,17 @@ jobs:
     if: ${{ always() && needs.hazirlik.outputs.ortam == 'production' && ((needs.etiketle.result == 'success' && needs.kanit.result == 'success') || needs.terfi.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      # Dalın ucunu okumak için.
+      contents: read
     steps:
       - name: Dokploy kancası (production)
         env:
+          GH_TOKEN: ${{ github.token }}
           KANCA: ${{ secrets.production_kancasi }}
         run: |
           set -euo pipefail
           if [[ -z $KANCA ]]; then echo "production için Dokploy kancası verilmedi (imaj alanı özete sabit; dağıtımı yayın sihirbazı yapar); atlandı."; exit 0; fi
+          eval "$PRODUCTION_UCU"
+          production_ucu_bizde
           curl -fsS -X POST "$KANCA"
