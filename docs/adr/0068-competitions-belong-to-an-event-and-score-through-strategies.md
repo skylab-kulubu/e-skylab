@@ -200,5 +200,6 @@ Takım alan bir Competition'da takımı organizatörün yanında yarışmacılar
 - **Puanı olan takıma kodla girilmez,** Judge kendi yarışmasında takım kuramaz ve katılamaz.
 - **Son üye ayrılınca takım çekilmiş olur;** Entrant silinmez.
 - **Yarışmacının kendi takımıyla ilgili yaptığı, yarışmayı yürütmek sayılmaz.** Geçmişte kendi dayanağıyla (`entrant`) durur; organizatörün kendine ödül vermesi uyarısı bu satırlara bakmaz.
+- **Yarışmayı düzenleme yetkisi de olan yarışmacı bunun dışındadır.** Takım açması ve katılması kendi yetkisinin dayanağıyla yazılır, uyarı onu sayar. Takımından kendisi ayrılamaz, onu başka bir organizatör çıkarır: ayrılsaydı, yarışırken göremediği başkalarının teslimini okuyabilirdi. Yetki takıma girdikten sonra verilse de kural aynıdır.
 
 **Karşılaştırma.** CTFd'de de davet kodunu yalnız kaptan üretir, kod sürelidir ve takımın üye sınırı katılmayı durdurur. Sapmalar: kodun süresi bir gün değil yedi gündür ve geri alınabilir; kaptan takımı kuran kişi olarak saklanmaz, üyelikten türer; takımın adını kaptan değil organizatör değiştirir.
