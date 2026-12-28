@@ -2,7 +2,7 @@
 
 _Güncelleme (2026-12-08): veritabanında sahip rolü ile uygulama rolü ayrılır. Göçü, dağıtımdan önce aynı imajdan koşan tek seferlik göç işi sahip rolüyle yapar; uygulama göç kipi kapalı ve yalnız okuyup yazan kendi rolüyle açılır (ADR-0105 karar 6). Karar 1'deki "her login oturumunu sahip role çevirir" düzeni yalnız sahip rolünün login'lerinde kalır; rotasyon iki rolde de sürer. Ayrıntı 2026-12-08 tarihli ekte._
 
-_Güncelleme (2026-12-28): sahip rolünün parolası artık hiçbir yerde saklanmaz ve dönmez; göç gerektiğinde yayın ajanı kısa süreli bir parola üretir, iş bitince siler. Bugünkü grup rolü uygulama rolü olur, iki login'i ve gece döndürmesi değişmez; sahiplik girişi kapalı yeni bir role geçer. Üstteki notun login'ler ve rotasyonla ilgili cümlesi ile "Ek (2026-12-08)"in işaretli maddeleri geçersizdir; yerine [Ek (2026-12-28)](#ek-2026-12-28) geçer._
+_Güncelleme (2026-12-28): sahip rolünün parolası artık hiçbir yerde saklanmaz ve dönmez; göç gerektiğinde yayın ajanı kısa süreli bir parola üretir, iş bitince siler. Bugünkü grup rolü uygulama rolü olur, iki login'i ve gece döndürmesi değişmez; sahiplik girişi kapalı yeni bir role geçer. Üstteki notun login'ler ve rotasyonla ilgili cümlesi ile "Ek (2026-12-08)"de işaretlerin geçersiz dediği kısımlar artık geçerli değildir; yerine [Ek (2026-12-28)](#ek-2026-12-28) geçer._
 
 ADR-0049 put every secret in OpenBao behind references but left rotation for later. The owner asked for bank-style rotation: every day.
 
@@ -79,7 +79,7 @@ Karar (platform sahibi, 2026-12-07; ADR-0105 karar 6). Karar 1'de her servisin u
    - Ürün göç giriş noktasını taşıyan sürümü yayınlar.
    - Sandbox'ta uygulama rolü ve login'leri kurulur, yetkileri veren göç sahip rolüyle koşar. _(2026-12-28: geçersiz; [yeni ek, madde 5](#ek-2026-12-28).)_
    - Ürünün ortamı uygulama rolüne ve kapalı göç kipine geçer; göç işi hatta ajanın adımıdır. _(2026-12-28: ortamda yalnız göç kipi değişir; [yeni ek, madde 5](#ek-2026-12-28).)_
-   - Doğrulama: uygulama rolü DDL yapamaz (salt okur yetki sorgusu: şemada `CREATE` yok, hiçbir tablonun sahibi değil); göç ajanın işinde sahip rolüyle koştu ve göç sonrası denetimler geçti; önceki imaj göç kipi kapalıyken yeni şemada açılır.
+   - Doğrulama: uygulama rolü DDL yapamaz (salt okur yetki sorgusu: şemada `CREATE` yok, hiçbir tablonun sahibi değil); göç ajanın işinde sahip rolüyle koştu ve göç sonrası denetimler geçti; önceki imaj göç kipi kapalıyken yeni şemada açılır. _(2026-12-28: göçün ajanın işinde koşması geçişte değil, ilk göçlü yayında doğrulanır; [yeni ek, madde 5](#ek-2026-12-28).)_
    - Aynı sıra production'da yinelenir. _(2026-12-28: kalıcı ayrım sandbox'ta sonra gelir; [yeni ek, madde 5](#ek-2026-12-28).)_
    - Bir ürün geçene dek o üründe göç açılışta ve sahip rolünün login'iyle koşar. Bu, ADR-0105 sapma 10'daki geçiş sapmasıdır.
    - Durum (2026-12-08): ürünlerin göç giriş noktası core-backend, skymail-backend, skynotify-backend ve account-center'da main'e giriyor. Roller, rotator ve ajan tarafı henüz yok. Bu satır ürün geçtikçe güncellenir. _(2026-12-28: rotator'da iş kalmadı; durum artık [yeni ek, madde 5](#ek-2026-12-28)'te.)_
@@ -93,7 +93,7 @@ Karar (platform sahibi, 2026-12-07; ADR-0105 karar 6). Karar 1'de her servisin u
   - Bir kez derle, terfi ettir: göç için ayrı imaj yoktur (ADR-0103).
 - **Sapmalar:**
   1. **Yayın ajanı sahip rolünün kimliğini okuyabilir ve root koşar.** ADR-0105 karar 5'in (kimlikler kısa ömürlü ve en az yetkilidir) bu ekteki görünümüdür: AppRole kapsamı yanlış yazmaya karşı hata sınırıdır; güvenlik sınırı ajanın sabit kodu ve onay doğrulamasıdır. _(2026-12-28: ajan kimliği okumaz, kendisi üretir; yeni ekin sapma 1 ve 2'si.)_
-  2. **Uygulama rolü şemadaki bütün tablolarda veri yazabilir.** Tablo ya da sütun başına daraltma yoktur. Gerekçe: her ürünün kendi veritabanı vardır ve o veritabanını yalnız o uygulama kullanır. Kapanış: bir ürün başka bir uygulamayla veritabanı paylaşırsa.
+  2. **Uygulama rolü şemadaki bütün tablolarda veri yazabilir.** Tablo ya da sütun başına daraltma yoktur. Gerekçe: her ürünün kendi veritabanı vardır ve o veritabanını yalnız o uygulama kullanır. Kapanış: bir ürün başka bir uygulamayla veritabanı paylaşırsa. _(2026-12-28: göç kayıt tablosu hariç; yeni ekin sapma 4'ü.)_
 - **Reddedilenler:**
   - Uygulamanın açılışta `SET ROLE` ile sahip role geçip göç etmesi: sahip kimliği yine uygulamanın ortamında kalır.
   - Göç için ayrı imaj: test edilen ve terfi eden imaj tek olmalı (ADR-0103).
@@ -125,15 +125,15 @@ Kaynaklar:
 
    Ajan yarıda ölürse yeniden açıldığında, süren bir göç işi yoksa, açık kalmış girişi kapatır ve bildirir. Bekleyen göç yoksa giriş hiç açılmaz.
 3. **Sahipliği ve yetkileri ops betiği verir, göç dosyası değil.**
-   - Sahipliği taşımak yönetici hakkı ister. Ayrıca bu roller CI'ın ve yerel kurulumun veritabanlarında yoktur; orada "uygulandı" sayılan bir yetki göçü hakları sonradan eksik bırakır. Göç denetimi, yeni göçte rol, yetki ve sahiplik değişikliğini gerekçesiz geçirmez ([`goc-denetimi.yml`](../../.github/workflows/goc-denetimi.yml)).
-   - Betiği insan başlatır. Rolü yaratır, sahipliği taşır, hakları ve `ALTER DEFAULT PRIVILEGES FOR ROLE <ürün>_owner` ile gelecekteki nesnelerin haklarını verir. Hepsi tek işlemdir: ya bütünüyle olur ya hiç. Yeni saklanan parola üretmez.
-   - Salt okur bir rol denetimi bu işlemin içinde koşar. Ajan aynı denetimi göçten önce ve sonra yineler; tutmazsa uygulama dağıtılmaz.
+   - Rol yaratmak ve sahipliği, uygulamanın üyesi olmadığı bir role taşımak yönetici hakkı ister. Ayrıca bu roller CI'ın ve yerel kurulumun veritabanlarında yoktur; orada "uygulandı" sayılan bir yetki göçü hakları sonradan eksik bırakır. Göç denetimi, yeni göçte rol, yetki ve sahiplik değişikliğini gerekçesiz geçirmez ([`goc-denetimi.yml`](../../.github/workflows/goc-denetimi.yml)).
+   - Betiği insan başlatır. Rol yaratmak ve hak vermek kök güven işi olarak insanda kalır (ADR-0105 sapma 6). Ajan rol yaratmaz, hak vermez; yalnız var olan sahip rolünün girişini kısa süreli açıp kapatır. Betik rolü yaratır, sahipliği taşır, hakları ve `ALTER DEFAULT PRIVILEGES FOR ROLE <ürün>_owner` ile gelecekteki nesnelerin haklarını verir. Hepsi tek işlemdir: ya bütünüyle olur ya hiç. Yeni saklanan parola üretmez.
+   - Salt okur bir rol denetimi bu işlemin içinde koşar. Ajan aynı denetimi göçten önce ve sonra yineler; göçten önce tutmazsa göç de koşmaz, sonra tutmazsa uygulama dağıtılmaz.
 4. **Gece döndürmesi değişmez.** Uygulamanın iki login'i karar 1'deki gibi dönüşümlü döner. `DATABASE_URL`, rotator ve OpenBao politikaları bu ek için değişmez.
 5. **Geçiş ürün ürün yapılır.**
    - Ön koşul: ajan o ürünün göçünü ayrı işte koşturabiliyordur.
    - Sıra şarttır: önce uygulamanın göç kipi kapanır, sonra sahiplik taşınır. Açılışta göç koşan bir uygulama, sahip olmayan rolle açılmayabilir. account-center açılışta göç koşmadığı için onda ilk adım yoktur.
    - Sandbox'ta geçiş ve geri dönüş denenir, sonra eski düzene dönülür. Sandbox'ı ajan dağıtmaya başlayınca kalıcı ayrım orada da yapılır. Sandbox'ı olmayan ürün (account-center) doğrudan production'da geçer.
-   - Doğrulama: rol denetimi, sağlık ve yeni yetki hatası çıkmaması. Önceki imaj da göç kipini kapatabiliyor olmalıdır; kapatamıyorsa ona dönüş madde 6'daki sırayı ister.
+   - Doğrulama: rol denetimi, sağlık ve yeni yetki hatası çıkmaması. Göçün ajanın işinde koştuğu ilk göçlü yayında doğrulanır. Önceki imaj da göç kipini kapatabiliyor olmalıdır; kapatamıyorsa ona dönüş madde 6'daki sırayı ister.
    - Bir ürün geçene dek göç bugünkü düzeninde ve sahip olan grup rolüyle koşar.
    - Durum (2026-12-28): dört ürünün göç komutu var. Ayrım betiği ve denetimi test veritabanlarında denendi. Ajanın göç işi henüz yok ve hiçbir ürün geçmedi.
 6. **Geri dönüş sahipliğin geri verilmesidir.** Ters betik sahipliği uygulama rolüne döndürür ve `<ürün>_owner` rolünü siler; yeniden dağıtım gerekmez. Göç yeniden açılışta koşacaksa göç kipi ancak bundan sonra açılır. `DATABASE_URL` hiç değişmez. Göç kipini kapatamayan eski bir imaja dönmek için de önce sahiplik geri verilir. Şema geri alınmaz.
@@ -144,7 +144,7 @@ Kaynaklar:
 | --- | --- | --- |
 | 1 | Sahip rolünün iki login'i; uygulama için yeni rol ve login; parolaların ilk üretimi; fonksiyonlara ayrıca `EXECUTE` verilmesi; göç kayıt tablosunun yazılabilmesi; sahipliğin ve yetkilerin göçle verilmesi | Madde 1, 2, 3 |
 | 2 | Sahip adresinin OpenBao'da durması ve `LoadCredential` ile gelmesi; sahip login'lerinin dönmesi | Madde 2, 4 |
-| 5 | Uygulama rolünün kurulması ve yetki göçü; ortamın yeni role geçmesi; önce sandbox'ta kalıcı geçiş | Madde 5 |
+| 5 | Uygulama rolünün kurulması ve yetki göçü; ortamın yeni role geçmesi; önce sandbox'ta kalıcı geçiş; geçiş doğrulamasında göç şartı | Madde 5 |
 | 6 | Ortamın sahip rolünün adresine dönmesi | Madde 6 |
 | Sapma 1 | Ajanın sahip kimliğini okuması | Aşağıdaki sapma 1 ve 2 |
 
@@ -156,7 +156,7 @@ Madde 3 (dağıtımdan önceki göç işi) rol denetimi eklenerek, madde 4 (ür�
   - **PostgreSQL'in kendi araçları.** Bir nesneyi değiştirme ve silme hakkı sahipliğin parçasıdır, ayrıca verilip alınamaz; bu yüzden ayrım sahipliği taşımakla yapılır. `public` şemasında herkese açık `CREATE` kaldırılır; PostgreSQL 15'ten beri varsayılan budur, eski sürümden yükseltilmiş veritabanında elle kaldırılması gerekir. Yeni nesnelerin hakları varsayılan yetkilerle gelir.
   - **Kısa ömürlü kimlik.** OpenBao ve Vault'un veritabanı motoru, kimliği istek üzerine üretir ve süresi bitince geçersiz kılar (dynamic role). Yüksek yetkili sahip kimliği için aynı fikir uygulanır: istenince üretilir, süresi vardır, iş bitince silinir.
 - **Sapmalar:**
-  1. **Parolayı kasanın veritabanı motoru değil, yayın ajanı üretir.** Motor her istekte ayrı adlı bir kullanıcı yaratır, süresini kira (lease) olarak izler ve bitince kendisi iptal eder. Bizde tek ve sabit adlı sahip rolünün girişi açılıp kapanır; kapatmak ajanın işidir. Gerekçe: motor veritabanında sürekli duran yetkili bir yönetim kullanıcısı ister; ajanın erişimi ise zaten vardır. Bedeli: kira kaydı ve merkezî iptal yoktur. Ajan ölürse parolanın süresi yeni girişi durdurur, açık giriş ajan yeniden açılınca kapanır.
+  1. **Parolayı kasanın veritabanı motoru değil, yayın ajanı üretir.** Motor her istekte ayrı adlı bir kullanıcı yaratır, süresini kira (lease) olarak izler ve bitince kendisi iptal eder. Bizde tek ve sabit adlı sahip rolünün girişi açılıp kapanır; kapatmak ajanın işidir. Gerekçe: motor, veritabanında kullanıcı yaratıp silebilen ikinci bir kalıcı yönetim hesabı ister; ajanın yönetici erişimi zaten vardır ve motor onu kaldırmaz. Bedeli: kira kaydı ve merkezî iptal yoktur; her koşunun ayrı kullanıcı adı olmadığı için veritabanı kayıtları koşuları adla ayırmaz. Ajan ölürse parolanın süresi yeni girişi durdurur, açık giriş ajan yeniden açılınca kapanır.
   2. **Ajan veritabanına yönetici olarak yazar.** Bugüne dek yalnız okuyordu. Genel bir yazma işlevi eklenmez; yalnız iki sabit komut vardır: sahip girişini aç, sahip girişini kapat. Rol adı ajanın kataloğundan gelir ve `_owner` ile biter; süper kullanıcıya, rol yaratabilen role ya da uygulama rolüne yazılmaz.
   3. **Sandbox geçişe kadar eski düzendedir.** Orada göç uygulama açılırken ve sahip rolle koşar, çünkü sandbox'ı henüz ajan dağıtmıyor. Bir yetki hatası bu yüzden ilk kez production'da görülebilir; test veritabanlarındaki deneme, rol denetimi ve dağıtımsız geri dönüş bunu karşılar. Kapanış: sandbox'ı ajan dağıtınca.
   4. **Uygulama göç kayıt tablosu dışındaki bütün tablolara yazabilir.** Önceki ekin 2. sapmasıdır, sürer. OWASP kritik uygulamalarda tablo, sütun ve satır düzeyinde daraltmayı da sayar.
