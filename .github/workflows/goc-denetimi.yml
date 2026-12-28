@@ -63,7 +63,8 @@ name: Göç denetimi (ortak)
 #    information_schema yalnız rolün yetkili olduğu nesneleri gösterir, göç yapılmışken 0 dönebilir.
 #    Statik denetim en iyi çabadır: sunucudaki yayın ajanı dosyayı
 #    BEGIN READ ONLY içinde, statement_timeout ve lock_timeout ile koşar, tam bir satır 0/1 bekler:
-#    göçten önce 0, sonra 1.
+#    göçten önce 0, sonra 1. Yayındaki bütün sorgular ilk göçten önce koşar: aynı yayındaki önceki göçler
+#    yokken de hatasız 0 dönmeli ('public.t'::regclass değil to_regclass('public.t')).
 # PR'da yalnız PR'ın değiştirdiği göçlerin lint/başlık/doğrulama hataları kırmızıdır (main'deki
 # eski göçler raporda görünür); main'e itişte production'da olmayan her göçünki.
 #
