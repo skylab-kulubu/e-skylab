@@ -701,7 +701,7 @@ The text hidden in a task (an Item of a Stage the `ctf` strategy scores) that so
 _Avoid_: a flag in plain text in a table, a log, an answer or the history; keeping who of a team tried it
 
 **Hint** (İpucu):
-A text an Entrant may open on a task, free or for points. The cost is a correction in the ledger, paid once by the whole Entrant, and an opened hint does not change.
+A text an Entrant may open on a task, free or for points. The cost is a correction in the ledger, paid once by the whole Entrant, and an opened hint does not change. It counts while its task does: not once the task is archived.
 _Avoid_: showing the text before it is opened; opening one that costs more than the Entrant's score
 
 **Leaderboard** (Puan tablosu):
