@@ -433,7 +433,9 @@ jobs:
             for my $son (@son, length $sade) {
               my $d = substr($sade, $onceki, $son - $onceki);
               my ($ust) = $d =~ /^(\s*)/;
-              if (substr($baslik, $onceki, length $ust) !~ $ist->('')) {
+              # Önceki ";" de okunur: onunla aynı satırdaki yorum satır başında sayılmaz, istisna değildir.
+              my $o = $onceki ? $onceki - 1 : 0;
+              if (substr($baslik, $o, $onceki - $o + length $ust) !~ $ist->('')) {
                 for my $k (@kural) {
                   while ($d =~ /$k->[1]/g) {
                     my ($bi, $so) = ($onceki + $-[0], $onceki + $+[0]);
