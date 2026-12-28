@@ -181,7 +181,9 @@ jobs:
 
           ilk=''
           for i in "${!imajlar[@]}"; do
-            tutmayan=0  # yeniden okuma hakkı imaj başına
+            # Yeniden okuma hakkı imaj başına; sayacı eval ile tanımlanan basilan okur.
+            # shellcheck disable=SC2034
+            tutmayan=0
             imaj=${imajlar[$i]}; k=${kaynaklar[$i]}
             d=$(ozet "$k")
             [[ -n $ilk ]] || ilk=$d
