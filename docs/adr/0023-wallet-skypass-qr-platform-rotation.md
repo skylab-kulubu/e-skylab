@@ -18,6 +18,7 @@ Apple Wallet'taki SkyPass kodu sabit ve imzalıdır, süresi yoktur. Kartın sü
 - **Anahtar.** Ticket QR'daki gibi SkyPass anahtarından HKDF ile türetilir. Açık anahtar JWKS'te yayımlanmaz: yalnız imzaya bakan bir kapı, iptal edilmiş kartı da içeri alırdı.
 - **Yalnız çevrimiçi** okunur, Queued check-in olmaz (ADR 0022 eki, 2026-12-28).
 - **Harcanmaz.** Kod her okutmada aynıdır; ikinci giriş biletin kendi kuralıyla durur.
+- **Ekran görüntüsü.** Kopyalanan kod, kişi kartını iptal edene kadar onun adına geçer (oturum başına bir yoklama, günde bir giriş); `sharingProhibited` yalnız paylaş düğmesini kaldırır.
 - **İptal.** Kişi kartını bitirince ya da hesabını silince kod hemen geçmez olur; sonraki kart yeni bir kodla gelir. SkyPass anahtarı değişirse herkes kartını yeniden ekler.
 - **Güncelleme servisi yok.** `webServiceURL` ve APNs kurulmaz. Adı değişen kişi "Apple Wallet'a ekle"ye yeniden basar; aynı kart yeni adla gelir.
 - **Kart yüzü** değişmedi: ad ve SKY numarası, fotoğraf yok (ADR 0024).
