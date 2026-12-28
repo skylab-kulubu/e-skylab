@@ -60,7 +60,7 @@ permissions: {}
 
 env:
   # basilan REF ÖZET: az önce basılan etiket beklenen özeti gösterene dek okur; okunan dizin $RUNNER_TEMP/ham'da kalır.
-  # GHCR birkaç saniye "not found" ya da etiketin eski özetini dönebilir: yalnız bu ikisi yeniden denenir, adım başına toplam
+  # GHCR birkaç saniye "not found" ya da etiketin eski özetini dönebilir: yalnız bu ikisi yeniden denenir, imaj başına toplam
   # en çok 42 sn. Süre dolarsa iş durur, ileti iki özeti de yazar. Başka hata hemen durdurur. Etiket basan adımlar bunu eval ile
   # tanımlar; ghcr-yayin.yml ile surum-etiketi.yml'deki metin birebir aynıdır (.github/ghcr-deneme/check-tags.rb bakar).
   ETIKET_OKUMA: |
@@ -181,6 +181,7 @@ jobs:
 
           ilk=''
           for i in "${!imajlar[@]}"; do
+            tutmayan=0  # yeniden okuma hakkı imaj başına
             imaj=${imajlar[$i]}; k=${kaynaklar[$i]}
             d=$(ozet "$k")
             [[ -n $ilk ]] || ilk=$d

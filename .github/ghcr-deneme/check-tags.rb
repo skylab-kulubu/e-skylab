@@ -245,7 +245,7 @@ stubs = <<~'BASH'
     if [[ $3 == create ]]; then
       touch "$RUNNER_TEMP/created"
       while (( $# )); do
-        if [[ $1 == --metadata-file ]]; then printf '{"containerimage.descriptor":{"digest":"%s"}}' "$DIGEST" > "$2"; fi
+        if [[ $1 == --metadata-file ]]; then printf '%s' "$METADATA" > "$2"; fi
         shift
       done
       return
@@ -270,10 +270,16 @@ examples = {
   "hep eski" => [99, "eski", false, 6, "(okuma 7/7): beklenen #{digest}, okunan #{old_digest}"],
   "başka hata" => [1, "ERROR: REF: denied", false, 0, "denied"]
 }
+metadata = %({"containerimage.descriptor":{"digest":"#{digest}"}})
+unreadable = "basılan dizinin özeti okunamadı"
+merge_examples = examples.merge(
+  "özet dosyası boş" => [0, missing, false, 0, unreadable, ""],
+  "özet dosyasında alan yok" => [0, missing, false, 0, unreadable, "{}"]
+)
 
 {"birlestir" => "dizin", "terfi" => "terfi", "etiketle" => "etiketle", "sandbox" => "sandbox"}.each do |job, id|
   script = jobs.fetch(job).fetch("steps").find { |step| step["id"] == id }.fetch("run")
-  examples.each do |name, (fails, error, success, sleeps, message)|
+  (job == "birlestir" ? merge_examples : examples).each do |name, (fails, error, success, sleeps, message, written)|
     Dir.mktmpdir do |dir|
       Dir.mkdir("#{dir}/ozetler")
       File.write("#{dir}/ozetler/#{'c' * 64}", "")
@@ -284,7 +290,7 @@ examples = {
         "ETIKETLER" => "ghcr.io/example/app:sha-aaaaaaa\n", "PLATFORMLAR" => "linux/amd64", "SAYI" => "1",
         "KAYNAK_ADRESI" => "https://github.com/example/app", "KAYNAK" => "ghcr.io/example/app:sha-bbbbbbb",
         "DOGRULANAN" => digest, "OZET" => digest,
-        "INDEX" => index, "DIGEST" => digest, "OLD" => old, "FAILS" => fails.to_s, "ERROR" => error
+        "INDEX" => index, "METADATA" => written || metadata, "OLD" => old, "FAILS" => fails.to_s, "ERROR" => error
       }
       log, status = Open3.capture2e(env, "bash", "-c", stubs + script, unsetenv_others: true)
       slept = File.readlines("#{dir}/calls", chomp: true).count("sleep")
@@ -325,8 +331,10 @@ stubs = <<~'BASH'
     if [[ $ref == *:tree-* ]]; then printf '%s' "$INDEX"; return; fi
     if [[ ! -f $RUNNER_TEMP/created && -n $EXISTING ]]; then printf '%s' "$EXISTING"; return; fi
     if [[ ! -f $RUNNER_TEMP/created ]]; then echo "${TAG_ERROR//REF/$ref}" >&2; return 1; fi
-    echo read >> "$RUNNER_TEMP/reads"
-    if (( $(wc -l < "$RUNNER_TEMP/reads") > FAILS )); then printf '%s' "$INDEX"; return; fi
+    # Her imajın ilk FAILS okuması tutmaz.
+    local reads="$RUNNER_TEMP/reads-${ref##*/}"; reads=${reads%:*}
+    echo read >> "$reads"
+    if (( $(wc -l < "$reads") > FAILS )); then printf '%s' "$INDEX"; return; fi
     if [[ $ERROR == eski ]]; then printf '%s' "$OLD"; return; fi
     echo "${ERROR//REF/$ref}" >&2
     return 1
@@ -345,6 +353,10 @@ denied = "ERROR: REF: denied"
   "kaynak yok, ağaç yedeği var" => [true, 0, {"SOURCE_ERROR" => missing, "AGAC_YEDEGI" => "true"}]
 }.each { |name, (success, sleeps, extra)| tagged << [name, [0, missing, success, sleeps, ""], extra] }
 
+# 42 sn'lik hak imaj başınadır: üç imajın her biri dört kez eski özet gösterse de iş geçer.
+images = "ghcr.io/example/app ghcr.io/example/frame ghcr.io/example/pdf"
+tagged << ["üç imaj, her birinde dört kez eski", [4, "eski", true, 12, "example/pdf:v1.2.3"], {"IMAJLAR" => images}]
+
 tagged.each do |name, (fails, error, success, sleeps, message), extra|
   Dir.mktmpdir do |dir|
     File.write("#{dir}/calls", "")
@@ -361,7 +373,7 @@ tagged.each do |name, (fails, error, success, sleeps, message), extra|
     slept = File.readlines("#{dir}/calls", chomp: true).count("sleep")
     tags = File.readlines("#{dir}/tags", chomp: true).map { |tag| tag.split(":").last }
     output = File.exist?("#{dir}/out") ? File.read("#{dir}/out") : ""
-    expected = extra.empty? || success ? %w[v1.2.3 v1.2 v1 latest] : []
+    expected = extra.empty? || success ? %w[v1.2.3 v1.2 v1 latest] * env["IMAJLAR"].split.size : []
     unless status.success? == success && slept == sleeps && log.b.include?(message.b) && tags == expected &&
            output == (success ? "digest=#{digest}\n" : "")
       abort "sürüm etiketi / #{name}: çıkış #{status.exitstatus}, bekleme #{slept} (beklenen #{sleeps}), etiketler #{tags.inspect}\n#{log}"
