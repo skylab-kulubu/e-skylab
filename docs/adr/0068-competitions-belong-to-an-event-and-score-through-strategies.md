@@ -219,3 +219,18 @@ Takım alan bir Competition'da takımı organizatörün yanında yarışmacılar
 - **Ölçüler:** `accuracy`, `f1_macro`, `rmse`, `mae`. Hata ölçüsünün puanı eksi yazılır, çünkü her tabloda yüksek puan öndedir. En iyisi 0 olduğu için birden çok aşamalı ağırlıklı toplamda yalnız en düşük ve en yükseğin arasına oranlanır; başka türlü, hiç göndermeyen gönderenin önüne geçerdi.
 
 **Karşılaştırma.** Model Kaggle'ındır: iki tablo, takımın ortak günlük sınırı, sonuç için seçilen gönderimler. Kaggle'ın yarışmaya bıraktığı sayılar ile eşitlikte erken gönderenin önde olması bizim varsayılanımızdır, değiştirilebilir. Sapma: Kaggle hatayı küçükten büyüğe sıralar, biz eksi puanla büyükten küçüğe.
+
+## Ek: küçük CTF bayrakla puanlanır (2026-12-29)
+
+`ctf` stratejisinde Stage'in Item'ları birer görevdir. Entrant görevde bulduğu bayrağı yazar, core doğru olup olmadığını hemen söyler. Görevin metni, dosyaları ve sunucusu core'da değildir. core'da bir ayarla açılır, kapalı doğar ve bayrak anahtarı yoksa açılmaz.
+
+- **Bayrak hiçbir yerde düz metin durmaz.** Sabit bayrağın anahtarlı özeti, düzenli ifadenin şifrelisi saklanır. Büyük küçük harfe bakmayan bayrakta iki tür de aynı kuralı kullanır: I ile i aynı harftir, İ ile ı yalnız kendisidir. Bayrak yazana da geri dönmez; yanlış denenen metin de saklanmaz. Anahtar değişirse bayraklar yeniden yazılır, çözülmüş görev çözülmüş kalır.
+- **Doğru bayrak defterde kabul edilmiş bir karardır,** ipucunun bedeli bir düzeltmedir. Organizatör ikisini de öteki satırlar gibi nedeniyle geri alır.
+- **Görevin değeri sabittir ya da çözüldükçe düşer;** düşüş önce çözenlere de işler. Çekilen, diskalifiye olan ya da çözümü geri alınan Entrant sayılmaz. İlk çözene ek puan verilebilir. Eşit puanda son çözümü erken olan öndedir.
+- **Takım birlikte çözer:** tek çözüm, ortak yanlış sayısı, ipucuna tek bedel. Puan ipucunun bedelinden azsa ipucu açılmaz; birinin açtığı ipucu değişmez. Arşivlenen görevin çözümü gibi ipucunun bedeli de sayılmaz, görev geri gelirse ikisi de sayılır.
+- **Deneme yalnız yarışma sürerken, Stage'in tarihleri arasında** ve sınırlıdır: dakikada yanlış sayısı (varsayılan 10) ve istenirse görev başına toplam. Görevler Stage başlamadan görünmez.
+- **Değeri düşen görevin puanı tabloyu ele vermez:** tablo Entrant'a kapalıyken (genel sayfaların kapalı, etkinliğin taslak olması dahil) görünmez, donmuşken donduğu andaki değerdir.
+- **Kendi de yarışan organizatör** ilk sonuç ilanına kadar ve yarışma yeniden açılıp sürerken ipuçlarını ve denemeleri okuyamaz; bayrak ve ipucu hiçbir zaman yazamaz.
+- **Denemeyi takımdan kimin yaptığı tutulmaz.** Denemeler etkinlikten 90 gün sonra silinir; yanlış sayısı ve çözümler kalır. Bayrak ve ipucu kopyalanan yarışmaya geçmez.
+
+**Karşılaştırma.** Değer formülleri CTFd'nin kodundakidir. Sapmalar: bayraklar ve denemeler düz metin saklanmaz; değerler tam sayıyla hesaplanır, CTFd'nin kayan noktası çok seyrek bir puan fazla verir; ilk çözen ek puanı bizimdir; eşitlikte ipucu açma anına bakılmaz.
