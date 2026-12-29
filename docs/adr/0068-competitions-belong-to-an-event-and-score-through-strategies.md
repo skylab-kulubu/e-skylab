@@ -188,3 +188,18 @@ Bir Competition'ın en çok on Stage'i olur; Stage'ler arka arkaya gelir ve tari
 - **Farklı stratejilerin puanı olduğu gibi toplanmaz.** Ağırlıklı toplamda puanlar önce Stage'in en yükseğine ya da en düşük ve en yüksek arasına oranlanır; oranlamadan toplamak yalnız bütün Stage'ler aynı stratejideyse seçilir.
 - **Eşit toplamda son Stage'deki derece ayırır;** o da eşitse derece paylaşılır.
 - **İlan edilmiş sonuç değişmez.** Geçiş, geri alma, yeni Stage ya da başka bir birleştirme kuralı yalnız bir sonraki sürüme girer.
+
+## Ek: takımı yarışmacılar da kurar (2026-12-29)
+
+Takım alan bir Competition'da takımı organizatörün yanında yarışmacıların kendisi de kurabilir. Organizatör, kimin kurduğuna bakmadan her takımı değiştirir. core'da bir ayarla açılır ve kapalı doğar.
+
+- **Yalnız kayıt açıkken** (`open`) ve yalnız Event'te kendi adına etkin Ticket'ı olan kişi. Yarışma başlayınca takımı yalnız organizatör değiştirir. Hesabı olmayan misafiri takıma organizatör ekler.
+- **Kaptan seçilmez, türer:** yarışmacıların kurduğu takımda en uzun süredir bulunan hesaplı üyedir. Ayrılırsa ya da hesabı silinirse sıradaki üye olur. Organizatörün kurduğu takımın kaptanı yoktur ve üyesi kendiliğinden ayrılmaz.
+- **Takıma davet koduyla katılınır.** Kod rastgeledir, süresi vardır, takım başına tektir; kaptan üretir, yeniler ve geri alır. Biri takımdan ayrılınca ya da çıkarılınca düşer. core yalnız özetini tutar. İşe yaramayan her kod aynı yanıtı alır, deneme kişi başına sınırlıdır.
+- **Üye sayısının en çoğu katılmayı durdurur.** Organizatör için eskisi gibi yalnız uyarıdır.
+- **Puanı olan takıma kodla girilmez,** Judge kendi yarışmasında takım kuramaz ve katılamaz.
+- **Son üye ayrılınca takım çekilmiş olur;** Entrant silinmez.
+- **Yarışmacının kendi takımıyla ilgili yaptığı, yarışmayı yürütmek sayılmaz.** Geçmişte kendi dayanağıyla (`entrant`) durur; organizatörün kendine ödül vermesi uyarısı bu satırlara bakmaz.
+- **Yarışmayı düzenleme yetkisi de olan yarışmacı bunun dışındadır.** Takım açması ve katılması kendi yetkisinin dayanağıyla yazılır, uyarı onu sayar. Takımından kendisi ayrılamaz, onu başka bir organizatör çıkarır: ayrılsaydı, yarışırken göremediği başkalarının teslimini okuyabilirdi. Yetki takıma girdikten sonra verilse de kural aynıdır.
+
+**Karşılaştırma.** CTFd'de de davet kodunu yalnız kaptan üretir, kod sürelidir ve takımın üye sınırı katılmayı durdurur. Sapmalar: kodun süresi bir gün değil yedi gündür ve geri alınabilir; kaptan takımı kuran kişi olarak saklanmaz, üyelikten türer; takımın adını kaptan değil organizatör değiştirir.

@@ -689,8 +689,12 @@ How the result of a Competition with several Stages is made of them: the last St
 _Avoid_: adding up raw points of different kinds; a separate Result publication for each Stage
 
 **Entrant** (Yarışmacı):
-One row in the standings: a person or a team. Its members are Tickets of the Event, REGISTERED or GUEST; signing up goes through the Event's own apply paths. A person is in at most one Entrant per Competition.
+One row in the standings: a person or a team. Its members are Tickets of the Event, REGISTERED or GUEST; signing up goes through the Event's own apply paths. A person is in at most one Entrant per Competition. Organizers make teams; while registration is open competitors may make their own too, joining with the Captain's code.
 _Avoid_: Competitor; a separate identity store for teams; a Competition-only application form
+
+**Captain** (Takım kaptanı):
+The member of a team competitors made who has been in it the longest and has an account; the next one when they leave. The Captain alone gives the team's invitation code and takes it back. A team an organizer made has none.
+_Avoid_: storing or transferring the captaincy; letting the Captain rename the team or remove members (organizers do)
 
 **Scoring strategy** (Puanlama stratejisi):
 A pure function that computes score, tie-break keys and display detail for a Stage from its ledger: `manual`, `problems`, `rubric`, `ctf` or `metric`. The ledger (submissions, verdicts, judge scores, imported results, corrections) is append-only; a correction reverses a row with a reason and writes a new one, and standings can be rebuilt from it at any time. Scores are fixed-point integers. Equal scores share a rank (1, 1, 3). A new kind of scoring is a new strategy in code.
