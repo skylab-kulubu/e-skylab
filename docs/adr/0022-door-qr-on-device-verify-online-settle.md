@@ -22,3 +22,13 @@ Karar (Yusuf, 2026-11-22; ADR-0082). "Ticket QR if signed" kapandı: her biletin
 - **Kural SkyPass QR'ınkiyle aynı.** Cihazda doğrulanır, giriş çevrimiçi yazılır, core'a ulaşılamazken geçerli ve süresi dolmamış kod Queued check-in olur.
 - **Kod statiktir.** Süresi etkinliğin bitişi + 1 gündür. Panelden yenilenen eski kod çevrimiçi `410 ticket_qr_superseded` alır; çevrimdışı kapıda geçebilir, bu fail-open kuralının kabul edilen sonucudur.
 - **Giriş oturum başınadır.** Yukarıdaki `POST /v1/tickets/:ticketId/event-days/:eventDayId/check-in` adresi eskidir. SkyPass QR ve Ticket QR aynı oturum ucuna gider; core `kid`'e göre ayırır.
+
+## Ek: Apple Wallet kodu da yalnız çevrimiçi (2026-12-28)
+
+Apple Wallet'taki SkyPass kodu (`kid` `aw-e1`) imzalıdır, ama süresi yoktur (ADR 0023 eki, 2026-12-28). Geçerli olup olmadığını imza değil, kartın core'daki kaydı söyler.
+
+- **Tarayıcı kodu cihazda doğrulamaz**, core'a gönderir. Açık anahtarı JWKS'te yoktur.
+- **Kuyruğa alınmaz.** Core'a ulaşılamazken Apple Wallet kodu Google Wallet kodu gibi kabul edilmez; öğrenci kartı ve masa kalır. `scannedAt` ile gelirse kart ve kişi, taramanın anına göre değil şimdiki hâline göre değerlendirilir.
+- **Uygulama içi SkyPass QR ve Ticket QR değişmez:** cihazda doğrulanır, core'a ulaşılamazken Queued check-in olur.
+
+Core, okutulan değeri `kid`'ine göre ayırır: `tk-…` Ticket QR, `aw-…` Apple Wallet, `sp-e1` uygulama içi SkyPass. Hiçbiri ötekinin yerine geçmez.

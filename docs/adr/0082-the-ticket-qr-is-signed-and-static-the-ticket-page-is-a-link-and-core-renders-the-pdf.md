@@ -29,7 +29,7 @@ Karar (Yusuf, 2026-11-22; 1–16. soruların hepsinde önerilen şık, 5. soruda
    - Oturum başına ilk okutma kazanır ve tarayıcı girenin adını gösterir.
    - Panel "Bağlantıyı yenile" üç şey yapar: yeni erişim anahtarı üretir, `qv`'yi artırır ve yeni bağlantıyla bilet postasını yeniden gönderir. Eski sayfa `404`, eski kod çevrimiçi `410 ticket_qr_superseded` alır.
    - Dönen kod (SafeTix) yoktur: PDF'e ve baskıya konamaz, kulüp kapısı fail-open'dır, etkinlikler ücretsizdir.
-   - Wallet bileti gelirse orada platformun kodu kullanılır (ADR-0023 kalıbı: Google'da dönen kod, Apple'da imzalı ve kısa `exp`'li kod). Wallet bileti sonraya kalır.
+   - Wallet bileti gelirse orada platformun kodu kullanılır (ADR-0023 kalıbı: Google'da dönen kod, Apple'da sabit ve imzalı kod). Wallet bileti sonraya kalır.
 3. **Bilet kodu masada okunan kısa koddur.**
    - 8 karakter Crockford Base32, `XXXX-XXXX` biçiminde.
    - Masa araması onu adın ve e-postanın yanında tanır.
