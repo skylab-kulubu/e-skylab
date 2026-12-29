@@ -229,7 +229,7 @@ Takım alan bir Competition'da takımı organizatörün yanında yarışmacılar
 - **Görevin değeri sabittir ya da çözüldükçe düşer;** düşüş önce çözenlere de işler. Çekilen, diskalifiye olan ya da çözümü geri alınan Entrant sayılmaz. İlk çözene ek puan verilebilir. Eşit puanda son çözümü erken olan öndedir.
 - **Takım birlikte çözer:** tek çözüm, ortak yanlış sayısı, ipucuna tek bedel. Puan ipucunun bedelinden azsa ipucu açılmaz; birinin açtığı ipucu değişmez. Arşivlenen görevin çözümü gibi ipucunun bedeli de sayılmaz, görev geri gelirse ikisi de sayılır.
 - **Deneme yalnız yarışma sürerken, Stage'in tarihleri arasında** ve sınırlıdır: dakikada yanlış sayısı (varsayılan 10) ve istenirse görev başına toplam. Görevler Stage başlamadan görünmez.
-- **Değeri düşen görevin puanı tabloyu ele vermez:** tablo Entrant'a kapalıyken (genel sayfaların kapalı, etkinliğin taslak olması dahil) görünmez, donmuşken donduğu andaki değerdir.
+- **Değeri düşen görevin puanı tabloyu ele vermez:** tablo Entrant'a kapalıyken (genel sayfaların kapalı, etkinliğin yayında olmaması dahil) görünmez, donmuşken donduğu andaki değerdir.
 - **Kendi de yarışan organizatör** ilk sonuç ilanına kadar ve yarışma yeniden açılıp sürerken ipuçlarını ve denemeleri okuyamaz; bayrak ve ipucu hiçbir zaman yazamaz.
 - **Denemeyi takımdan kimin yaptığı tutulmaz.** Denemeler etkinlikten 90 gün sonra silinir; yanlış sayısı ve çözümler kalır. Bayrak ve ipucu kopyalanan yarışmaya geçmez.
 
