@@ -8,6 +8,7 @@ Yeni bir ADR bu klasöre PR ile eklenir ve numarası mevcut en büyük numaranı
 - **Okurken:** kabul edilmiş bir ADR'nin sonradan değişen kısmı sonundaki `## Ek (tarih)` bölümlerindedir; kararın bugünkü hâli için ekleri de oku.
 - **Dil:** 0056'dan önceki ADR'ler İngilizce, sonrakiler Türkçedir.
 - **Boş numaralar:** 0086, 0088, 0097 ve 0098 numaralı ADR yoktur; boş numaralar sonradan doldurulmaz.
+- **Eski adlar:** `superadmin` bugünkü yönetim panelidir (`core-frontend`); 24 Kasım 2026'dan önceki kayıtlarda "SkyMail" bugünkü SkyNotify'dır; `cms-backend`'in yerini inscribed aldı.
 - **Terimler:** ADR'lerdeki kavramların tek anlamı [`CONTEXT.md`](../../CONTEXT.md)'dedir.
 
 | No | Başlık | Dosya |

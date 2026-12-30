@@ -45,7 +45,6 @@ Kaynaklar:
 ## Consequences
 
 - **CONTEXT.md:** iki yeni terim gelir: **Invitation** ve **Access request**. **Promote** ve **Self-registration**'a kabul ve onay yolları eklenir.
-- **Gizlilik metni:** davet adresi, talep gerekçesi ve süreleri faaliyet tablosuna ve "Ekibe Davet" alt başlığına yazılır. Production'da açılıştan önce yayında olur.
 - **Kabul edilmeyen davet hiçbir şey bırakmaz:** üyelik yok, hesap yok, adres yok. Bedeli: kişi kabul edene kadar ekip postası almaz ve uygulama ataması devralmaz.
 - **ADR-0062 saklama tablosuna satırlar eklenir:** `team_invitations_age`, `access_requests_age` ve davet adres sayacı ("aynı adrese 30 günde 3 davet" sınırı için; yalnız sha256(adres) ve gün tutulur, 30 gün sonra silinir). Hesap silme saga'sı (ADR-0051) bu iki tablodaki kişiye ait satırları siler; davet edenin hesabı silinirse açık davetleri geçersiz olur.
 - **Sunucuda yetki okuma.** Kabul anında yetki denetimi, davet edenin bugünkü gruplarını Keycloak'tan okur. Gözden geçirmenin kapanışı da aynı yardımcıyı kullanır (ADR-0085).

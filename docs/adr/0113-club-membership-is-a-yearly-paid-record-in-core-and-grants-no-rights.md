@@ -38,7 +38,8 @@ status: accepted
 ## Uygulama durumu (2026-12-26)
 
 - **Yazıldı.** Yıl ayarı, üyelik kaydı, hesaba bağlama, hesap silme, kayıt ve iptal postaları, iki haber kitlesi, form duyurusunun kuralı ve ekranlar. Üyelik core'da `CLUB_MEMBERSHIP=on` ile açılır, varsayılan kapalıdır; postaları ayrıca `CLUB_MEMBERSHIP_NOTIFICATION=on` ister. Kapalıyken kimse üye sayılmaz ve yılın üyelerine haber gönderilemez.
-- **Yazılmadı.** Yenileme postası (karar 11) ve etkinlik kaydını yalnız üyelere açma (karar 3).
+- **Yenileme postası (karar 11)** `CLUB_MEMBERSHIP_RENEWAL_MAIL=on` ile açılır, varsayılan kapalıdır.
+- **Yazılmadı.** Etkinlik kaydını yalnız üyelere açma (karar 3).
 
 ## Consequences
 

@@ -450,7 +450,7 @@ Karar (Yusuf, 2026-12-07; sektör uyum denetimi M8 ve M9; RabbitMQ sektörle tam
 2. **Gövdeye tek alan eklenir: `credentialType`.** Değeri `password`, `otp`, `webauthn-passwordless`, `webauthn` ya da `other`'dır. Listede olmayan tür `other` olur, ham değeri yazılmaz. Anahtarın kimliği, etiketi ve cihaz adı, kişinin adı, e-postası ve IP adresi olayda yoktur.
 3. **Bir değişiklik bir olaydır.** Keycloak'ın aynı değişiklik için ürettiği eskimiş eşler (`UPDATE_PASSWORD`, `UPDATE_TOTP`, `REMOVE_TOTP`) ve başarısız denemeler yayımlanmaz.
 4. **Bu olaylar eşitleme uyandırıcısı değildir.** Öbür Keycloak olayları core'a "yeniden oku" der ve kaçanı periyodik tur yakalar. Giriş bilgisi değişikliğini yakalayan bir tur yoktur; teslimin güvencesi giden kutusu, publisher confirms, gecikmeli yeniden deneme ve DLQ'dur. Aynı olay iki kez gelebilir, haber veren tüketici olay kimliğiyle eler.
-5. **Haberi core verir.** Kime, hangi kanaldan ne söyleneceği core'un işidir; Keycloak posta atmaz. İlk parola ile parola değişikliği olayda ayrılmaz, yeni hesabı ayıklamak da core'dadır. core bu türleri henüz işlemez: mesajı alır, onaylar ve yok sayar.
+5. **Haberi core verir.** Kime, hangi kanaldan ne söyleneceği core'un işidir; Keycloak posta atmaz. İlk parola ile parola değişikliği olayda ayrılmaz, yeni hesabı ayıklamak da core'dadır.
 6. **Şema sürümü `:1` kalır.** Tür ve alan eklemek eski tüketiciyi kırmaz. Önce `core.keycloak`'a iki bağ kurulur, sonra sağlayıcı yayına çıkar; ters sırada olaylar `unrouted`'a düşer ve alarm çalar.
 
 **Sonuçlar:**

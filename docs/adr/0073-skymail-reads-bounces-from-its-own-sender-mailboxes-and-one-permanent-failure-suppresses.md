@@ -33,7 +33,7 @@ Karar (2026-10-20, Yusuf: K1–K4; ayrıntılar hub SPEC skymail-bounce-isleme v
 3. **Okuyucu kutuyu yoklar.**
    - Her 5 dakikada Graph delta sorgusu (`mailFolders/inbox/messages/delta`); her yeni öğenin MIME'ı (`$value`) bellekte ayrıştırılır. Ham MIME SkyMail'de saklanmaz; yalnız delta bağlantısı saklanır.
    - Aynı anda tek okuyucu koşar (Postgres advisory lock); replika sayısı fark etmez.
-   - Bayrak `SKYMAIL_BOUNCE_READER=off|dry-run|on`, varsayılan `off`. `dry-run` okur ve sayar; ret ve bastırma yazmaz, yalnız kutudaki yerini (delta bağlantısı) ve sayıları tutar. Production'da `on` gizlilik metninin teslim durumu satırını bekler (hub bileti 07).
+   - Bayrak `SKYNOTIFY_BOUNCE_READER=off|dry-run|on`, varsayılan `off`. `dry-run` okur ve sayar; ret ve bastırma yazmaz, yalnız kutudaki yerini (delta bağlantısı) ve sayıları tutar.
 
 4. **Yalnız standart rapor işlenir, ve yalnız SkyMail'in postasına bağlanabiliyorsa.**
    - Üst tür `multipart/report; report-type=delivery-status` (RFC 6522) olmalı. Yalnız `message/delivery-status` bölümü ve geri dönen postanın başlıkları okunur. Konu, insan metni ve HTML hiç okunmaz; Exchange bunları kutunun diline göre yazar.
@@ -83,7 +83,6 @@ Karar (2026-10-20, Yusuf: K1–K4; ayrıntılar hub SPEC skymail-bounce-isleme v
 - **Arayüz (skymail-frontend).** Bastırma listesinde bounce satırını onaylı kaldırma, gönderim sayfasında "ulaşmadı" ve "bastırıldı" sayıları, hesap postası işareti, yumuşak ret etiketi (hub bileti 08).
 - **Keycloak.** `skymail` istemcisine `skymail:suppressions:manage`, bir gruba; ADR-0072'nin `skymail:unsubscribes:reactivate` rolüyle aynı reconcile değişikliğinde (hub bileti 06). Rol verilene kadar listeyi kimse okuyamaz ve kaldıramaz.
 - **Ops.** Uygulama kaydı, sertifika, yönetim kapsamı ve saklama etiketi bir wizard ile kuruldu (hub biletleri 02 ve 12). Yönlendirme kuralı Audit kipinde kuruldu; posta provası, Graph provası ve Enforce'a geçiş (`--posta-provasi`, `--prova`, `--kural-enforce`) henüz kayıtlı değil (bilet 02). Sertifika iki yıllıktır; bitişten önce yenileme aynı wizard'dadır. Okuyucunun açılması sandbox'ta gerçek bir NDR ile eşlemenin doğrulanmasını bekler.
-- **Metinler.** Gizlilik metnine "e-posta teslim durumu" girer: amaç (ulaşmayan adrese yeniden göndermemek, hesap postalarının ulaşmasını korumak), süreler ve postayı Microsoft'un teslim ettiği (hub bileti 07).
 - **Saklama.** Süreler ADR-0062'nin iki ekindedir (2026-10-27): ret kaydı (adressiz) 1 yıl; bastırma kaydı (adres) kaldırılana ya da hesap silinene kadar; kaldırma denetim kaydı (adressiz, görevlinin kimliğiyle) 3 yıl, sonra silinir (Yusuf, 2026-10-27).
 - **Bilinen sınırlar.**
   - Düz metin bounce işlenmez (sapma 2). Böyle bir rapor gönderen sunucunun alıcısı bastırılmaz; adrese posta gitmeye devam eder.

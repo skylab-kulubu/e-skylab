@@ -66,7 +66,7 @@ Karar (2026-12-01: arkadaki ekip yönetimi özelliklerinin hepsi platformun kend
 
 16. **Geçmişin aktarılması.** Kendi iç panelini yazan ekibin (AIR LAB) 2025-2026 geçmişi, daveti kabul edip e-postası eşleşen hesaplara aktarılır: yoklama, görev durumları, müfredat ilerlemesi ve ders notları. Teslim dosyaları ve kişi başına oylar aktarılmaz; dosyalar ekibin Leader'larına arşiv olarak verilir. Eşleşmeyen kişinin satırı aktarılmaz. Aktarım bittikten sonra ekibin iç paneli kapanır.
 
-17. **Açılış.** `TEAM_WORKSPACE` anahtarı `off` (varsayılan), `pilot` (yalnız adı verilen Team'ler) ya da `on`. Çalışma alanı Team manager'a dayandığı için `TEAM_DELEGATION` açıkken çalışır. Sıra: önce sandbox, sonra production'da yalnız AIR LAB ile 2–3 haftalık pilot, sonra bütün Team'ler. Açılışta Leader'lara kısa bir kılavuz postası gider.
+17. **Açılış.** `TEAM_WORKSPACE` anahtarı `off` (varsayılan), `pilot` (yalnız adı verilen Team'ler) ya da `on`. Çalışma alanı Team manager'a dayandığı için `TEAM_DELEGATION` açıkken çalışır. Sıra: önce sandbox, sonra production'da yalnız AIR LAB ile 2–3 haftalık pilot, sonra bütün Team'ler. Açılışta Leader'lara kısa bir kılavuz postası gider. _Güncelleme (2026-12-31): pilot yapılmadı, çalışma alanı doğrudan bütün Team'lere açıldı._
 
 ## Consequences
 

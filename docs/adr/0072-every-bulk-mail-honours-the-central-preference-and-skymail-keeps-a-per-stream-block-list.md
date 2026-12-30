@@ -148,7 +148,6 @@ Nasıl:
   - Duyuru alt alanı (karar 10): DNS, M365'te kabul edilen alan adı, duyuru kutusunun adres değişikliği, Dokploy'da `SKYMAIL_FROM_DUYURU`, ısınma.
   - SkyMail çıkış anahtarı OpenBao'ya bir wizard ile girer; wizard yeni anahtar sürümü de ekler. Dokploy'da yalnız referans tutulur.
   - Kenarın erişim logu `/api/skymail/u/` yolunu tutmamalıdır.
-- **Metinler.** Gizlilik metnine "abonelikten çıkış kaydı" girer: amacı ve süresi. Duyuru akışının production'da açılması bu metnin yayımlanmasını bekler.
 - **Saklama.** ADR-0062'ye şu satır eklenecek: "SkyMail: duyuru akışından çıkış kaydı (adres, akış, zaman, kaynak) | kişi yeniden abone olana, kişinin isteğiyle geri alınana ya da hesap silinene kadar". ADR-0062 bu kayıtla değişmez.
 - **ADR-0067 ve ADR-0051'e tarihli ek** yazılır: çıkış kaydı tercih değildir; ADR-0051 karar 4 silmeden sonrası için daraltılır.
 - **core'un çıkış anahtarı** bugün "hiç döndürülmez" kuralında (`COMMUNICATION_PREFERENCE_KEY`). Aynı anahtar halkasına geçmesi ayrı bir iştir.
