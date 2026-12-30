@@ -33,7 +33,6 @@ deposundadır; bu depo ürünler arasındaki ortak sözleşmeyi tutar.
 | Bir kararın gerekçesi | [Mimari kararlar (ADR)](docs/adr/README.md) |
 | Servisler arası olaylar ve sözleşmeleri | [Olay kataloğu](docs/events/README.md) |
 | HTTP API'leri | [API kataloğu](docs/api/README.md); belge sayfası `api.yildizskylab.com` kökünde ([ADR 0102](docs/adr/0102-the-api-reference-lives-at-the-api-root-and-each-service-serves-its-own-openapi-document.md)) |
-| Yönetim panelinin kapsamı ve bilinen eksikleri | [Admin panel boşluk raporu](docs/admin-panel-gap-report.md) |
 | Platformu kendi bilgisayarında kurmak | [Hızlı kurulum](deploy/quickstart/README.md) |
 | Katkı vermek, ADR yazmak | [Katkı rehberi](CONTRIBUTING.md) |
 | Güvenlik açığı bildirmek | [Kuruluşun güvenlik politikası](https://github.com/skylab-kulubu/.github/blob/main/SECURITY.md) |
@@ -75,8 +74,8 @@ aralarındaki sınır bu depodaki kararlarla çizilir.
    [0008](docs/adr/0008-jit-local-users.md),
    [0043](docs/adr/0043-account-center-owns-every-self-service-action-keycloak-extended-by-spi.md)).
 2. **core yönetir.** core kulübün kayıt sistemi ve servisler arası
-   koordinasyonun orkestratörüdür. Alan servisleri (Forms, inscribed, SkyMail)
-   core'u bilmez; core onları bilir
+   koordinasyonun orkestratörüdür. Alan servisleri (Forms, inscribed) core'u
+   bilmez; core onları bilir
    ([ADR 0071](docs/adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md)).
 3. **Yetki Microsoft modelindedir.** Uygulama geneli izinler client rolüdür,
    ekip izinleri grup yolundan gelir; roller yalnız gruplar üzerinden verilir
@@ -169,7 +168,7 @@ flowchart LR
 | core | Kulübün kayıt sistemi: üyeler, ekipler, etkinlik, bilet, yoklama, sertifika, SkyPass, medya, kısa link, haber iş akışı | `api.yildizskylab.com` | [`core-backend`](https://github.com/skylab-kulubu/core-backend) | [README](https://github.com/skylab-kulubu/core-backend#readme) | Platform |
 | Yönetim paneli | Ekip, etkinlik, kapı ve kulüp yönetimi arayüzü | `admin.yildizskylab.com` | [`core-frontend`](https://github.com/skylab-kulubu/core-frontend) | [README](https://github.com/skylab-kulubu/core-frontend#readme) | Arayüz |
 | SkyNotify | Bildirim ve posta: şablon, liste, onay, gönderim, tercihler | `notify.yildizskylab.com` | [`skynotify-backend`](https://github.com/skylab-kulubu/skynotify-backend), [`skynotify-frontend`](https://github.com/skylab-kulubu/skynotify-frontend) | [backend](https://github.com/skylab-kulubu/skynotify-backend#readme), [frontend](https://github.com/skylab-kulubu/skynotify-frontend#readme) | Platform |
-| SkyMail | YK'nın kulüp adresleri ve ortak `info@` kutusu | `mail.yildizskylab.com` | [`skymail-backend`](https://github.com/skylab-kulubu/skymail-backend), [`skymail-frontend`](https://github.com/skylab-kulubu/skymail-frontend) | [backend](https://github.com/skylab-kulubu/skymail-backend#readme), [frontend](https://github.com/skylab-kulubu/skymail-frontend#readme) | Platform |
+| SkyMail | Üyelerin kulüp adresleri ve ortak `info@` kutusu | `mail.yildizskylab.com` | [`skymail-backend`](https://github.com/skylab-kulubu/skymail-backend), [`skymail-frontend`](https://github.com/skylab-kulubu/skymail-frontend) | [backend](https://github.com/skylab-kulubu/skymail-backend#readme), [frontend](https://github.com/skylab-kulubu/skymail-frontend#readme) | Platform |
 | Forms | Form oluşturma, doldurma, yanıtlar; etkinlik formları | `forms.yildizskylab.com` | [`forms-backend`](https://github.com/skylab-kulubu/forms-backend), [`forms-frontend`](https://github.com/skylab-kulubu/forms-frontend) | [backend](https://github.com/skylab-kulubu/forms-backend#readme), [frontend](https://github.com/skylab-kulubu/forms-frontend#readme) | Forms ve CMS |
 | CMS (inscribed) | Site içeriği; haber ve duyurunun yayımlanmış hâli | `api.yildizskylab.com` altında | Kulüp dışında bakılan stok imaj ([ADR 0056](docs/adr/0056-cms-is-stock-inscribed-cms-backend-is-retired.md)) | — | Forms ve CMS |
 | Kulüp sitesi | Genel site ve sertifika doğrulama sayfaları | `yildizskylab.com` | [`skylab-site`](https://github.com/skylab-kulubu/skylab-site) | [README](https://github.com/skylab-kulubu/skylab-site#readme) | Arayüz |
@@ -216,8 +215,8 @@ gitmez. Yerel CA'yı tarayıcıya tanıtma, yönetim paneli profili ve yerelde
 Release çıkarır ([ADR 0103](docs/adr/0103-products-are-versioned-with-semver-and-a-release-tags-the-image-built-once-on-main.md)). Kendi kurulumunda sabit bir `vX.Y.Z` seç (önerilen;
 `.env`'de `QS_TAG_*`); `latest`, sürüm yayımlayan üründe son kararlı yayındır.
 `production` ve `sandbox` platformun kendi ortamlarının işaretçileridir, dış
-kurulum için önerilmez. Ürünlerin ilk sürümleri çıkana kadar hızlı kurulum
-production'da koşan imajları çeker (`production`; SkyMail'de `latest`).
+kurulum için önerilmez. Hızlı kurulum varsayılan olarak `production`, SkyMail'de
+`latest` etiketini çeker.
 
 ## Production'a kurulum
 

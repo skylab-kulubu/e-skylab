@@ -6,7 +6,7 @@
 Bu klasör platformu GitHub Container Registry'deki (GHCR) hazır imajlardan tek komutla ayağa kaldırır:
 Keycloak (giriş), core, hesap merkezi, SkyNotify, SkyMail, CMS ve bunların altyapısı (Postgres,
 Redis, RabbitMQ, sahte SMTP). Kaynak kodu derlenmez; yalnız yönetim paneli istenirse kaynaktan
-derlenir (aşağıda, [panel profili](#isteğe-bağlı-profiller)).
+derlenir (aşağıda, [panel profili](#istege-bagli-profiller)).
 
 ## Kısaca
 
@@ -149,6 +149,8 @@ Yerelde **çalışmayanlar** (production'a özgü dış bağımlılıklar kapal�
 | core'un hoş geldin ve bildirim postaları | SkyNotify'da şablon tohumu olmadığından gönderilmez. |
 | Forms | Ayrı bir üründür ve bu kuruluma girmez; kendi depolarındaki (`skylab-kulubu/forms-backend`, `skylab-kulubu/forms-frontend`) kurulum belgelerine bak. |
 | Yönetim paneli (varsayılan) | Yayımlanan panel imajı API adresini derleme anında gömer (`api.yildizskylab.com`); yerelde ancak `panel` profiliyle kaynaktan derlenir. |
+
+<a id="istege-bagli-profiller"></a>
 
 ## İsteğe bağlı profiller
 

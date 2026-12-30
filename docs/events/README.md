@@ -107,8 +107,8 @@ content-type `datacontenttype`; Keycloak). Tüketici ikisini de okur. Ayraç
 tüketici ikisini de okur). `content-encoding` yalnız gzip gibi bir içerik
 kodlaması uygulanınca yazılır, karakter kümesi değildir.
 
-Açık, karar bekliyor: CloudEvents'in gizlilik ve güvenlik bölümündeki iki
-SHOULD, broker bağlantısında TLS ve alan verisinin şifrelenmesi ([ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md) eki
+Broker bağlantıları TLS'tir. CloudEvents'in gizlilik ve güvenlik bölümündeki
+öteki SHOULD, alan verisinin şifrelenmesi, açıktır ([ADR-0071](../adr/0071-cross-service-events-go-through-rabbitmq-and-core-orchestrates.md) eki
 2026-12-04).
 
 ## Doğrulama
