@@ -9,12 +9,12 @@
     "test": "node test/sayfa.mjs"
   },
   "dependencies": {
-    "@fontsource/space-grotesk": "5.3.1",
-    "@fontsource/space-mono": "5.3.1",
-    "@scalar/api-reference": "1.88.0"
+    "@fontsource/space-grotesk": "6.0.1",
+    "@fontsource/space-mono": "6.0.1",
+    "@scalar/api-reference": "1.89.0"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
-    "playwright-core": "1.66.0"
+    "playwright-core": "1.66.1"
   }
 }
